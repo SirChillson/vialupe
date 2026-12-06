@@ -142,12 +142,12 @@
     justify-content: space-between;
     align-items: baseline;
     padding: 0.75rem 0;
-    border-bottom: 1px solid #333;
+    border-bottom: 1px solid rgba(128, 128, 128, 0.3);
     opacity: 0.85;
   }
   
   .writing-list li:first-child {
-    border-top: 1px solid #333;
+    border-top: 1px solid rgba(128, 128, 128, 0.3);
   }
   
   .writing-list a {
@@ -195,43 +195,7 @@ body.dark .theme-toggle {
 }
 
 .theme-toggle:hover {
-  color: var(--accent);
-}
-
-/* Home page lupe rubbing */
-.ghost-link {
-  font-family: 'EB Garamond', serif;
-  font-size: 1.8rem;
-  color: var(--text);
-  text-decoration: none;
-  opacity: 0; /* Totally hidden */
-  transition: opacity 0.5s ease; /* Smooth fade back when they stop */
-  pointer-events: none; /* Can't click it yet */
-  display: inline-block;
-  cursor: pointer;
-  letter-spacing: 0.1em;
-  filter: blur(5px); /* Start blurry */
-  transition: opacity 0.5s ease, filter 0.8s ease;
-  -webkit-tap-highlight-color: transparent; /* Removes the blue box on tap */
-  user-select: none; /* Prevents them from accidentally "selecting" the hidden text */
-}
-
-.ghost-link.revealed {
-  pointer-events: auto; /* Now it's a real link */
-  filter: blur(0px); /* Sharpens as it reaches full opacity */
-}
-
-/* Optional: a subtle hover effect once revealed */
-.ghost-link.revealed:hover {
-  color: var(--subtle);
-  /*text-shadow: 0 0 8px var(--subtle); */
-}
-
-#secret-area {
-  min-height: 200px;
-  width: 100%;
-  position: relative;
-  z-index: 10; /* Make sure it's ABOVE the background canvas */
+  opacity: 0.7;
 }
 
 /* Lupe Page Specifics */
@@ -251,7 +215,7 @@ body.dark .theme-toggle {
   font-family: monospace;
   font-size: 0.8rem;
   opacity: 0.6;
-  margin-top: -0.5rem;
+  margin-top: 1.5rem;
   margin-bottom: 2rem;
 }
 
@@ -290,200 +254,67 @@ body.dark .theme-toggle {
   color: var(--text)
 }
 
-/* Formatting for the TDNT quote to add depth */
-.tdnt-quote {
-  /* Subtle vertical bar in your accent color for 'hanging punctuation' */
-  border-left: 2px solid var(--subtle);
-  padding-left: 1.5rem;
-  margin: 1.5rem 0;
-  
-  /* Slight opacity reduction for the dense quote text */
-  opacity: 0.95;
-  
-  /* A precise, structured look. Consider justify for this dense source. */
-  text-align: justify;
-  
-  /* Ensure the last element doesn't add extra space */
-  p:last-of-type {
-      margin-bottom: 0.5rem;
-  }
-}
-
-/* Formal citation styling */
-.tdnt-quote cite {
-  display: block;
-  font-size: 0.9rem;
-  font-style: normal; /* Override default italics for formal refs */
-  color: var(--text); /* A slightly less dominant color than the quote */
-  margin-top: 1rem;
-  text-align: right; /* Standard for pull quotes/formal citations */
-}
-
-
-/* Update these in style.css */
-
-/* Update in style.css */
-.secret-name {
-  display: inline-block;
-  min-width: 1ch;
-  text-align: center; /* Keeps names centered in the invisible 'box' */
-  vertical-align: bottom; /* Prevents vertical 'jitter' on the line */
-  cursor: default;
-  user-select: none;
-  transition: opacity 1s ease-out, transform 0.5s ease, min-width 0.8s ease; 
-  position: relative;
-  z-index: 100;
-  filter: blur(0);
-}
-
-.haywire {
-  /* Toned down jitter: slower speed makes it more "vibrational" */
-  animation: jitter var(--jitter-speed, 0.15s) infinite;
-}
-
-@keyframes jitter {
-  0% { transform: translate(0); }
-  /* Use Math.round or just remove the decimals for a sharp 'snap' */
-  25% { transform: translate(calc(var(--intensity, 1) * -1px), calc(var(--intensity, 1) * 1px)); }
-  50% { transform: translate(calc(var(--intensity, 1) * 1px), calc(var(--intensity, 1) * -1px)); }
-  75% { transform: translate(calc(var(--intensity, 1) * -1px), calc(var(--intensity, 1) * -1px)); }
-  100% { transform: translate(calc(var(--intensity, 1) * 1px), calc(var(--intensity, 1) * 1px)); }
-}
-
-.void {
-  opacity: 0 !important;
-  filter: blur(4px);
-  transition: opacity 1.5s ease-out; /* How fast it vanishes */
-}
-
-.nobody {
-  color: var(--subtle) !important;
-  opacity: 1 !important;
-  /* The 8s fade happens HERE */
-  transition: opacity 8s ease-in !important; 
-}
-
-.hidden-nav-link {
-  display: none; /* Default state */
-  font-family: 'EB Garamond', serif;
-  font-weight: 400;
-  font-size: .9rem !important;
-  color: var(--subtle); /* Keep it in the orange accent color */
-  text-decoration: none;
-}
-
-/* When the discovery is confirmed, we show it */
-.nav-discovered {
-  display: inline-block;
-
-}
-
-.cube-scene {
+/* Background canvas */
+#bg-canvas {
   position: fixed;
-  top: 0;
-  left: 0;
+  inset: 0;
   width: 100vw;
   height: 100vh;
-  z-index: -1;
-  perspective: 1200px;
-  pointer-events: none;
+  z-index: -2;
 }
 
-.cube-wrapper {
-  width: 100px;
-  height: 100px;
-  position: absolute;
-  transform-style: preserve-3d;
-  cursor: pointer;
-  pointer-events: auto;
-  will-change: transform;
-}
-
-.cube-face {
-  position: absolute;
-  width: 100px;
-  height: 100px;
-  background-image: url('/images/wood.jpg');
-  background-color: #3d2b1f;
-  background-size: cover;
-  
-  /* DARK SEAMS: 
-     We use a solid dark grey and a negative outline to mask anti-aliasing gaps. */
-  border: 1px solid #000000; 
-  outline: 1px solid #000000;
-  outline-offset: -1px; 
-  
-  /* SOFTENING: 
-     Keep the slight blur to give the wood a physical, matte look. */
-  filter: blur(0.4px) contrast(90%); 
-  box-shadow: inset 0 0 25px rgba(0,0,0,0.8);
-
-  display: flex;
-  align-items: center;
-  justify-content: center;
+/* Home */
+.home {
   text-align: center;
-  backface-visibility: hidden;
 }
 
-.cube-face span {
-  font-family: 'EB Garamond', serif;
-  font-size: 0.7rem;
-  line-height: 1.2;
-  padding: 10px;
-  color: #e8e4de; /* Switched to light text for better contrast on dark wood */
-  font-weight: 600;
-  user-select: none;
-  filter: blur(0) !important; 
+.home-epigraph {
+  font-size: 1.15rem;
+  margin-bottom: 2rem;
 }
 
-/* Perfect 100px Cube construction */
-.face-front  { transform: rotateY(  0deg) translateZ(50px); }
-.face-back   { transform: rotateY(180deg) translateZ(50px); }
-.face-right  { transform: rotateY( 90deg) translateZ(50px); }
-.face-left   { transform: rotateY(-90deg) translateZ(50px); }
-.face-top    { transform: rotateX( 90deg) translateZ(50px); }
-.face-bottom { transform: rotateX(-90deg) translateZ(50px); }
-
-.cube-shadow {
-  position: absolute;
-  width: 80px;
-  height: 20px;
-  background: rgba(0, 0, 0, 0.6);
-  border-radius: 50%;
-  filter: blur(12px);
-  transform: rotateX(90deg);
+.home-links {
+  margin-top: 2.5rem;
 }
 
-.cube-score {
-  position: fixed;
-  top: 40px;
-  right: 40px;
-  font-family: 'EB Garamond', serif;
-  color:var(--subtle);
-  z-index: 10;
-  pointer-events: none;
-  line-height: 1.1;
-  opacity: 0;
-  transition: opacity 0.3s ease;
-  /* Container is now always visible to show the 'Best' score */
+.home-links span {
+  margin: 0 0.6rem;
+  color: var(--subtle);
 }
 
-#high-score-label {
-  font-size: 1.5rem;
+/* Writing page notes */
+.empty-note,
+.subscribe-note {
+  margin-top: 2rem;
+  opacity: 0.85;
+}
+
+/* Lupe page details */
+.lowercase {
+  text-transform: none;
+  font-size: 1.1rem;
+}
+
+.source-note {
+  font-size: 0.85rem;
   opacity: 0.7;
-  margin-bottom: 5px;
 }
 
-#current-count {
-  font-size: 1.6rem;
-  transition: opacity 0.2s ease;
-}
-
-/* Helper class for the streak count */
-.hidden {
-  opacity: 0;
-}
-/* Use this class to show it */
-.cube-score:not(.hidden) {
-  opacity: 1;
+/* Small screens */
+@media (max-width: 560px) {
+  nav {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.5rem;
+    margin-bottom: 3rem;
+  }
+  .nav-links {
+    flex-wrap: wrap;
+  }
+  .writing-list li {
+    flex-direction: column;
+  }
+  .writing-list .date {
+    margin-left: 0;
+  }
 }
