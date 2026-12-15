@@ -486,7 +486,7 @@ aside {
 .switch {
   display: none;
 }
-@media (max-width: 850px), (max-height: 660px) {
+@media (max-width: 850px), (max-height: 840px) {
   .switch {
     display: flex;
     background: #0b191c;
@@ -549,5 +549,21 @@ aside {
   }
   .palette button {
     width: clamp(18px, 6.2vw, 27px);
+  }
+}
+body.edit canvas {
+  cursor: grab;
+}
+body.edit #preview > div:first-child {
+  color: #482a1b;
+  text-shadow: 0 1px 4px #ffefd2;
+}
+@media (max-width: 680px) and (orientation: portrait) {
+  .select {
+    margin-bottom: 2px;
+    height: clamp(31px, 3.75dvh, 40px);
+  }
+  .select button {
+    min-height: clamp(29px, 3.5dvh, 38px);
   }
 }

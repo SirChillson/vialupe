@@ -1,5 +1,7 @@
 import * as T from "three";
 import { citizen, initial, options, palettes } from "./citizen.mjs";
+import { WALK, RUN } from "./characters/motion.mjs";
+import { studio } from "./characters/studio.mjs";
 import { port } from "./port.mjs";
 import { level } from "./tide.mjs";
 import { atSea, shortestTurn } from "./navigation.mjs";
@@ -42,6 +44,7 @@ sun.shadow.mapSize.set(resolution, resolution);
 sun.shadow.normalBias = 0.023;
 sun.shadow.bias = -0.00024;
 scene.add(sun);
+const display = studio();
 const world = port(scene),
   { boat, nav } = world;
 const SAVE = "obol.port.look.v1";
@@ -103,7 +106,7 @@ addEventListener("resize", resize);
 function reset() {
   if (editing) {
     inspectZoom = 1;
-    viewAngle = 0.095;
+    viewAngle = -0.435;
     return;
   }
   yaw = 0.54;
@@ -135,37 +138,8 @@ function say(line, name) {
   hideAt = time + 5;
 }
 function cameraView(dt) {
-  const small = innerWidth <= 680 && innerHeight >= innerWidth;
   const target = anchor.getWorldPosition(V());
-  if (editing) {
-    const rect = $("editor").getBoundingClientRect();
-    const top = small
-      ? $("preview").getBoundingClientRect().top
-      : innerHeight - 90;
-    const width = small ? innerWidth : rect.left;
-    const height = Math.min(top, width * 1.41);
-    const range =
-      (((player.height + 0.52) * innerHeight) / (height * 0.646)) * inspectZoom;
-    const focus = V(0, player.height * 0.49, 0);
-    camera.position
-      .copy(focus)
-      .add(V(sin(0.46) * range, 0.049 * range, cos(0.46) * range));
-    camera.lookAt(focus);
-    camera.near = Math.max(0.08, range - 4.08);
-    camera.setViewOffset(
-      innerWidth,
-      innerHeight,
-      (innerWidth - width) / 2,
-      (innerHeight - top) / 2,
-      innerWidth,
-      innerHeight,
-    );
-    target.copy(focus);
-  } else {
-    if (camera.view?.enabled) {
-      camera.near = 0.08;
-      camera.clearViewOffset();
-    }
+  {
     target.y += 0.74;
     center.lerp(target, 1 - Math.exp(-14 * dt));
     const range =
@@ -354,7 +328,7 @@ const pointers = new Map();
 let dragged = false,
   span = 0;
 function zoomBy(f) {
-  if (editing) inspectZoom = clamp(inspectZoom * f, 0.59, 1.25);
+  if (editing) inspectZoom = clamp(inspectZoom * f, 0.321, 1.18);
   else zoom = clamp(zoom * f, 0.381, 1.71);
 }
 canvas.onwheel = (e) => {
@@ -428,13 +402,15 @@ function showColors(enabled) {
 }
 $("colors").onclick = () => showColors(true);
 $("body").onclick = () => showColors(false);
-let draft, tester;
+let draft, tester, previewMotion;
 const labels = {
   form: "Frame",
   build: "Build",
+  face: "Face",
   style: "Haircut",
   beard: "Beard",
   outfit: "Outfit",
+  shoes: "Footwear",
   skin: "Skin",
   hair: "Hair",
   scarf: "Trim",
@@ -505,7 +481,7 @@ for (const [key, label] of Object.entries(labels)) {
 }
 function updatePreview() {
   if (tester) dispose(tester.root);
-  tester = citizen(scene, draft);
+  tester = citizen(display.scene, draft, { motion: previewMotion });
   for (const fn of refresh) fn();
 }
 function mode(index) {
@@ -520,6 +496,7 @@ document
 function edit() {
   if (sailing || editing || boarding) return;
   draft = { ...look };
+  previewMotion = {};
   startPath([]);
   speed = 0;
   editing = true;
@@ -576,10 +553,19 @@ function advance(dt) {
   }
   const body = sailing ? boat : anchor,
     p = body.position;
-  const rate = sailing ? 4.82 : pace ? 4.34 : 2.045;
+  let rate = sailing ? 4.82 : pace ? RUN : WALK;
+  if (!sailing && path.length) {
+    const [x, z] = path[0],
+      dx = x - p.x,
+      dz = z - p.z;
+    const turn = shortestTurn(body.rotation.y, Math.atan2(dx, dz));
+    rate *= 0.22 + 0.78 * Math.max(0, cos(turn));
+    if (path.length === 1)
+      rate *= Math.min(1, Math.sqrt(Math.hypot(dx, dz) / 0.54));
+  }
   speed +=
     (path.length ? rate - speed : -speed) *
-    (1 - Math.exp(-(sailing ? 4 : 21) * dt));
+    (1 - Math.exp(-(sailing ? 4 : 13) * dt));
   let remaining = speed * dt,
     moved = 0;
   while (path.length && remaining > 0) {
@@ -601,7 +587,7 @@ function advance(dt) {
   if (sailing && p.z < -0.026) heading = -pi / 2;
   body.rotation.y +=
     shortestTurn(body.rotation.y, heading) *
-    (1 - Math.exp(-(sailing ? 5 : 19) * dt));
+    (1 - Math.exp(-(sailing ? 5 : 13) * dt));
   if (!path.length) {
     mark.visible = false;
     speed = 0;
@@ -621,13 +607,16 @@ function frame(now) {
     tester.animate(
       time,
       dt,
-      [0, 2.045, 4.34][previewMode] * dt,
+      [0, WALK, RUN][previewMode] * dt,
       previewMode === 2,
     );
-  } else advance(dt);
-  world.animate(time, dt, sailing ? speed / 4.82 : 0, sailing && !boarding);
-  cameraView(dt);
-  renderer.render(scene, camera);
+    display.render(renderer, tester.height, inspectZoom, dt);
+  } else {
+    advance(dt);
+    world.animate(time, dt, sailing ? speed / 4.82 : 0, sailing && !boarding);
+    cameraView(dt);
+    renderer.render(scene, camera);
+  }
   if (time > hideAt) $("message").hidden = true;
   requestAnimationFrame(frame);
 }

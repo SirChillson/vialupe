@@ -671,7 +671,16 @@ export function port(scene) {
       "Fresh this morning. Which morning costs extra.",
       "That cat owes me eleven sardines. Twelve.",
     ],
-    { form: 1, build: 2, style: 2, cloth: 3, scarf: 1 },
+    {
+      form: 1,
+      build: 2,
+      face: 1,
+      style: 2,
+      cloth: 3,
+      scarf: 1,
+      outfit: 3,
+      shoes: 2,
+    },
   );
   local(
     -1.14,
@@ -679,7 +688,7 @@ export function port(scene) {
     -2.1,
     "Doros",
     ["I count fish for the city. She keeps selling them before I finish."],
-    { build: 0, style: 4, beard: 1, hair: 1, cloth: 1 },
+    { build: 0, face: 3, style: 4, beard: 1, hair: 1, cloth: 1, outfit: 4 },
   );
   local(
     -5.013,
@@ -689,7 +698,7 @@ export function port(scene) {
     [
       "Take the skiff out if you like. Bring back at least as much boat as you borrowed.",
     ],
-    { skin: 2, beard: 2, style: 1, cloth: 4 },
+    { skin: 2, face: 2, beard: 2, style: 1, cloth: 4, shoes: 1 },
   );
   local(
     2.617,
@@ -700,7 +709,16 @@ export function port(scene) {
       "The tax office is closed for a religious holiday.",
       "Which god? Whichever one lets us go home early.",
     ],
-    { build: 2, skin: 3, style: 1, scarf: 2, outfit: 2 },
+    {
+      build: 2,
+      face: 2,
+      skin: 3,
+      style: 1,
+      beard: 3,
+      scarf: 2,
+      outfit: 2,
+      shoes: 1,
+    },
   );
   local(
     6.01,
@@ -708,7 +726,7 @@ export function port(scene) {
     -2.479,
     "Ione",
     ["A satyr ate half the grapes. He left a very nice review."],
-    { form: 1, style: 3, skin: 4, cloth: 7, scarf: 4 },
+    { form: 1, style: 5, skin: 4, cloth: 7, scarf: 4, outfit: 3 },
   );
   local(
     6.491,
@@ -716,7 +734,7 @@ export function port(scene) {
     -1.64,
     "Myrto",
     ["One obol for a wish. Two if you want her to keep it to herself."],
-    { form: 1, style: 2, hair: 4, cloth: 5 },
+    { form: 1, face: 3, style: 2, hair: 4, cloth: 5, outfit: 4, shoes: 2 },
   );
   local(
     -0.834,
@@ -735,7 +753,7 @@ export function port(scene) {
     [
       "My brother has been fishing for three days. So far he’s caught a sandal.",
     ],
-    { style: 3, hair: 1, skin: 3, form: 1, cloth: 6 },
+    { style: 3, hair: 1, skin: 3, form: 1, cloth: 6, face: 1, shoes: 2 },
     1.85,
   );
   const kitten = group(scene, -2.4, 0, 3.326, 0.383);

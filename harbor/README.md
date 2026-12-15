@@ -12,3 +12,22 @@ This is an independent visual playground. It shares the self-hosted fonts and Th
 - `src/test/` contains the page and responsive controls. Edit source files and rebuild instead of hand-editing `_site/test`.
 
 For a visual check, rotate each frame and build during idle, walking and running. Save and reload, try a different appearance and cancel. Walk around the fountain, talk to the fish seller, board the skiff, sail into the bay and return. Check portrait and landscape framing as well as the desktop view.
+
+## Reusing a character
+
+The editor, world player and residents all call the same factory. In a placement script, a new character needs only a parent and the selections that differ from the defaults.
+
+```js
+const baker = citizen(scene, { build: 2, face: 1, style: 2, outfit: 3, shoes: 2 })
+baker.root.position.set(x, 0, z)
+baker.sockets.rightHand.add(bread)
+baker.animate(timeSeconds, deltaSeconds, distanceMetres, running, waving)
+```
+
+- Add proportions, head parameters, outfit combinations and footwear to `characters/catalog.mjs`. An outfit combines an existing top, neck piece and bag. Residents can use the new combination immediately.
+- `portrait.mjs` and `hair.mjs` use head-local millimetres around a shared eye line. `limbs.mjs` defines joint lengths and limb meshes in metres. `clothes.mjs` fits clothing to each body, including a border that moves with the pleated hem.
+- `sculpt.mjs` builds arbitrary cross sections, ribbons and tapered paths with local vertex shading. These helpers are independent of character anatomy and can also form scenery pieces.
+- `motion.mjs` solves the stride once per frame. A separate mutable motion state belongs to each actor. Pass it as `{motion}` in the factory's third argument to preserve stride while replacing an appearance.
+- `studio.mjs` lights the same avatar against a neutral background. The game camera continues to use the harbor lighting.
+
+Run `node --test harbor/characters.test.mjs` for the part catalog, attachment points, foot contact, joint solver and frame-rate checks.
