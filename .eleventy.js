@@ -9,6 +9,14 @@ module.exports = function(eleventyConfig) {
   eleventyConfig.addPassthroughCopy("src/pirates");
   eleventyConfig.ignores.add("src/pirates/**");
 
+  // Keep raw Eleventy builds and the development server on the same game bundle.
+  eleventyConfig.addWatchTarget("obol");
+  eleventyConfig.on("eleventy.before", () => {
+    require("node:child_process").execFileSync(process.execPath, ["obol/build.mjs"], { stdio: "inherit" });
+  });
+  eleventyConfig.addPassthroughCopy("src/obol");
+  eleventyConfig.ignores.add("src/obol/**");
+
   // Date filter
   eleventyConfig.addFilter("readableDate", (dateObj) => {
     return new Date(dateObj).toLocaleDateString('en-US', {

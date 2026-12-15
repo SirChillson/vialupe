@@ -487,3 +487,7 @@ body.dark .theme-toggle {
 .cube-score:not(.hidden) {
   opacity: 1;
 }
+@media (max-width: 520px) {
+  nav { flex-wrap: wrap; gap: .5rem 1rem; }
+  .nav-links { flex-wrap: wrap; gap: .6rem; align-items: baseline; }
+}

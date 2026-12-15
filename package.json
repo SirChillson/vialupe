@@ -4,9 +4,17 @@
   "description": "Personal site of William Summers",
   "scripts": {
     "start": "eleventy --serve",
-    "build": "eleventy"
+    "build": "eleventy",
+    "game": "node obol/build.mjs",
+    "test": "node --test obol/*.test.mjs"
   },
   "devDependencies": {
-    "@11ty/eleventy": "^3.1.5"
+    "@11ty/eleventy": "^3.1.5",
+    "esbuild": "^0.28.2"
+  },
+  "dependencies": {
+    "@fontsource/barlow-semi-condensed": "5.3.1",
+    "@fontsource/cinzel": "5.3.1",
+    "three": "0.180.0"
   }
 }
