@@ -1,3 +1,8 @@
+import { createTravel, pier } from "./travel.mjs";
+import { bindPointer } from "./pointer.mjs";
+import { makePicker } from "./picker.mjs";
+import { makeChart } from "./chart.mjs";
+import { makeView, portraitPainter } from "./view.mjs";
 import * as T from "three";
 import { citizen, initial, options, palettes } from "./citizen.mjs";
 import { WALK, RUN } from "./characters/motion.mjs";
@@ -67,28 +72,42 @@ let time = 0,
   speed = 0,
   arrive = null,
   heading = anchor.rotation.y;
-let yaw = 0.54,
-  pitch = 0.642,
-  zoom = 1,
-  viewAngle = 0.095,
+let viewAngle = 0.095,
   previewMode = 0,
   inspectZoom = 1;
-const center = V(0, 0.7, 0),
-  ray = new T.Raycaster(),
-  floor = new T.Plane(V(0, 1, 0), 0);
+const travel = createTravel(nav, world.targets);
+const view = makeView(camera, renderer, world);
+const chart = makeChart($("map"), world);
+const paint = portraitPainter(renderer, $("portrait"));
+const hit = makePicker(world, anchor, camera, view);
 const mark = group(scene);
+const gold = new T.MeshBasicMaterial({ color: "#fff2a0", side: T.DoubleSide });
+const bronze = new T.MeshBasicMaterial({
+  color: "#9b5124",
+  side: T.DoubleSide,
+});
+function ring(inner, outer, start, length, material, y) {
+  const m = new T.Mesh(
+    new T.RingGeometry(inner, outer, 32, 1, start, length),
+    material,
+  );
+  m.rotation.x = -pi / 2;
+  m.position.y = y;
+  mark.add(m);
+}
+ring(0.07, 0.107, 0, pi * 2, gold, 0.003);
 for (let i = 0; i < 4; i++) {
-  const g = group(mark, 0, 0, 0, (i * pi) / 2);
-  for (const k of [0, 1]) {
-    const obj = new T.Mesh(
-      new T.BoxGeometry(k ? 0.05 : 0.207, 0.017, k ? 0.207 : 0.05),
-      new T.MeshBasicMaterial({ color: "#ffdc52" }),
-    );
-    obj.position.set(k ? 0.34 : 0.26, 0, k ? 0.26 : 0.34);
-    g.add(obj);
-  }
+  const a = (i * pi) / 2;
+  ring(0.255, 0.34, a + 0.09, pi / 2 - 0.18, bronze, 0);
+  ring(0.276, 0.321, a + 0.11, pi / 2 - 0.22, gold, 0.004);
 }
 mark.visible = false;
+let markedAt = 0;
+function destination(end) {
+  mark.visible = !!end;
+  markedAt = time;
+  if (end) mark.position.set(end[0], sailing ? level + 0.133 : 0.036, end[1]);
+}
 function resize() {
   renderer.setPixelRatio(
     Math.min(
@@ -109,21 +128,21 @@ function reset() {
     viewAngle = -0.435;
     return;
   }
-  yaw = 0.54;
-  pitch = 0.642;
-  zoom = 1;
+  view.reset();
 }
 $("north").onclick = reset;
-$("info").onclick = () => {
-  $("help").hidden = !$("help").hidden;
-  $("info").setAttribute("aria-expanded", !$("help").hidden);
-  $("message").hidden = true;
-};
-function paceToggle() {
-  pace = !pace;
-  $("pace").setAttribute("aria-pressed", pace);
+function guide(open) {
+  $("help").hidden = !open;
+  $("info").setAttribute("aria-expanded", open);
+  if (open) $("message").hidden = true;
 }
-$("pace").onclick = paceToggle;
+$("info").onclick = () => guide($("help").hidden);
+$("dismiss").onclick = () => guide(false);
+$("pace").onclick = () => {
+  pace = !pace;
+  travel.send({ type: "pace", running: pace });
+  $("pace").setAttribute("aria-pressed", pace);
+};
 let hideAt = 0;
 function say(line, name) {
   const m = $("message");
@@ -137,48 +156,12 @@ function say(line, name) {
   m.hidden = false;
   hideAt = time + 5;
 }
-function cameraView(dt) {
-  const target = anchor.getWorldPosition(V());
-  {
-    target.y += 0.74;
-    center.lerp(target, 1 - Math.exp(-14 * dt));
-    const range =
-      (sailing ? 16.8 : 15.28) *
-      zoom *
-      Math.max(1, Math.min(1.39, 1 / Math.sqrt(camera.aspect)));
-    camera.position
-      .copy(center)
-      .add(
-        V(
-          sin(yaw) * cos(pitch),
-          sin(pitch),
-          cos(yaw) * cos(pitch),
-        ).multiplyScalar(range),
-      );
-    camera.lookAt(center);
-    $("rose").style.transform = "rotate(" + yaw + "rad)";
-  }
-  camera.updateMatrixWorld();
-  const v = camera.position.clone().sub(target);
-  const r = new T.Ray(target, v.clone().normalize());
-  for (const { g, bounds } of world.occluders) {
-    const hit = r.intersectBox(bounds, V());
-    g.visible = !hit || hit.distanceTo(target) > v.length();
-  }
-}
 function startPath(next, action = null) {
   path = next;
   arrive = action;
-  const end = path.at(-1);
-  mark.visible = !!end;
-  if (end) mark.position.set(end[0], sailing ? level + 0.133 : 0.033, end[1]);
+  destination(path.at(-1));
 }
-function walk(x, z, action) {
-  const p = anchor.position;
-  startPath(nav.route([p.x, p.z], [x, z]), action);
-}
-const berth = [-9.85, -1.5],
-  pier = [-9.32, -3.075];
+const berth = [-9.85, -1.5];
 let boarding;
 function cross(toSea) {
   const start = anchor.getWorldPosition(V());
@@ -232,6 +215,7 @@ function aboard(value) {
     boat.rotation.y = -pi / 2;
     boat.position.x = berth[0];
     boat.position.z = berth[1];
+    travel.send({ type: "stop" });
     say("Back on the pier.");
   }
 }
@@ -242,157 +226,209 @@ function board() {
     startPath([[berth[0], -0.03], berth], () => cross(false));
     say("Heading back to the pier…");
   } else {
-    walk(...pier, () => {
-      if (anchor.position.distanceTo(V(pier[0], 0, pier[1])) < 0.42)
-        cross(true);
-      else say("Try walking closer to the pier.");
-    });
-    say("Walking to the skiff…");
+    issue({ type: "act", id: "boat", verb: "board" });
   }
 }
-$("sail").onclick = board;
-function chat(n) {
-  const pos = n.root.position;
-  // Approach a free point beside the speaker, never the center of their model.
-  const p = anchor.position,
-    dir = Math.atan2(p.x - pos.x, p.z - pos.z);
-  let goal = [pos.x, pos.z];
-  for (const offset of [0, 0.6, -0.6, 1.2, -1.2, 2, -2, pi]) {
-    const near = [
-      pos.x + 0.87 * sin(dir + offset),
-      pos.z + 0.87 * cos(dir + offset),
-    ];
-    if (nav.free(...near)) {
-      goal = near;
+$("sail").onclick = () => choose({ verb: "board" });
+const menu = $("menu"),
+  tag = $("tag"),
+  dialog = $("conversation");
+function dismiss() {
+  menu.hidden = tag.hidden = true;
+}
+document.addEventListener("pointerdown", (e) => {
+  if (!menu.contains(e.target)) dismiss();
+});
+function leave() {
+  if (dialog.hidden) return;
+  dialog.hidden = true;
+  travel.send({ type: "release" });
+}
+$("leave").onclick = leave;
+function speak(n) {
+  const line = $("line"),
+    replies = $("replies");
+  guide(false);
+  $("message").hidden = true;
+  dismiss();
+  paint(n);
+  view.framePair(anchor.position, n.root.position);
+  n.greet = time + 1.12;
+  $("speaker").textContent = n.name;
+  $("role").textContent = n.role;
+  line.textContent = n.opening;
+  dialog.hidden = false;
+  dialog.scrollTop = 0;
+  function option(label, fn) {
+    const b = document.createElement("button");
+    b.textContent = label;
+    b.onclick = fn;
+    replies.append(b);
+  }
+  const heard = new Set();
+  function ask() {
+    replies.replaceChildren();
+    n.replies.forEach(([question, answer], i) => {
+      if (heard.has(i)) return;
+      option(question, () => {
+        heard.add(i);
+        line.textContent = answer;
+        dialog.scrollTop = 0;
+        ask();
+      });
+    });
+    option(n.id === "cat" ? "Leave him to it." : "Goodbye.", leave);
+  }
+  ask();
+}
+function issue(command) {
+  const ok = travel.send(command);
+  if (!ok) {
+    travel.send({ type: "stop" });
+    say("There’s no clear way to get close enough.");
+  }
+  destination(travel.view.route?.steps.at(-1)?.b);
+}
+function arrived(event) {
+  const n = world.targets.get(event.id);
+  switch (event.verb) {
+    case "board":
+      cross(true);
+      break;
+    case "talk":
+      speak(n);
+      break;
+    case "pet":
+      n.pets = (n.pets ?? 0) + 1;
+      say(
+        n.pets % 2
+          ? "He leans into your hand. The purring starts before he’s decided whether to let you hear it."
+          : "You stop. A paw draws your hand back.",
+        "Harbor cat",
+      );
+      travel.send({ type: "release" });
+      break;
+    case "inspect":
+      n.line = ((n.line ?? -1) + 1) % n.lines.length;
+      say(n.lines[n.line], n.name);
+      travel.send({ type: "release" });
+      break;
+    case "miss":
+      say("They’ve moved on. Try again.");
+  }
+}
+function sail(point) {
+  if (returning) return;
+  if (!atSea(...point))
+    say("Stay inside the bay. Select Return to dock to go ashore.");
+  const end = [clamp(point[0], -30, -8.17), clamp(point[1], -0.03, 17)];
+  startPath(boat.position.z < -0.04 ? [[berth[0], -0.03], end] : [end]);
+}
+function choose(entry) {
+  dismiss();
+  if (!entry || editing || boarding || returning) return;
+  const { verb, id, point } = entry;
+  guide(false);
+  document.body.classList.add("used");
+  $("message").hidden = true;
+  leave();
+  switch (verb) {
+    case "walk":
+      issue({ type: "walk", point });
+      break;
+    case "examine": {
+      const n = world.targets.get(id);
+      say(n.examine, n.name);
       break;
     }
+    case "board":
+      board();
+      break;
+    case "sail":
+      sail(point);
+      break;
+    case "edit":
+      edit();
+      break;
+    default:
+      issue({ type: "act", id, verb });
   }
-  if (n.walk) n.pause = time + 8;
-  walk(...goal, () => {
-    const p = anchor.position;
-    heading = Math.atan2(pos.x - p.x, pos.z - p.z);
-    if (n.walk) n.pause = time + 6;
-    n.root.rotation.y = heading + pi;
-    n.greet = time + 1.1;
-    n.line = ((n.line ?? -1) + 1) % n.text.length;
-    say(n.text[n.line], n.name);
-  });
 }
-function pick(x, y) {
-  if (boarding) return {};
-  ray.setFromCamera(
-    { x: (x / innerWidth) * 2 - 1, y: 1 - (y / innerHeight) * 2 },
-    camera,
-  );
-  if (!sailing) {
-    const roots = [...world.talk.map((n) => n.root), boat, anchor];
-    const hit = ray
-      .intersectObjects(roots, true)
-      .find((h) => !h.object.material.transparent);
-    if (hit) {
-      let o = hit.object;
-      while (!roots.includes(o)) o = o.parent;
-      if (o === anchor) return { label: "Edit character", act: edit };
-      if (o === boat) return { label: "Board skiff", act: board };
-      const npc = world.talk.find((n) => n.root === o);
-      return { label: "Talk to " + npc.name, act: () => chat(npc) };
+function describe(element, entry) {
+  element.textContent = entry.label;
+  if (entry.name) {
+    const b = document.createElement("b");
+    b.textContent = entry.name;
+    element.append(" ", b);
+  }
+}
+function place(el, x, y) {
+  el.style.left = clamp(x, 5, innerWidth - el.offsetWidth - 5) + "px";
+  el.style.top = clamp(y, 5, innerHeight - el.offsetHeight - 5) + "px";
+}
+function optionsFor(list, x, y) {
+  if (!list.length) return;
+  tag.hidden = true;
+  const title = document.createElement("small");
+  title.textContent = "Choose action";
+  menu.replaceChildren(title);
+  for (const entry of [...list, { label: "Cancel" }]) {
+    const b = document.createElement("button");
+    describe(b, entry);
+    b.onclick = () => (entry.verb ? choose(entry) : dismiss());
+    menu.append(b);
+  }
+  menu.hidden = false;
+  place(menu, x - 24, y - 17);
+}
+let hovered;
+const refreshHover = bindPointer(canvas, {
+  pick: (x, y, touch) =>
+    editing || boarding || returning ? [] : hit(x, y, touch, sailing),
+  hover(list, x, y) {
+    const entry = list?.[0];
+    const show =
+      entry && menu.hidden && entry.verb !== "walk" && entry.verb !== "sail";
+    tag.hidden = !show;
+    canvas.style.cursor = show ? "pointer" : "";
+    if (show) {
+      const key = entry.label + entry.name;
+      if (hovered !== key) {
+        describe(tag, entry);
+        hovered = key;
+      }
+      place(tag, x + 16, y - 45);
     }
-  }
-  floor.constant = sailing ? -level : 0;
-  const pos = ray.ray.intersectPlane(floor, V());
-  if (!pos) return {};
-  if (sailing) {
-    if (returning) return {};
-    return {
-      act: () => {
-        const x = clamp(pos.x, -30, -8.17),
-          z = clamp(pos.z, -0.03, 17);
-        if (!atSea(pos.x, pos.z))
-          say("Stay inside the bay. Select Return to dock to go ashore.");
-        startPath(
-          boat.position.z < -0.04
-            ? [
-                [berth[0], -0.03],
-                [x, z],
-              ]
-            : [[x, z]],
-        );
-      },
-    };
-  }
-  if (pos.x < -5.6 && (pos.z < -4.85 || pos.z > -2.36 || pos.x < -10))
-    return { label: "Sail the bay", act: board };
-  return { act: () => walk(pos.x, pos.z) };
-}
-const pointers = new Map();
-let dragged = false,
-  span = 0;
-function zoomBy(f) {
-  if (editing) inspectZoom = clamp(inspectZoom * f, 0.321, 1.18);
-  else zoom = clamp(zoom * f, 0.381, 1.71);
-}
-canvas.onwheel = (e) => {
-  e.preventDefault();
-  zoomBy(Math.exp(clamp(e.deltaY, -200, 200) * 0.00158));
-};
-canvas.oncontextmenu = (e) => e.preventDefault();
-canvas.onpointerdown = (e) => {
-  canvas.setPointerCapture(e.pointerId);
-  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-  dragged = pointers.size > 1 || e.button !== 0;
-  $("tag").hidden = true;
-  canvas.style.cursor = "grabbing";
-};
-canvas.onpointermove = (e) => {
-  const { clientX: x, clientY: y } = e,
-    p = pointers.get(e.pointerId);
-  if (!p) {
-    if (editing || e.pointerType !== "mouse") return;
-    const { label } = pick(x, y),
-      tag = $("tag");
-    tag.hidden = !label;
-    canvas.style.cursor = label ? "pointer" : "default";
-    if (label) {
-      tag.textContent = label;
-      tag.style.left =
-        Math.min(x + 16, innerWidth - tag.offsetWidth - 9) + "px";
-      tag.style.top = Math.max(y - 45, 0) + "px";
-    }
+  },
+  dismiss,
+  choose,
+  options: optionsFor,
+  drag(dx, dy) {
+    if (editing) viewAngle += dx * 0.013;
+    else view.drag(dx, dy);
+  },
+  zoom(f) {
+    if (editing) inspectZoom = clamp(inspectZoom * f, 0.321, 1.18);
+    else view.zoomBy(f);
+  },
+});
+$("map").onclick = (e) => {
+  const point = chart.pick(e);
+  if (!point) {
+    reset();
     return;
   }
-  const dx = x - p.x,
-    dy = y - p.y;
-  if (!dragged && Math.hypot(dx, dy) < 5) return;
-  dragged = true;
-  p.x = x;
-  p.y = y;
-  if (pointers.size > 1) {
-    const [a, b] = pointers.values(),
-      d = Math.hypot(a.x - b.x, a.y - b.y);
-    if (span > 0 && d > 0) zoomBy(span / d);
-    span = d;
+  if (sailing && !atSea(...point) && !returning) {
+    say("Choose a spot in the bay, or return to dock.");
     return;
   }
-  if (editing) viewAngle += dx * 0.013;
-  else {
-    yaw -= dx * 0.007;
-    pitch = clamp(pitch + dy * 0.005, 0.22, 1.332);
+  if (!sailing && point[0] < -5.6 && Math.abs(point[1] + 3.6) > 1.15) {
+    if (Math.hypot(point[0] - berth[0], point[1] - berth[1]) < 1.65)
+      choose({ verb: "board" });
+    else say("The skiff is tied up beside the pier.");
+    return;
   }
-};
-canvas.onpointerleave = () => ($("tag").hidden = true);
-canvas.onlostpointercapture = (e) => {
-  pointers.delete(e.pointerId);
-  span = 0;
-};
-canvas.onpointerup = (e) => {
-  pointers.delete(e.pointerId);
-  span = 0;
-  canvas.style.cursor = "default";
-  if (editing || dragged) return;
-  $("help").hidden = true;
-  $("info").setAttribute("aria-expanded", false);
-  $("message").hidden = true;
-  pick(e.clientX, e.clientY).act?.();
+  choose({ verb: sailing ? "sail" : "walk", point });
 };
 function showColors(enabled) {
   $("editor").classList.toggle("colors", enabled);
@@ -497,7 +533,8 @@ function edit() {
   if (sailing || editing || boarding) return;
   draft = { ...look };
   previewMotion = {};
-  startPath([]);
+  leave();
+  issue({ type: "stop" });
   speed = 0;
   editing = true;
   anchor.visible = false;
@@ -540,34 +577,37 @@ $("dice").onclick = () => {
 addEventListener("keydown", (e) => {
   if (e.key === "Escape") {
     if (editing) close(false);
-    else {
-      $("help").hidden = true;
-      $("info").setAttribute("aria-expanded", false);
+    else if (!menu.hidden) dismiss();
+    else if (!dialog.hidden) leave();
+    else if (!$("help").hidden) guide(false);
+    else if (!sailing && !boarding) {
+      issue({ type: "stop" });
+      $("message").hidden = true;
     }
   }
 });
-function advance(dt) {
+function advance(dt, ms) {
   if (boarding) {
     stepAcross(dt);
     return;
   }
-  const body = sailing ? boat : anchor,
-    p = body.position;
-  let rate = sailing ? 4.82 : pace ? RUN : WALK;
-  if (!sailing && path.length) {
-    const [x, z] = path[0],
-      dx = x - p.x,
-      dz = z - p.z;
-    const turn = shortestTurn(body.rotation.y, Math.atan2(dx, dz));
-    rate *= 0.22 + 0.78 * Math.max(0, cos(turn));
-    if (path.length === 1)
-      rate *= Math.min(1, Math.sqrt(Math.hypot(dx, dz) / 0.54));
+  if (!sailing) {
+    const before = travel.view.metres;
+    const events = travel.advance(ms);
+    const s = travel.view;
+    anchor.position.set(s.point[0], 0, s.point[1]);
+    anchor.rotation.y +=
+      shortestTurn(anchor.rotation.y, s.heading) * (1 - Math.exp(-17 * dt));
+    player.animate(time, dt, s.metres - before, s.running);
+    if (!s.route) mark.visible = false;
+    for (const event of events) arrived(event);
+    return;
   }
-  speed +=
-    (path.length ? rate - speed : -speed) *
-    (1 - Math.exp(-(sailing ? 4 : 13) * dt));
-  let remaining = speed * dt,
-    moved = 0;
+  const body = boat,
+    p = boat.position,
+    rate = 4.82;
+  speed += (path.length ? rate - speed : -speed) * (1 - Math.exp(-4 * dt));
+  let remaining = speed * dt;
   while (path.length && remaining > 0) {
     const [x, z] = path[0],
       dx = x - p.x,
@@ -580,14 +620,13 @@ function advance(dt) {
       p.z += (dz / d) * step;
     }
     remaining -= step;
-    moved += step;
+
     if (step >= d) path.shift();
     else break;
   }
   if (sailing && p.z < -0.026) heading = -pi / 2;
   body.rotation.y +=
-    shortestTurn(body.rotation.y, heading) *
-    (1 - Math.exp(-(sailing ? 5 : 13) * dt));
+    shortestTurn(body.rotation.y, heading) * (1 - Math.exp(-5 * dt));
   if (!path.length) {
     mark.visible = false;
     speed = 0;
@@ -595,11 +634,64 @@ function advance(dt) {
     arrive = null;
     fn?.();
   }
-  player.animate(time, dt, sailing ? 0 : moved, pace);
+  player.animate(time, dt, 0);
+}
+let lastChart = -1,
+  lastYaw,
+  lastHeading;
+function overlays(player) {
+  const s = travel.view;
+  const route = sailing
+    ? path
+    : (s.route?.steps
+        .filter((l) => l.from + l.d > s.metres - s.route.base)
+        .map((l) => l.b) ?? []);
+  if (
+    s.route ||
+    path.length ||
+    time - lastChart > 0.09 ||
+    lastYaw !== view.yaw ||
+    lastHeading !== anchor.rotation.y
+  ) {
+    lastChart = time;
+    lastYaw = view.yaw;
+    lastHeading = anchor.rotation.y;
+    chart.draw(
+      player,
+      view.yaw,
+      sailing ? boat.rotation.y : anchor.rotation.y,
+      route,
+      sailing,
+    );
+  }
+  if (mark.visible) {
+    const scale =
+      1 + 0.45 * Math.exp(-10 * (time - markedAt)) + 0.045 * sin(time * 6);
+    mark.scale.setScalar(scale);
+    mark.rotation.y = time * 0.56;
+  }
+  const target = world.targets.get(s.focus);
+  const marker = $("marker");
+  marker.hidden = true;
+  if (target?.height && !sailing && dialog.hidden) {
+    const pos = target.root.position.clone();
+    pos.y = target.height + 0.18;
+    pos.project(camera);
+    if (pos.z < 1) {
+      marker.hidden = false;
+      marker.style.left = (pos.x + 1) * 50 + "%";
+      marker.style.top =
+        "calc(" + (1 - pos.y) * 50 + "% + " + 2 * sin(time * 4) + "px)";
+    }
+  }
 }
 let previous = performance.now();
+document.addEventListener("visibilitychange", () => {
+  previous = performance.now();
+});
 function frame(now) {
-  const dt = Math.max(0, Math.min((now - previous) * 0.001, 0.1));
+  const ms = Math.max(0, Math.min(now - previous, 500)),
+    dt = ms * 0.001;
   previous = now;
   time += dt;
   if (editing) {
@@ -612,12 +704,24 @@ function frame(now) {
     );
     display.render(renderer, tester.height, inspectZoom, dt);
   } else {
-    advance(dt);
-    world.animate(time, dt, sailing ? speed / 4.82 : 0, sailing && !boarding);
-    cameraView(dt);
+    advance(dt, ms);
+    const position = anchor.getWorldPosition(V());
+    world.animate(
+      time,
+      dt,
+      sailing ? speed / 4.82 : 0,
+      sailing && !boarding,
+      travel.view.focus,
+      position,
+    );
+    view.update(dt, position, sailing);
+    overlays(position);
+    refreshHover(time);
     renderer.render(scene, camera);
   }
-  if (time > hideAt) $("message").hidden = true;
+  if (time > 9 && !document.body.classList.contains("used"))
+    document.body.classList.add("used");
+  if (time > hideAt && !$("message").hidden) $("message").hidden = true;
   requestAnimationFrame(frame);
 }
 frame(previous);

@@ -5,8 +5,7 @@ import {
   ankleHeight as H,
 } from "./limbs.mjs";
 
-export const WALK = 1.64,
-  RUN = 3.92;
+export { WALK, RUN } from "../travel.mjs";
 const WALK_STRIDE = 1.483,
   RUN_STRIDE = 2.686;
 const STRIDE_RESPONSE = 10;

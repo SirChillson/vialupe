@@ -24,75 +24,169 @@
         href="/"
         class="coin"
       >
-        <svg viewBox="0 0 44 44" fill="currentColor">
+        <svg viewBox="0 0 64 64" fill="currentColor">
+          <circle
+            cx="32"
+            cy="32"
+            r="28"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+            stroke-dasharray="1 2.6"
+          />
           <path
-            d="M22 4Q13 8 10 14Q14 23 21 26Q18 22 17 17Q16 13 20 11L18 15Q21 13 23 14Q26 10 25 8L25 12Q29 9 30 14L35 12L31 17L34 19L28 20L26 26L22 22L24 28Q33 27 37 23Q34 32 23 34L22 40L19 34Q10 33 6 24Q11 27 17 27L8 20L5 10L12 12Z"
+            d="M8 33Q8 31 14 30Q17 16 36 17L46 13L42 20Q56 26 48 41Q53 40 55 45Q48 44 44 51L43 45L35 42Q39 39 45 40Q48 25 31 29L36 36L26 33L22 29Q18 34 8 33Z"
+          />
+          <circle cx="19" cy="27" r="1.6" fill="#ffdfa2" />
+          <path
+            d="M11 39Q16 34 22 39T33 39M16 45Q21 41 26 45T37 45"
+            stroke="currentColor"
+            stroke-width="2"
+            fill="none"
           />
         </svg>
       </a>
       <div>
-        <small>Obol <i>◆</i> Test</small>
+        <small>Obol</small>
         <h1 id="location">Portus Debitum</h1>
       </div>
     </header>
-    <button
-      class="world"
-      id="north"
-      aria-label="Reset camera"
-      title="Reset camera"
-    >
-      <span id="rose"
-        ><b>N</b
-        ><svg viewBox="0 0 48 48" fill="#efcf87">
-          <path d="m24 7 7 24-7-4-7 4Z" />
-          <path d="m24 42-5-9 5-3 5 3Z" fill="#b65635" />
-          <path d="m4 25 11-3v6ZM44 25l-11-3v6Z" /></svg
-      ></span>
-    </button>
+    <section id="chart" class="world" aria-label="Harbor chart">
+      <canvas
+        id="map"
+        width="416"
+        height="416"
+        aria-label="Click the chart to travel"
+        title="Choose a destination"
+      ></canvas>
+      <button id="north" aria-label="Reset camera" title="Reset camera">
+        <svg viewBox="0 0 40 40">
+          <path fill="#da693a" d="m20 4 7 21-7-5-7 5z" />
+          <path fill="#f6dc9e" d="m20 36-7-11 7-5 7 5z" />
+        </svg>
+      </button>
+    </section>
     <div id="tag" hidden></div>
+    <div id="marker" hidden></div>
+    <div id="menu" role="group" aria-label="Choose action" hidden></div>
     <div id="message" role="status" hidden></div>
+    <section id="conversation" aria-label="Conversation" hidden>
+      <button id="leave" aria-label="End conversation" title="End conversation">
+        ×
+      </button>
+      <div class="speech">
+        <canvas id="portrait" width="200" height="200"></canvas>
+        <div aria-live="polite">
+          <div class="byline">
+            <h2 id="speaker"></h2>
+            <small id="role"></small>
+          </div>
+          <p id="line"></p>
+        </div>
+      </div>
+      <div id="replies"></div>
+    </section>
     <div id="help" hidden>
+      <button id="dismiss" aria-label="Close guide">×</button>
+      <small>Portus Debitum</small>
       <h2>Harbor guide</h2>
       <p>
-        Click or tap to walk. Select a local to talk, or find the skiff at the
-        end of the pier.
+        <b>Getting around</b> Click or tap the ground or chart. Choose Run for a
+        quicker pace. A new destination cancels the last one.
       </p>
       <p>
-        Drag to orbit. Scroll or pinch to zoom. Select the compass to restore
-        the view.
+        <b>Look closer</b> Select a local to talk. Right-click or press and hold
+        for other actions. Try the cat by the fish stall.
       </p>
       <p>
-        While sailing, choose a spot on the water. Select Return to dock to come
-        ashore.
+        <b>Camera</b> Drag to turn and tilt. Scroll or pinch to zoom. The
+        compass resets the view.
+      </p>
+      <p>
+        <b>Skiff</b> Choose a spot on the water to sail, then Return to dock to
+        come ashore.
       </p>
       <a href="/">Return to Via Lupe</a>
     </div>
-    <nav class="world">
+    <div id="tips" class="world">
+      <span>Click to move</span><i>◆</i><span>Right-click for actions</span
+      ><i>◆</i>Drag to orbit
+    </div>
+    <nav class="world" aria-label="Harbor controls">
       <button id="edit">
-        <svg viewBox="0 0 24 24">
+        <svg viewBox="0 0 44 44">
           <path
-            d="m8 3-6 4 3 5 2-1-1 10h12l-1-10 2 1 3-5-6-4q-4 5-8 0ZM7 15h10M7 6l9 8"
-          /></svg
-        >Character
+            fill="#f4deb0"
+            d="m16 5-6 2-7 10 7 5 3-4-3 20q12 3 24 0l-3-20 3 4 7-5-7-10-6-2Q21 13 16 5Z"
+          />
+          <path
+            fill="#b75136"
+            d="M16 5q6 6 12 0l4 2-17 21-3-4L25 10q-8 4-12-4zm-5 21 21-2 1 4-22 2Z"
+          />
+          <path
+            fill="#da9a48"
+            d="m10 35 24-1v4q-12 3-24 0Zm-7-18 2-3 7 5-2 3zm31 5-2-3 7-5 2 3z"
+          />
+          <path d="M18 31l-1 4m10-5 1 4" fill="none" />
+          <circle cx="23" cy="27" r="3" fill="#fac660" />
+        </svg>
+        Character
       </button>
       <button id="pace" aria-pressed="false">
-        <svg viewBox="0 0 24 24">
-          <circle cx="16" cy="4" r="2" />
-          <path d="m4 10 4-3 5 1-3 6 5 2-2 6M10 14l-4 4H2m11-9 3 3 5-1" /></svg
-        >Run
+        <svg viewBox="0 0 44 44">
+          <path
+            fill="#bf6b38"
+            d="M9 21q-2 7-5 11L6 37q5 2 9-1l6-4 14-1 5-5q-1-4-7-3l-6 2q-7 1-10-8Z"
+          />
+          <path
+            fill="#f7c76b"
+            d="m4 34 8 1 9-6 14-1 5-3 1 4-6 4-13 1-8 5-8 1Z"
+          />
+          <path
+            d="m12 24 6 7 5-7 5 6 3-6"
+            fill="none"
+            stroke="#ffe2a0"
+            stroke-width="2.5"
+          />
+          <path fill="#ffdc8b" d="M14 23Q4 21 3 5q9 8 26 4l-5 6-5 1 5 1-6 5Z" />
+          <path d="M9 13q4 3 10 2m-9 2 6 2" fill="none" />
+          <circle cx="12" cy="24" r="4" fill="#dd7544" />
+          <circle cx="12" cy="24" r="1.6" fill="#fff3bf" />
+        </svg>
+        Run
       </button>
       <button id="sail">
-        <svg viewBox="0 0 24 24">
-          <path d="M12 3v12H4L12 3Zm3 4 5 8h-5ZM2 18h20l-4 3H6Z" /></svg
-        ><span>Board skiff</span>
+        <svg viewBox="0 0 44 44">
+          <path d="M21 4v25" stroke="#f6d695" stroke-width="2" />
+          <path d="m21 5-1 20H5Q15 19 21 5Z" fill="#ffebbc" />
+          <path
+            fill="#da643a"
+            d="M24 9q10 5 14 16H24q5-9 0-16M21 3l-10 2 10 3"
+          />
+          <path fill="#cd803e" d="m2 26 7 4h25l8-6-4 10-7 3H12L6 33Z" />
+          <path d="M9 32h25" stroke="#ffecaa" />
+          <path
+            d="M3 38q4-3 9 0t10 0 10 0 9 0"
+            stroke="#8bd8ce"
+            stroke-width="2.5"
+            fill="none"
+          />
+        </svg>
+        <span>Board skiff</span>
       </button>
-      <button id="info" aria-expanded="false" aria-label="Harbor guide">
-        ?
+      <button id="info" aria-expanded="false" aria-controls="help">
+        <svg viewBox="0 0 44 44">
+          <path fill="#bd783d" d="M9 5q-7 0-6 10h24l9-10Z" />
+          <path fill="#f1d79a" d="M9 5q10 6 1 26l3 8h22q-5-6 2-23Q41 5 33 5Z" />
+          <path fill="#d79747" d="M35 39q-6 0-5-10H5q-2 11 5 10Z" />
+          <path d="M18 12h14m-15 5h11m-12 5h7" fill="none" />
+          <path fill="#b44529" d="m27 27-5 11 5-1 3 4 2-13Z" />
+          <circle cx="30" cy="26" r="6" fill="#b84b31" />
+          <path d="m30 23 2 3-2 3-2-3Z" fill="#fbd377" stroke="none" />
+        </svg>
+        Guide
       </button>
     </nav>
-    <div id="tips" class="world">
-      <span>Click to move</span><i>◆</i> Drag to orbit <i>◆</i> Scroll to zoom
-    </div>
     <aside id="editor" hidden aria-label="Character creator">
       <div class="heading">
         <div>

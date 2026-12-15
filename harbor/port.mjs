@@ -20,7 +20,9 @@ import {
 import { mosaic, frieze, grain } from "./decoration.mjs";
 import { citizen } from "./citizen.mjs";
 import { ship, ocean, floatBoat, rigSkiff } from "./tide.mjs";
-import { pathfinder } from "./navigation.mjs";
+import { residents, fixtures } from "./stories.mjs";
+import { pier } from "./travel.mjs";
+import { pathfinder, shortestTurn } from "./navigation.mjs";
 const sand = "#ebc899",
   red = "#b73d29",
   terra = "#ca603b",
@@ -415,12 +417,30 @@ export function port(scene) {
     ship(scene, -35, 1, 0.5, 1.45, true),
   ];
   const ao = (x, z, w, d) => shadow(scene, x, 0.013, z, w, d);
-  function part(x, z, yaw, paint, w, d) {
+  const targets = new Map();
+  function register(id, root, info, verbs, extra = {}) {
+    const point = [root.position.x, root.position.z];
+    const target = { id, root, point, verbs, ...info, ...extra };
+    targets.set(id, target);
+    root.userData.targetId = id;
+    return target;
+  }
+  register("boat", boat, fixtures.boat, ["board"], { landing: pier });
+  function tag(kind, root, extra = {}) {
+    const info = fixtures[kind];
+    const id = info.verb ? kind : kind + "-" + targets.size;
+    return register(id, root, info, info.verb ? ["inspect"] : [], {
+      kind,
+      ...extra,
+    });
+  }
+  function part(kind, x, z, yaw, paint, w, d) {
     const g = group(scene, x, 0, z, yaw);
     paint(g);
     batch(g);
     const bounds = new T.Box3().setFromObject(g);
-    occluders.push({ g, bounds });
+    const target = tag(kind, g, { w, d, yaw, bounds });
+    occluders.push(target);
     if (w) {
       blocks.push([x, z, w, d]);
       ao(x, z, w * 3, (d || w) * 3);
@@ -476,7 +496,7 @@ export function port(scene) {
         cylinder(fixed, "#d7aa6b", x, 0.245 + 0.045 * k, z, 0.163, 0.037);
       blocks.push([x, z, 0.335]);
     }
-  mosaic(scene, 2.189, 1.484);
+  tag("mosaic", mosaic(scene, 2.189, 1.484));
   for (const [x, z, w, h, d, yaw] of [
     [2.5, -8.59, 9, 4.337, 4.36, 0],
     [10.44, -7.85, 6.782, 3.889, 5.63, 0],
@@ -485,6 +505,7 @@ export function port(scene) {
     [-3.7, 10.65, 4.02, 3.5, 4.5, pi],
   ]) {
     const u = part(
+      "house",
       x,
       z,
       yaw,
@@ -505,7 +526,15 @@ export function port(scene) {
     [-3.978, 1.411, 1.22, false],
     [6.72, 5.848, -2.85, true],
   ])
-    part(x, z, yaw, (g) => stall(g, f), f ? 1.91 : 1.364, f ? 1.23 : 1.956);
+    part(
+      f ? "fruit" : "fish",
+      x,
+      z,
+      yaw,
+      (g) => stall(g, f),
+      f ? 1.91 : 1.364,
+      f ? 1.23 : 1.956,
+    );
   for (const [x, z, r] of [
     [-4.17, 7.15, 0.86],
     [6.735, -4.18, 1.16],
@@ -513,7 +542,7 @@ export function port(scene) {
     [-3.449, -9.26, 1.08],
     [7.727, 3.888, 0.91],
   ])
-    part(x, z, 0, (g) => tree(g, 0, 0, r), 0.686);
+    part("tree", x, z, 0, (g) => tree(g, 0, 0, r), 0.686);
   for (const [x, z, r, bloom] of [
     [-4.874, 3.54, 0.4, true],
     [-3.51, 3.33, 0.277],
@@ -529,10 +558,17 @@ export function port(scene) {
     [2.848, 7.834, 0.351],
     [-1.477, 7.588, 0.462, true],
   ]) {
-    pot(fixed, x, 0, z, r);
-    if (bloom) flowers(fixed, x, r * 2.31, z, r * 2.91);
-    blocks.push([x, z, r + 0.2]);
-    ao(x, z, r * 4);
+    part(
+      bloom ? "flowers" : "pot",
+      x,
+      z,
+      0,
+      (g) => {
+        pot(g, 0, 0, 0, r);
+        if (bloom) flowers(g, 0, r * 2.31, 0, r * 2.91);
+      },
+      r + 0.2,
+    );
   }
   for (const [x, z, count] of [
     [-4.232, -6.282, 2],
@@ -543,17 +579,26 @@ export function port(scene) {
     [-3.55, 4.629, 2],
     [7.849, 0.11, 2],
   ]) {
-    for (let i = 0; i < count; i++) crate(fixed, x, i * 0.876, z);
-    blocks.push([x, z, 0.714, 0.714]);
-    ao(x, z, 2.48);
+    part(
+      "crate",
+      x,
+      z,
+      0,
+      (g) => {
+        for (let i = 0; i < count; i++) crate(g, 0, i * 0.876, 0);
+      },
+      0.714,
+      0.714,
+    );
   }
   const fx = 4.559,
     fz = -1.83;
-  fountain(group(fixed, fx, 0, fz));
+  const spring = group(scene, fx, 0, fz);
+  fountain(spring);
   blocks.push([fx, fz, 1.799]);
   ao(fx, fz, 5.15);
   const drops = [];
-  const finial = group(fixed, fx, 1.688, fz, -0.831);
+  const finial = group(spring, 0, 1.688, 0, -0.831);
   // Bronze dolphin balanced on its tail.
   const bronze = "#347c74",
     patina = "#65aca0";
@@ -594,7 +639,7 @@ export function port(scene) {
     [-0.045, 0.572, -0.113],
   ]);
   for (let i = 0; i < 8; i++) {
-    const stream = group(fixed, fx, 0, fz, (tau * i) / 8);
+    const stream = group(spring, 0, 0, 0, (tau * i) / 8);
     line(
       stream,
       "#9be8e4",
@@ -619,6 +664,11 @@ export function port(scene) {
       drops.push(m);
     }
   }
+  batch(spring);
+  const water = tag("fountain", spring, {
+    bounds: new T.Box3().setFromObject(spring),
+  });
+  occluders.push(water);
   // Distant headlands beyond the navigable bay
   for (let i = 0; i < 72; i++) {
     const t = (i * tau) / 72,
@@ -653,95 +703,82 @@ export function port(scene) {
   batch(backdrop);
   batch(fixed);
   grain(fixed.children[0].material);
-  function local(x, z, yaw, name, text, config, walk = 0) {
+  function local(x, z, yaw, name, config, walk = 0) {
     const npc = citizen(scene, { outfit: 1, ...config });
     npc.root.position.set(x, 0, z);
     npc.root.rotation.y = yaw;
-    const obj = { ...npc, name, text, x, z, walk, phase: rnd() * 6 };
+    const obj = register(name, npc.root, residents[name], ["talk"], {
+      ...npc,
+      name,
+      x,
+      z,
+      yaw,
+      walk,
+      phase: rnd() * 6,
+    });
     talk.push(obj);
     if (!walk) blocks.push([x, z, 0.414]);
     return obj;
   }
-  local(
-    -2.363,
-    1.7,
-    1.419,
-    "Thaleia",
-    [
-      "Fresh this morning. Which morning costs extra.",
-      "That cat owes me eleven sardines. Twelve.",
-    ],
-    {
-      form: 1,
-      build: 2,
-      face: 1,
-      style: 2,
-      cloth: 3,
-      scarf: 1,
-      outfit: 3,
-      shoes: 2,
-    },
-  );
-  local(
-    -1.14,
-    2.369,
-    -2.1,
-    "Doros",
-    ["I count fish for the city. She keeps selling them before I finish."],
-    { build: 0, face: 3, style: 4, beard: 1, hair: 1, cloth: 1, outfit: 4 },
-  );
-  local(
-    -5.013,
-    -4.719,
-    0.9,
-    "Nikos",
-    [
-      "Take the skiff out if you like. Bring back at least as much boat as you borrowed.",
-    ],
-    { skin: 2, face: 2, beard: 2, style: 1, cloth: 4, shoes: 1 },
-  );
-  local(
-    2.617,
-    -4.89,
-    -0.277,
-    "Lysias",
-    [
-      "The tax office is closed for a religious holiday.",
-      "Which god? Whichever one lets us go home early.",
-    ],
-    {
-      build: 2,
-      face: 2,
-      skin: 3,
-      style: 1,
-      beard: 3,
-      scarf: 2,
-      outfit: 2,
-      shoes: 1,
-    },
-  );
-  local(
-    6.01,
-    4.326,
-    -2.479,
-    "Ione",
-    ["A satyr ate half the grapes. He left a very nice review."],
-    { form: 1, style: 5, skin: 4, cloth: 7, scarf: 4, outfit: 3 },
-  );
-  local(
-    6.491,
-    -1.19,
-    -1.64,
-    "Myrto",
-    ["One obol for a wish. Two if you want her to keep it to herself."],
-    { form: 1, face: 3, style: 2, hair: 4, cloth: 5, outfit: 4, shoes: 2 },
-  );
+  local(-2.363, 1.7, 1.419, "Thaleia", {
+    form: 1,
+    build: 2,
+    face: 1,
+    style: 2,
+    cloth: 3,
+    scarf: 1,
+    outfit: 3,
+    shoes: 2,
+  });
+  local(-0.32, 2.485, -1.94, "Doros", {
+    build: 0,
+    face: 3,
+    style: 4,
+    beard: 1,
+    hair: 1,
+    cloth: 1,
+    outfit: 4,
+  });
+  local(-5.013, -4.719, 0.9, "Nikos", {
+    skin: 2,
+    face: 2,
+    beard: 2,
+    style: 1,
+    cloth: 4,
+    shoes: 1,
+  });
+  local(2.617, -4.89, -0.277, "Lysias", {
+    build: 2,
+    face: 2,
+    skin: 3,
+    style: 1,
+    beard: 3,
+    scarf: 2,
+    outfit: 2,
+    shoes: 1,
+  });
+  local(6.01, 4.326, -2.479, "Ione", {
+    form: 1,
+    style: 5,
+    skin: 4,
+    cloth: 7,
+    scarf: 4,
+    outfit: 3,
+  });
+  local(6.491, -1.19, -1.64, "Myrto", {
+    form: 1,
+    face: 3,
+    style: 2,
+    hair: 4,
+    cloth: 5,
+    outfit: 4,
+    shoes: 2,
+  });
   local(
     -0.834,
     -3.6,
     1.55,
     "Bion",
-    ["The quickest way to the docks is to follow the smell."],
     { beard: 2, hair: 2, build: 0, cloth: 2 },
     2.283,
   );
@@ -750,9 +787,6 @@ export function port(scene) {
     4.825,
     1.55,
     "Kore",
-    [
-      "My brother has been fishing for three days. So far he’s caught a sandal.",
-    ],
     { style: 3, hair: 1, skin: 3, form: 1, cloth: 6, face: 1, shoes: 2 },
     1.85,
   );
@@ -786,38 +820,50 @@ export function port(scene) {
   );
   egg(kitten, "#94b2b0", 0.019, 0.253, 0.31, 0.203, 0.049, 0.055, true);
   batch(kitten);
-  talk.push({
-    root: kitten,
-    name: "The harbor cat",
-    text: ["The cat has declined to comment."],
-  });
+  talk.push(
+    register("cat", kitten, residents.cat, ["talk", "pet"], {
+      height: 0.51,
+      reach: 0.79,
+      yaw: 0.383,
+    }),
+  );
+  blocks.push([-2.4, 3.326, 0.36]);
   return {
     boat,
     talk,
+    targets,
     occluders,
     nav: pathfinder(blocks),
-    animate(t, dt, speed, aboard) {
+    animate(t, dt, speed, aboard, focus, player) {
       rig(t, dt, aboard);
       for (const b of [boat, ...sails]) floatBoat(b, t);
       wet(t, boat, speed);
       for (const [i, m] of drops.entries())
         m.position.y = 0.743 + 0.134 * Math.abs(sin(t * 4.48 + i));
       for (const n of talk) {
-        if (!n.animate) continue;
-        const prev = n.root.position.x;
-        if (!(n.pause > t)) n.phase += dt;
-        const u = n.phase;
-        if (n.walk && !(n.pause > t)) {
-          n.root.position.x = n.x + n.walk * sin(u * 0.543);
-          n.root.rotation.y = (pi / 2) * Math.tanh(12 * cos(u * 0.543));
+        const pos = n.root.position,
+          prev = pos.x;
+        const held = n.id === focus;
+        const near = Math.hypot(player.x - pos.x, player.z - pos.z);
+        let heading = n.yaw;
+        if (n.walk) {
+          if (!held) {
+            const x = n.x + n.walk * sin((n.phase + dt) * 0.543);
+            const gap = Math.hypot(player.x - x, player.z - pos.z);
+            if (gap > 0.63 || gap > near || !n.started) {
+              n.phase += dt;
+              pos.x = x;
+              n.started = true;
+            }
+          }
+          n.point[0] = pos.x;
+          heading = (pi / 2) * Math.tanh(12 * cos(n.phase * 0.543));
         }
-        n.animate(
-          t + n.z,
-          dt,
-          Math.abs(prev - n.root.position.x),
-          false,
-          n.greet > t,
-        );
+        if (held && near < 2.7)
+          heading = Math.atan2(player.x - pos.x, player.z - pos.z);
+        n.root.rotation.y +=
+          shortestTurn(n.root.rotation.y, heading) * (1 - Math.exp(-10 * dt));
+        n.animate?.(t + n.z, dt, Math.abs(prev - pos.x), false, n.greet > t);
       }
     },
   };

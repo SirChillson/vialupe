@@ -2,16 +2,32 @@
 
 Visit `/test/` with WebGL 2 enabled. Run `npm ci`, then `npm start` for the Eleventy development server. Use `npm test` for the Node checks and `npm run build` to refresh the tracked site, including both separate bundles.
 
-This is an independent visual playground. It shares the self-hosted fonts and Three.js dependency with Obol. It has no access to gameplay state, accounts, or inventory. Appearance indices are stored in local storage under `obol.port.look.v1`. Append to the lists or migrate the key to preserve saved selections.
+This is an independent movement and interaction prototype. It shares the self-hosted fonts and Three.js dependency with Obol. It has no access to gameplay state, accounts, or inventory. Appearance indices are stored in local storage under `obol.port.look.v1`. Append to the lists or migrate the key to preserve saved selections.
 
-- `main.mjs` handles camera, interactions, wardrobe preview, path following and transitions between shore and boat.
+- `main.mjs` connects the renderer, controls, dialogue, wardrobe and skiff.
+- `travel.mjs` owns shore movement and confirms interactions on a 600 ms clock. `navigation.mjs` handles static clearance and routing.
+- `pointer.mjs` distinguishes taps, menus and camera gestures. `picker.mjs` converts a screen hit to an ordered list of actions. The first entry is the default.
+- `view.mjs` controls the camera, local cutaways and portrait rendering. `chart.mjs` paints the chart from registered locations and maps input back to world coordinates.
+- `stories.mjs` contains conversation and examine text.
 - `port.mjs` places scenery, local residents and obstacles. Coordinates are metres on the XZ plane with Y up. A three-element obstacle describes a circle and a four-element obstacle describes a rectangle with half-extents. Include clearance in both.
-- `citizen.mjs` builds each avatar from the same joint hierarchy. The animation takes elapsed seconds and distance traveled per rendered frame. To integrate with a tick simulation, pass the distance along the interpolated route for that frame. Keep authoritative movement decisions in the simulation.
+- `citizen.mjs` builds each avatar from the same joint hierarchy. The animation takes elapsed seconds and distance traveled per rendered frame. The client passes the change in cumulative distance along the route, including corners, to animate each frame.
 - `shapes.mjs` builds and batches vertex-colored geometry. Batch the static parts of each joint before attaching articulated children.
 - `tide.mjs` owns the water surface, reflections, boats and wake. Keep the JS wave coefficients in sync with the shader. Boat motion samples the heights at the bow, stern and sides. Sailing is limited to the demonstration bay.
 - `src/test/` contains the page and responsive controls. Edit source files and rebuild instead of hand-editing `_site/test`.
 
 For a visual check, rotate each frame and build during idle, walking and running. Save and reload, try a different appearance and cancel. Walk around the fountain, talk to the fish seller, board the skiff, sail into the bay and return. Check portrait and landscape framing as well as the desktop view.
+
+## Adding an interaction
+
+1. Give a new speaker a stable key in `residents` and a public name, role, opening line, examine line and question/answer pairs. Place them using `local` in `port.mjs`. The portrait uses the same model as the world. New fixtures can use `part` or `tag`. Batch their meshes separately from the street to keep picking and cutaways local.
+2. For scenery, supply `examine` for instant feedback. Add `verb` and `lines` for an inspection after walking over. Set a `landing` for a specific side of a counter, or use `reach` for a circular approach. The default radius is 0.94 m. The distance includes the prop radius.
+3. For a new action, register its verb, add an option in the picker and handle the committed event. Keep gameplay changes in the simulation. A new walk or action replaces the previous route and its pending event. Examine is informational and can be used while walking.
+
+## Timing and boundaries
+
+`createTravel(nav, targets)` accepts plain commands such as `{type:"act", id:"Thaleia", verb:"talk"}`. The target registry supplies positions, allowed verbs and landing information. Between commits, `view` projects the pending inputs using a continuous velocity profile. At each boundary the simulation replays the ordered inputs against `snapshot`, checks arrival and emits each completed action once. The renderer consumes those events and eases the avatar towards its heading. A long browser suspension pauses play.
+
+The clock runs locally. For multiplayer, the server would own input ordering, tick time, target observations and range checks. The client would reconcile projections with acknowledged snapshots. NPC patrols, dialogue choices, appearance and skiff motion are still local. The existing Obol save format is untouched.
 
 ## Reusing a character
 

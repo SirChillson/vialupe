@@ -22,16 +22,71 @@ export function pathfinder(blocks) {
         ? (x - u) ** 2 + (z - v) ** 2 < w * w
         : Math.abs(u - x) < w && Math.abs(v - z) < d,
     );
-  const clear = (a, b) => {
-    const n = Math.ceil(Math.hypot(a[0] - b[0], a[1] - b[1]) / 0.085);
-    for (let i = 1; i <= n; i++)
-      if (!free(a[0] + ((b[0] - a[0]) * i) / n, a[1] + ((b[1] - a[1]) * i) / n))
-        return false;
+  // Segment tests avoid tunnelling through a corner between two samples.
+  // Both endpoints must be legal. A shore-to-pier segment must also cross
+  // the quay within the pier's narrow opening.
+  const clear = ([x, z], [u, v]) => {
+    if (!onLand(x, z) || !onLand(u, v)) return false;
+    const dx = u - x,
+      dz = v - z,
+      length2 = dx * dx + dz * dz;
+    if (!length2) return free(x, z);
+    if (
+      x < -5.27 !== u < -5.27 &&
+      Math.abs(z + (dz * (-5.27 - x)) / dx + 3.6) > 0.91
+    )
+      return false;
+    for (const [cx, cz, w, d] of blocks) {
+      const ax = cx - x,
+        az = cz - z;
+      if (d === undefined) {
+        const t = Math.min(1, Math.max(0, (ax * dx + az * dz) / length2));
+        if ((ax - dx * t) ** 2 + (az - dz * t) ** 2 < w * w - 1e-10)
+          return false;
+      } else {
+        if ((!dx && Math.abs(ax) >= w) || (!dz && Math.abs(az) >= d)) continue;
+        const tx = dx ? (ax - Math.sign(dx) * w) / dx : -Infinity;
+        const tz = dz ? (az - Math.sign(dz) * d) / dz : -Infinity;
+        const endX = dx ? (ax + Math.sign(dx) * w) / dx : Infinity;
+        const endZ = dz ? (az + Math.sign(dz) * d) / dz : Infinity;
+        if (Math.max(0, tx, tz) < Math.min(1, endX, endZ) - 1e-10) return false;
+      }
+    }
     return true;
   };
   // Precompute the walkable grid once for clicks inside walls and scenery.
   const open = new Set();
   for (let j = 0; j < stride * stride; j++) if (free(...coord(j))) open.add(j);
+  // Cache links only for fixed grid vertices. The starting point can fall
+  // anywhere in its cell and must always be checked at the exact coordinates.
+  const links = new Map();
+  const offsets = [
+    1,
+    -1,
+    stride,
+    -stride,
+    stride + 1,
+    stride - 1,
+    -stride - 1,
+    -stride + 1,
+  ];
+  function adjacent(h, p, initial) {
+    if (!initial && links.has(h)) return links.get(h);
+    const neighbors = [];
+    for (const off of offsets) {
+      const j = h + off;
+      if (!open.has(j)) continue;
+      const q = coord(j);
+      if (clear(p, q))
+        neighbors.push({
+          j,
+          p: q,
+          length: Math.hypot(q[0] - p[0], q[1] - p[1]),
+        });
+    }
+    if (!initial) links.set(h, neighbors);
+    return neighbors;
+  }
   function route(a, b) {
     if (free(...b) && clear(a, b)) return [b];
     if (!free(...b)) {
@@ -63,29 +118,9 @@ export function pathfinder(blocks) {
       const node = seen.get(h);
       if (dist(node.p) < dist(seen.get(best).p)) best = h;
       if (dist(node.p) < step * 0.75) break;
-      for (const off of [
-        1,
-        -1,
-        stride,
-        -stride,
-        stride + 1,
-        stride - 1,
-        -stride - 1,
-        -stride + 1,
-      ]) {
-        const j = h + off,
-          p = coord(j),
-          cost =
-            node.cost +
-            (Math.abs(off) === 1 || Math.abs(off) === stride
-              ? step
-              : step * Math.SQRT2);
-        if (
-          (seen.get(j)?.cost ?? Infinity) <= cost + 1e-7 ||
-          !open.has(j) ||
-          !clear(node.p, p)
-        )
-          continue;
+      for (const { j, p, length } of adjacent(h, node.p, h === start)) {
+        const cost = node.cost + length;
+        if ((seen.get(j)?.cost ?? Infinity) <= cost + 1e-7) continue;
         if (!seen.has(j)) queue.push(j);
         seen.set(j, { from: h, p, cost, score: cost + dist(p) });
       }
@@ -93,6 +128,7 @@ export function pathfinder(blocks) {
     const path = [];
     for (let i = best; i !== start; i = seen.get(i).from)
       path.unshift(seen.get(i).p);
+    if (clear(seen.get(best).p, b)) path.push(b);
     const out = [];
     let p = a;
     while (path.length) {
@@ -101,6 +137,7 @@ export function pathfinder(blocks) {
       out.push((p = path[j]));
       path.splice(0, j + 1);
     }
+
     return out;
   }
   return { free, route, clear };

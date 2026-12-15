@@ -113,6 +113,7 @@ export function mosaic(g, x, z) {
   const o = mesh(g, new T.CircleGeometry(1.88, 72), m, x, 0.011, z);
   o.rotation.x = -pi / 2;
   o.castShadow = false;
+  return o;
 }
 export function grain(material) {
   const random = dice(),
