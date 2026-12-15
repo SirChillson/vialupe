@@ -1,5 +1,6 @@
 import * as T from "three";
 import { V, landscape, pi, group, cyl, bake, box, gold, stone, white } from "./art.mjs";
+import { Motion, footPose } from "./motion.mjs";
 import { actor } from "./actors.mjs";
 import { entities } from "./province.mjs";
 
@@ -41,6 +42,7 @@ function dispose(obj) {
 export class View {
   constructor(canvas) {
     this.canvas = canvas;
+    this.motion = new Motion();
     const r = (this.r = new T.WebGLRenderer({ canvas, antialias: true, alpha: false }));
     this.software = /swiftshader|llvmpipe/i.test(
       r
@@ -237,7 +239,7 @@ export class View {
       });
     }
   }
-  draw(s, time, dt, preview) {
+  draw(s, time, dt, preview, phase) {
     if (this.zone !== s.zone) this.build(s);
     const look = preview || s.look,
       key = JSON.stringify([look, s.gear]);
@@ -250,14 +252,21 @@ export class View {
       this.appearance = key;
     }
     const player = this.actors.player.root,
-      pos = player.position,
-      dx = s.x - pos.x,
-      dz = s.z - pos.z,
-      moving = Math.hypot(dx, dz) > 0.025;
-    const f = Math.min(1, dt * 9);
-    pos.x += dx * f;
-    pos.z += dz * f;
-    const target = entities[s.action?.id || s.enemy];
+      pos = player.position;
+    const motion = this.motion;
+    const target = entities[s.action?.id || s.enemy || s.visit];
+    motion.sample(s, phase, dt, target);
+    pos.set(motion.x, 0, motion.z);
+    player.rotation.y = motion.yaw;
+    const moving = motion.moving || motion.weight > 0;
+    const hero = this.actors.player;
+    hero.legs.forEach(({ thigh, shin, foot }, i) => {
+      const pose = footPose(motion, i);
+      thigh.position.y = 0.81 + motion.bob;
+      thigh.rotation.x = pose.hip;
+      shin.rotation.x = pose.knee;
+      foot.rotation.x = pose.ankle;
+    });
     if (preview) {
       const narrow = this.w <= 720;
       this.cam.position.set(0, narrow ? 0.08 : 1.48, narrow ? 8.4 : 4.9);
@@ -274,8 +283,7 @@ export class View {
       player.position.copy(at);
       player.rotation.y = ang;
       return;
-    } else if (moving || target)
-      player.rotation.y = Math.atan2(moving ? dx : target.x - s.x, moving ? dz : target.z - s.z);
+    }
     this.contact.position.set(pos.x, 0, pos.z);
     this.marker.position.set(pos.x, 0.048, pos.z);
     this.mark.visible = !!s.path?.length;
@@ -290,11 +298,9 @@ export class View {
     }
     const cam = this.cam,
       yaw = this.yaw,
-      d = preview ? 4.8 : this.distance,
-      pitch = preview ? 0.19 : this.pitch;
-    let focus = pos.clone().add(new V(0, preview ? 1.13 : 1.14, 0));
-    if (preview && this.w > 700)
-      focus.addScaledVector(new V(Math.cos(yaw), 0, -Math.sin(yaw)), (0.92 * this.w) / this.h);
+      d = this.distance,
+      pitch = this.pitch;
+    const focus = pos.clone().add(new V(0, 1.14, 0));
     cam.position
       .set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch))
       .multiplyScalar(d)
@@ -326,17 +332,20 @@ export class View {
       a.root.visible = !m?.respawn;
       if (!self && s.enemy === id)
         a.root.rotation.y = Math.atan2(pos.x - a.root.position.x, pos.z - a.root.position.z);
-      let walk = self && moving ? Math.sin(time * 12) * 0.59 : 0,
-        hit = Math.max(0, 1 - (time - (a.last ?? -1)) * 2.4);
-      if (a.legs.length)
-        a.body.position.y =
-          0.017 * Math.sin(time * 2.57 + a.root.position.x) + Math.abs(walk) * 0.069;
-      a.legs.forEach((l, i) => (l.rotation.x = i % 2 ? walk : -walk));
-      a.arms.forEach(
-        (l, i) => (l.rotation.x = (i ? -walk : walk) * 0.8 - 0.08 - (i ? 0 : hit * 2.13)),
-      );
-      a.body.rotation.y = hit * 0.64;
-      a.body.rotation.x = -0.14 * Math.max(0, 1 - (time - (a.hurt ?? -1)) * 4);
+      const walk = self ? motion.swing : 0;
+      const elapsed = time - (a.last ?? -1);
+      const hit = elapsed < 0.48 ? Math.sin((Math.PI * elapsed) / 0.48) ** 2 : 0;
+      if (a.legs.length) {
+        const breath = 0.017 * Math.sin(time * 2.57 + a.root.position.x);
+        a.body.position.y = self ? motion.bob + breath * (1 - motion.weight) : breath;
+      }
+      a.arms.forEach((l, i) => {
+        if (self) l.position.y = 1.396 + motion.bob;
+        l.rotation.x = (i ? -walk : walk) * 0.36 - 0.08 - (i ? 0 : hit * 2.13);
+      });
+      a.body.rotation.y = hit * 0.64 + walk * 0.065;
+      const recoil = time - (a.hurt ?? -1);
+      a.body.rotation.x = recoil < 0.26 ? -0.12 * Math.sin((Math.PI * recoil) / 0.26) : 0;
       if (self && s.action?.skill) {
         const effort = Math.max(0, Math.sin(time * 3.49));
         a.body.rotation.x = 0.14 * effort;
@@ -352,10 +361,11 @@ export class View {
       Math.round(yaw * 10),
       Math.round(pitch * 8),
     ].join("/");
-    if (stamp !== this.shadowKey || moving) {
+    if (stamp !== this.shadowKey || moving || this.walking) {
       this.shadowKey = stamp;
       this.r.shadowMap.needsUpdate = true;
     }
+    this.walking = moving;
     this.prayer.visible = !!s.prayer;
     this.prayer.position.copy(pos);
     this.prayer.position.y = 0.14 + 0.085 * Math.sin(time * 5);

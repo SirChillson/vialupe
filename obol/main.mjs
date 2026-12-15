@@ -465,7 +465,7 @@ function hud() {
       .join(""),
   );
   let a = s.action;
-  if (a?.skill && a.due - s.t === 1) view.actors.player.last = time;
+
   put(
     "activity",
     s.bail
@@ -477,7 +477,7 @@ function hud() {
           : "",
   );
   side();
-  drawMap($("minimap"), s, view.yaw);
+  mapDirty = true;
   $("north").style.transform =
     "translate(" +
     Math.sin(view.yaw) * $("radar").clientWidth * 0.5 +
@@ -994,9 +994,9 @@ document.addEventListener("click", (e) => {
       a = full ? 0 : view.yaw;
     close();
     walk({
-      x: Math.round(x * Math.cos(a) + z * Math.sin(a) + (full ? 0 : s.x)),
+      x: Math.round(x * Math.cos(a) + z * Math.sin(a) + (full ? 0 : view.motion.x)),
       z: Math.round(
-        -x * Math.sin(a) + z * Math.cos(a) + (full ? (s.zone === "port" ? 4 : 0) : s.z),
+        -x * Math.sin(a) + z * Math.cos(a) + (full ? (s.zone === "port" ? 4 : 0) : view.motion.z),
       ),
     });
   }
@@ -1056,6 +1056,7 @@ document.addEventListener("keydown", (e) => {
   if (/^[1-6]$/.test(key)) doAction("hot:" + (+key - 1));
   if (key === "arrowleft" || key === "arrowright") view.yaw += key === "arrowleft" ? -0.28 : 0.28;
 });
+let mapDirty = true;
 let targets = [],
   drag,
   lastMapYaw;
@@ -1155,7 +1156,7 @@ function labels() {
               : 0.28),
       );
     targets.push({ id, x: feet.x, y: top.y, w, bottom: feet.y + 6 });
-    const dist = Math.hypot(s.x - e.x, s.z - e.z),
+    const dist = Math.hypot(view.motion.x - e.x, view.motion.z - e.z),
       focus = goal === id;
     if (
       !focus &&
@@ -1178,8 +1179,8 @@ function labels() {
     seen.push(top);
     list.push({
       id,
-      x: Math.round(top.x),
-      y: Math.round(top.y),
+      x: top.x,
+      y: top.y,
       label: btn(
         "go:" + id,
         (focus ? '<span class="diamond"><b>!</b></span>' : "") +
@@ -1197,8 +1198,7 @@ function labels() {
   }
   list.forEach((t, i) => {
     let el = $("labels").children[i];
-    el.style.left = t.x + "px";
-    el.style.top = t.y + "px";
+    el.style.translate = t.x + "px " + t.y + "px";
   });
 }
 try {
@@ -1222,12 +1222,17 @@ try {
   }
   let last = performance.now(),
     acc = 0;
+  document.addEventListener("visibilitychange", () => {
+    last = performance.now();
+  });
   function frame(now) {
     let dt = Math.max(0, Math.min((now - last) / 1000, 1.2));
     last = now;
     time = now / 1000;
     lyre?.update(music && sound && !document.hidden, s.zone !== "port");
     if (!document.hidden) {
+      // Capture the command before a tick consumes the first waypoint.
+      view.motion.plan(s, acc / MS);
       acc += dt * 1000;
       while (acc >= MS) {
         acc -= MS;
@@ -1239,7 +1244,11 @@ try {
         hud();
         lastMapYaw = view.yaw;
       }
-      view.draw(s, time, dt, preview);
+      view.draw(s, time, dt, preview, acc / MS);
+      if (mapDirty || view.motion.moving) {
+        drawMap($("minimap"), s, view.yaw, false, view.motion);
+        mapDirty = false;
+      }
       labels();
     }
     requestAnimationFrame(frame);

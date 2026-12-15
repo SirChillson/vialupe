@@ -1,11 +1,11 @@
 import { buildings, stalls, trees, docks, entities, zones, pillars } from "./province.mjs";
 import { quest } from "./engine.mjs";
-export function drawMap(canvas, s, yaw, full = false) {
+export function drawMap(canvas, s, yaw, full = false, position = s) {
   const c = canvas.getContext("2d"),
     size = canvas.width;
   const sc = size / (full ? 49 : 26),
-    x = full ? 0 : s.x,
-    z = full && s.zone === "port" ? 4 : full ? 0 : s.z;
+    x = full ? 0 : position.x,
+    z = full && s.zone === "port" ? 4 : full ? 0 : position.z;
   c.setTransform(1, 0, 0, 1, 0, 0);
   function rect(a, b, w, h, color, stroke) {
     c.fillStyle = color;
@@ -83,7 +83,7 @@ export function drawMap(canvas, s, yaw, full = false) {
     }
   }
   for (let p of s.path) dot(p.x, p.z, 0.15, "#fff", "#eea627", 0.06);
-  c.translate(s.x, s.z);
+  c.translate(position.x, position.z);
   c.rotate(-yaw);
   c.beginPath();
   c.moveTo(0, -1.04);

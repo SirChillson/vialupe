@@ -32,6 +32,12 @@ Count from engagement at tick 0. The first four impacts land on ticks 5, 10, 15 
 - **Economy** uses one capacity-checked exchange for buying, selling, crafting, hand-ins, and equipping. Coins stack. Other quantities occupy individual slots even when internally counted by item. Merchant orders rotate independently per patron.
 - **New verbs** belong in the simulation. Handle eligibility, range, cooldowns and costs in `engine.mjs`, expose the action in `main.mjs`, then add success, rejection, and save/resume tests. Use simulation ticks for persistent timers.
 
+## Movement and rendering
+
+The simulation commits one tile every 600 ms. The client captures each new route before the next tick can consume its first waypoint. `Motion` samples the route on each animation frame using the tick count and fractional time since the last tick. A click late in a tick spreads the timing difference across the route. The speed cap lets the final visual step of a short walk finish slightly after the logical arrival. Turning, stance, arm swing, and knee bend live entirely in the renderer. The camera and minimap follow the same fractional position.
+
+Movement commands must replace the path array. A tick may shift entries off that array. For a correction from a future authoritative server, replace the predicted route with the corrected waypoints. Keep fractional positions out of collision, interactions, hit resolution and saves. The motion tests cover sampling at several frame rates, changes of destination, frame stalls, foot contact, and arrivals.
+
 ## Multiplayer boundary
 
 `Game` owns serializable state and accepts commands. Its synchronous event sink drives presentation. No renderer, browser globals, wall clock, or asynchronous calls are needed by the simulation or content tables. The browser currently runs both the simulation and view, and saves version 1 JSON after commands and ticks. The UI and renderer read the current state directly.

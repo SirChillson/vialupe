@@ -164,6 +164,22 @@ export function actor(parent, key, look = {}, gear = {}) {
         : accent;
     root.scale.set(boss ? 1.68 : user && look.frame ? 0.89 : 1, boss ? 1.62 : 1, boss ? 1.68 : 1);
     for (let k of [-1, 1]) {
+      if (user) {
+        const thigh = group(root, k * 0.147, 0.81, 0);
+        beam(thigh, skin, [0, 0, 0], [0, -0.374, 0], 0.118, 0.102);
+        egg(thigh, skin, 0, -0.374, 0, 0.102);
+        bake(thigh);
+        const shin = group(thigh, 0, -0.374, 0);
+        cyl(shin, skin, 0, -0.06, 0, 0.099, 0.12, 0.094);
+        cyl(shin, oak, 0, -0.221, 0, 0.106, 0.276, 0.092);
+        for (let y of [-0.11, -0.296]) cyl(shin, bronze, 0, y, 0, 0.11, 0.04);
+        bake(shin);
+        const foot = group(shin, 0, -0.374, 0);
+        egg(foot, oak, 0, -0.016, 0.055, 0.128, 0.087, 0.184);
+        bake(foot);
+        legs.push({ thigh, shin, foot });
+        continue;
+      }
       let leg = group(root, k * 0.147, 0.81, k * 0.056);
       beam(leg, skin, [0, 0, 0], [0, -0.71, 0], 0.118, 0.087);
       cyl(leg, oak, 0, -0.568, 0, 0.106, 0.252, 0.092);
