@@ -104,3 +104,64 @@ test("steady strides agree at 30 and 120 frames per second", () => {
     b = sample(120);
   for (const [i, p] of a.entries()) assert.ok(p.distanceTo(b[i]) < 0.0001);
 });
+
+test("running has one smooth rise and fall per step across every frame and build", () => {
+  for (const build of [0, 1, 2])
+    for (const form of [0, 1]) {
+      const motion = { phase: 0, run: 1, blend: 1 };
+      const actor = citizen(
+        new Group(),
+        { build, form },
+        { ground: false, motion },
+      );
+      const { pelvis, head, rightFoot, leftFoot } = actor.sockets;
+      let peaks = 0,
+        previousDelta = 0,
+        previousY = pelvis.position.y;
+      const point = new Vector3();
+
+      for (let frame = 1; frame <= 200; frame++) {
+        const dt = (2.686 * describe({ build, form }).fit.height) / 200 / RUN;
+        actor.animate(frame * dt, dt, dt * RUN, true);
+        const delta = pelvis.position.y - previousY;
+        if (previousDelta > 0 && delta <= 0) peaks++;
+        for (const ankle of [rightFoot, leftFoot]) {
+          assert.ok(
+            ankle.parent.rotation.x > 0.25,
+            "knee locked at full extension",
+          );
+        }
+        previousDelta = delta;
+        previousY = pelvis.position.y;
+      }
+      assert.equal(peaks, 2);
+      let previousHead = head.getWorldPosition(point).y;
+      for (let i = 1; i <= 90; i++) {
+        actor.animate(i / 60, 1 / 60, RUN / 60, true);
+        const y = head.getWorldPosition(point).y;
+        assert.ok(
+          Math.abs(y - previousHead) < 0.011,
+          "unexpected head jump at 60 Hz",
+        );
+        previousHead = y;
+      }
+    }
+});
+
+test("changing pace preserves stride phase with uneven frame timing", () => {
+  function sample(deltas) {
+    const motion = { phase: 0.17, blend: 1 };
+    const actor = citizen(new Group(), initial, { ground: false, motion });
+    let t = 0;
+    for (const sprint of [true, false, true]) {
+      for (const dt of deltas) {
+        t += dt;
+        actor.animate(t, dt, (sprint ? RUN : WALK) * dt, sprint);
+      }
+    }
+    return motion.phase;
+  }
+  const even = sample(Array(24).fill(1 / 120));
+  assert.ok(Math.abs(even - sample([0.01, 0.04, 0.025, 0.045, 0.08])) < 1e-8);
+  assert.ok(Math.abs(even - sample(Array(6).fill(1 / 30))) < 1e-8);
+});

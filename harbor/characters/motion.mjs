@@ -7,6 +7,9 @@ import {
 
 export const WALK = 1.64,
   RUN = 3.92;
+const WALK_STRIDE = 1.483,
+  RUN_STRIDE = 2.686;
+const STRIDE_RESPONSE = 10;
 const mix = (a, b, t) => a + (b - a) * t;
 const ease = (x) => x * x * (3 - 2 * x);
 const unit = (x) => clamp(x, 0, 1);
@@ -14,15 +17,26 @@ const arc = (t, a, b) => ease(unit((t - a) / (b - a)));
 // One cycle per pair of steps. The stance foot moves one local metre
 // backwards for every metre of forward travel, rolling about heel and toe.
 export function footTarget(p, run, length) {
-  const stance = mix(0.586, 0.338, run);
+  // Blend distances, not the duration of stance. Otherwise the longer
+  // running stride pulls the support ankle too far behind the hip mid-blend.
+  const off = mix(0.586 * WALK_STRIDE, 0.305 * RUN_STRIDE, run);
+  const stance = off / length;
   const reach = mix(0.341, 0.309, run);
-  const off = length * stance;
-  const toeAngle = mix(0.75, 1.06, run),
+
+  const toeAngle = mix(0.75, 0.637, run),
     heelAngle = mix(-0.199, -0.079, run);
+  // Start the roll after ~55 cm, up to 2.4% of a cycle earlier while
+  // changing pace to keep a soft bend in the supporting knee.
+  const pushAt = 0.551 / length - 0.096 * run * (1 - run);
+  const toeRate = 8 * run;
   let roll, z, y;
   if (p < stance) {
     const t = p / stance;
-    roll = heelAngle * (1 - arc(t, 0, 0.182)) + toeAngle * arc(t, 0.635, 1);
+    const u = unit((p - pushAt) / (stance - pushAt));
+    roll =
+      heelAngle * (1 - arc(t, 0, 0.182)) +
+      toeAngle * ease(u) -
+      toeRate * (stance - pushAt) * u * u * (1 - u);
     const pivot = roll > 0 ? 0.218 : -0.084;
     y = H * cos(roll) + pivot * sin(roll);
     z = reach - p * length + pivot * (1 - cos(roll)) + H * sin(roll);
@@ -33,13 +47,26 @@ export function footTarget(p, run, length) {
     const slope = length * (1 - stance);
     // Hermite swing carries the same velocity across takeoff and touchdown.
     z = mix(a, b, ease(t)) - slope * t * (t - 1) * (2 * t - 1);
+    // Tuck the foot under the body on recovery and rein in its forward
+    // reach just before landing. The window has zero slope at both ends.
+    const window = (t * (1 - t)) ** 2;
+    const tuck = 4.15 * (2 * t - 1) + 0.38;
+    const landing = 23 * t ** 14;
+    z -= run * window * (tuck + landing);
     const y0 = H * cos(toeAngle) + 0.218 * sin(toeAngle);
     const y1 = H * cos(heelAngle) - 0.084 * sin(heelAngle);
     y =
       mix(y0, y1, ease(t)) +
-      mix(0.041, 0.237, run) * sin(pi * t) ** 2 * (1.33 - 0.97 * t);
-    roll = toeAngle + mix(0.044, 0.387, run) * sin(pi * unit(t * 1.81)) ** 2;
+      mix(0.041, 0.237, run) * sin(pi * t) ** 2 * (1.33 - 0.97 * t) +
+      run * 0.078 * sin(pi * unit((t - 0.625) / 0.375)) ** 2;
+    roll = toeAngle + mix(0.044, 0.59, run) * sin(pi * unit(t * 1.81)) ** 2;
     roll = mix(roll, heelAngle, arc(t, 0.21, 0.884));
+    // Carry the velocity of rotation about the toe into all three
+    // components of the free ankle, then ease it out in early flight.
+    const carry = toeRate * (1 - stance) * t * (1 - t) ** 8;
+    roll += carry;
+    y += carry * (0.218 * cos(toeAngle) - H * sin(toeAngle));
+    z += carry * y0;
   }
   return { z, y, roll };
 }
@@ -68,11 +95,18 @@ export function animator(
     const speed = dt > 0 ? distance / dt : 0;
     const response = 1 - Math.exp(-dt * (speed > 0.01 ? 14 : 11));
     blend += (unit(speed / 0.84) - blend) * response;
-    run += (Number(sprint) - run) * (1 - Math.exp(-10 * dt));
+    const previousStride = mix(WALK_STRIDE, RUN_STRIDE, run);
+    run += (Number(sprint) - run) * (1 - Math.exp(-STRIDE_RESPONSE * dt));
     raise += (Number(greet) - raise) * (1 - Math.exp(-dt * 8));
-    const stride = mix(1.483, 2.686, run),
-      scale = fit.height;
-    phase = (phase + distance / (stride * scale)) % 1;
+    const stride = mix(WALK_STRIDE, RUN_STRIDE, run);
+    // Integrate reciprocal stride over the frame's exponential transition.
+    // Using just the end-of-frame length changes phase with frame rate.
+    const targetStride = sprint ? RUN_STRIDE : WALK_STRIDE;
+    const cycles =
+      (distance +
+        (speed * Math.log(stride / previousStride)) / STRIDE_RESPONSE) /
+      targetStride;
+    phase = (phase + cycles / fit.height) % 1;
     const m = blend,
       r = run * m,
       idle = 1 - m,
@@ -84,23 +118,35 @@ export function animator(
     const sway =
       mix(0.029, 0.014, run) * weight * m +
       idle * (0.011 + 0.004 * sin(t * 1.17));
-    let height = mix(
+    // One rise and fall per step, independent of either ankle. Clamping
+    // the entire body to the swinging leg produced a second dip at landing.
+    const height = mix(
       0.918 + 0.0028 * breath,
-      0.875 - 0.025 * cos(2 * cycle - 0.37),
+      mix(
+        0.875 - 0.025 * cos(2 * cycle - 0.37),
+        0.855 - 0.027 * cos(2 * cycle - 1.41),
+        run,
+      ),
       m,
     );
-    height += r * (0.018 - 0.048 * cos(2 * cycle - 1.93));
+
     for (const leg of legs) {
       const { a } = leg;
       const p = (phase + (a === 1 ? 0.5 : 0)) % 1,
         foot = footTarget(p, run, stride);
       const fore = mix(0.052 * a, foot.z, m) + sin(tilt) * leg.hip.position.x;
       const up = mix(H, foot.y, m);
-      leg.target = { fore, up, pitch: foot.roll * m };
-      // At full extension lower the pelvis, rather than pop the knee.
-      height = Math.min(
-        height,
-        up + Math.sqrt(Math.max(0.08, (A + B - 0.003) ** 2 - fore * fore)),
+      const lateral = -sway + a * (idle * 0.064 - m * 0.014);
+      const down = height - up;
+      const pose = solveLeg(Math.hypot(down, lateral), fore);
+      const { hip, knee, foot: ankle } = leg;
+      hip.rotation.order = "ZXY";
+      hip.rotation.set(pose.hip, 0, Math.atan2(lateral, down));
+      knee.rotation.x = pose.knee;
+      ankle.rotation.set(
+        pose.ankle + foot.roll * m,
+        a * (0.069 + 0.122 * idle) - tilt,
+        -hip.rotation.z,
       );
     }
     pelvis.position.set(sway, height, 0);
@@ -153,20 +199,6 @@ export function animator(
           raise,
         );
       }
-    }
-    for (const { a, hip, knee, foot, target } of legs) {
-      const { fore, up, pitch } = target;
-      const lateral = -sway + a * (idle * 0.064 - m * 0.014);
-      const down = height - up;
-      const pose = solveLeg(Math.hypot(down, lateral), fore);
-      hip.rotation.order = "ZXY";
-      hip.rotation.set(pose.hip, 0, Math.atan2(lateral, down));
-      knee.rotation.x = pose.knee;
-      foot.rotation.set(
-        pose.ankle + pitch,
-        a * (0.069 + 0.122 * idle) - tilt,
-        -hip.rotation.z,
-      );
     }
     Object.assign(state, { phase, blend, run, raise });
     drape(-legs[0].hip.rotation.x, -legs[1].hip.rotation.x);
