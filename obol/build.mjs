@@ -1,11 +1,14 @@
 import { build } from "esbuild";
 import { copyFileSync } from "node:fs";
 await build({
-  entryPoints: ["obol/main.mjs"],
+  entryPoints: {
+    "obol/game": "obol/main.mjs",
+    "test/harbor": "harbor/main.mjs",
+  },
   bundle: true,
   minify: true,
   target: "es2020",
-  outfile: "_site/obol/game.js",
+  outdir: "_site",
   legalComments: "eof",
 });
 for (const [family, weight] of [

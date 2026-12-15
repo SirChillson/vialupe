@@ -6,7 +6,7 @@
     "start": "eleventy --serve",
     "build": "eleventy",
     "game": "node obol/build.mjs",
-    "test": "node --test obol/*.test.mjs"
+    "test": "node --test obol/*.test.mjs harbor/*.test.mjs"
   },
   "devDependencies": {
     "@11ty/eleventy": "^3.1.5",

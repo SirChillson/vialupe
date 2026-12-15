@@ -11,6 +11,9 @@ module.exports = function(eleventyConfig) {
 
   // Keep raw Eleventy builds and the development server on the same game bundle.
   eleventyConfig.addWatchTarget("obol");
+  eleventyConfig.addWatchTarget("harbor");
+  eleventyConfig.addPassthroughCopy("src/test");
+  eleventyConfig.ignores.add("src/test/**");
   eleventyConfig.on("eleventy.before", () => {
     require("node:child_process").execFileSync(process.execPath, ["obol/build.mjs"], { stdio: "inherit" });
   });

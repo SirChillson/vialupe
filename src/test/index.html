@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <title>TEST · Obol — Via Lupe</title>
+    <link rel="icon" href="/favicon.svg" />
+    <link rel="stylesheet" href="./style.css" />
+    <script defer src="./harbor.js"></script>
+  </head>
+  <body>
+    <canvas
+      id="game"
+      aria-label="Portus Debitum. Click the paving to walk. Drag to turn the camera. Scroll to zoom."
+    ></canvas>
+    <div id="loader">Obol</div>
+    <header class="world">
+      <a
+        aria-label="Back to Via Lupe"
+        title="Back to Via Lupe"
+        href="/"
+        class="coin"
+      >
+        <svg viewBox="0 0 44 44" fill="currentColor">
+          <path
+            d="M22 4Q13 8 10 14Q14 23 21 26Q18 22 17 17Q16 13 20 11L18 15Q21 13 23 14Q26 10 25 8L25 12Q29 9 30 14L35 12L31 17L34 19L28 20L26 26L22 22L24 28Q33 27 37 23Q34 32 23 34L22 40L19 34Q10 33 6 24Q11 27 17 27L8 20L5 10L12 12Z"
+          />
+        </svg>
+      </a>
+      <div>
+        <small>Obol <i>◆</i> Test</small>
+        <h1 id="location">Portus Debitum</h1>
+      </div>
+    </header>
+    <button
+      class="world"
+      id="north"
+      aria-label="Reset camera"
+      title="Reset camera"
+    >
+      <span id="rose"
+        ><b>N</b
+        ><svg viewBox="0 0 48 48" fill="#efcf87">
+          <path d="m24 7 7 24-7-4-7 4Z" />
+          <path d="m24 42-5-9 5-3 5 3Z" fill="#b65635" />
+          <path d="m4 25 11-3v6ZM44 25l-11-3v6Z" /></svg
+      ></span>
+    </button>
+    <div id="tag" hidden></div>
+    <div id="message" role="status" hidden></div>
+    <div id="help" hidden>
+      <h2>Harbor guide</h2>
+      <p>
+        Click or tap to walk. Select a local to talk, or find the skiff at the
+        end of the pier.
+      </p>
+      <p>
+        Drag to orbit. Scroll or pinch to zoom. Select the compass to restore
+        the view.
+      </p>
+      <p>
+        While sailing, choose a spot on the water. Select Return to dock to come
+        ashore.
+      </p>
+      <a href="/">Return to Via Lupe</a>
+    </div>
+    <nav class="world">
+      <button id="edit">
+        <svg viewBox="0 0 24 24">
+          <path
+            d="m8 3-6 4 3 5 2-1-1 10h12l-1-10 2 1 3-5-6-4q-4 5-8 0ZM7 15h10M7 6l9 8"
+          /></svg
+        >Character
+      </button>
+      <button id="pace" aria-pressed="false">
+        <svg viewBox="0 0 24 24">
+          <circle cx="16" cy="4" r="2" />
+          <path d="m4 10 4-3 5 1-3 6 5 2-2 6M10 14l-4 4H2m11-9 3 3 5-1" /></svg
+        >Run
+      </button>
+      <button id="sail">
+        <svg viewBox="0 0 24 24">
+          <path d="M12 3v12H4L12 3Zm3 4 5 8h-5ZM2 18h20l-4 3H6Z" /></svg
+        ><span>Board skiff</span>
+      </button>
+      <button id="info" aria-expanded="false" aria-label="Harbor guide">
+        ?
+      </button>
+    </nav>
+    <div id="tips" class="world">
+      <span>Click to move</span><i>◆</i> Drag to orbit <i>◆</i> Scroll to zoom
+    </div>
+    <aside id="editor" hidden aria-label="Character creator">
+      <div class="heading">
+        <div>
+          <small>Obol <i>◆</i> Test</small>
+          <h2>Character</h2>
+        </div>
+        <button id="dice" title="Randomize" aria-label="Randomize">
+          <svg viewBox="0 0 24 24">
+            <rect x="3" y="3" width="18" height="18" rx="4" />
+            <path
+              d="M8 8h.2M16 8h.2M8 16h.2M16 16h.2M12 12h.2"
+              stroke-width="3"
+            />
+          </svg>
+        </button>
+      </div>
+      <div class="switch">
+        <button id="body" aria-pressed="true">Body</button
+        ><button id="colors" aria-pressed="false">Colors</button>
+      </div>
+      <div id="fields"></div>
+      <div class="bottom">
+        <button id="cancel">Cancel</button
+        ><button id="done">Save appearance</button>
+      </div>
+    </aside>
+    <div id="preview" hidden>
+      <div>Drag to rotate</div>
+      <div class="row">
+        <button>Idle</button><button>Walk</button><button>Run</button>
+      </div>
+    </div>
+  </body>
+</html>
