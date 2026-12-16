@@ -8,9 +8,16 @@ export function chat(root, recent, leave) {
   );
   let current = "All",
     last;
+  // A phone-sized inventory hides the transcript. Browsers cannot scroll
+  // an element without a layout box, so finish the scroll once it returns.
+  let pending = false;
   const bottom = () => {
-    history.scrollTop = history.scrollHeight;
+    pending = !history.clientHeight;
+    if (!pending) history.scrollTop = history.scrollHeight;
   };
+  new ResizeObserver(() => {
+    if (pending) bottom();
+  }).observe(history);
   function collapse(value) {
     root.classList.toggle("folded", value);
     fold.setAttribute("aria-expanded", !value);
