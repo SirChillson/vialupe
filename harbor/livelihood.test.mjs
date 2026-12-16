@@ -109,9 +109,15 @@ test("shoals change on tick boundaries and a well-fed catch stacks with the bonu
   s.casts = 6;
   const cast = run(s, "catch", "shallows");
   assert.equal(cast.xp, 21);
+  assert.equal(cast.caught, "fish");
+  assert.equal(cast.quantity, 1);
+  assert.equal(cast.pearl, true);
   assert.equal(count(s, "pearl"), 1);
   assert.equal(count(s, "fish"), 1);
-  assert.equal(run(s, "catch", "shallows").xp, 18);
+  const pair = run(s, "catch", "shallows");
+  assert.equal(pair.xp, 18);
+  assert.equal(pair.quantity, 2);
+  assert.equal(pair.pearl, false);
   assert.equal(count(s, "fish"), 3);
   assert.equal(s.fed, 0);
 });

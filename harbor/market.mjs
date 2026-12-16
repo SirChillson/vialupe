@@ -2,6 +2,7 @@ import * as T from "three";
 import {
   group,
   box,
+  faces,
   egg,
   cylinder,
   profile,
@@ -52,20 +53,34 @@ function westArch(scene, blocks, occluders, register) {
     for (const h of [0.59, 0.66, 2.56, 2.65])
       cylinder(g, ochre, x, h, 0, h < 1 ? 0.3 : 0.265, 0.055);
   }
-  // Voussoirs of the segmental arch, with a gilded keystone.
+  // Adjacent wedge faces share their radial boundary. Rotating rectangular
+  // blocks here left overlapping patches on both faces of the arch.
   for (let i = -6; i <= 6; i++) {
-    const a = i * 0.156,
-      key = i === 0;
-    box(
-      g,
-      key ? ochre : i % 2 ? "#e5be91" : stone,
-      1.99 * sin(a),
-      1.78 + 1.99 * cos(a),
-      0,
-      0.324,
-      key ? 0.63 : 0.421,
-      key ? 0.68 : 0.54,
-    ).rotation.z = -a;
+    const key = i === 0;
+    const edge = (side, outer, z) => {
+      const a = (i + side * 0.5) * 0.156;
+      const r = 1.99 + outer * (key ? 0.315 : 0.2105);
+      return [r * sin(a), 1.78 + r * cos(a), z * (key ? 0.34 : 0.27)];
+    };
+    const panel = (z) => [
+      edge(-1, -1, z),
+      edge(1, -1, z),
+      edge(1, 1, z),
+      edge(-1, 1, z),
+    ];
+    const front = panel(1),
+      back = panel(-1),
+      pts = [];
+    const quad = (a, b, c, d) => pts.push(a, b, c, a, c, d);
+    quad(...front);
+    quad(...back.slice().reverse());
+    for (let j = 0; j < 4; j++) {
+      // Only the keystone has protruding sides at an interior joint.
+      if (!key && ((j === 1 && i < 6) || (j === 3 && i > -6))) continue;
+      const k = (j + 1) % 4;
+      quad(front[k], front[j], back[j], back[k]);
+    }
+    faces(g, key ? ochre : i % 2 ? "#e5be91" : stone, pts);
   }
   box(g, wood, 0, 3.04, 0, 4, 0.116, 0.27);
   box(g, green, 0, 3.14, 0, 4.12, 0.098, 0.33);
@@ -220,8 +235,8 @@ function counter(scene, blocks, register) {
   }
   for (let i = -6; i <= 6; i++) {
     const c = i % 2 ? green : stone;
-    box(g, c, i * 0.234, 2.68, -0.294, 0.236, 0.07, 1.87).rotation.x = 0.254;
-    box(g, c, i * 0.234, 2.34, 0.61, 0.235, 0.239, 0.045);
+    box(g, c, i * 0.234, 2.68, -0.294, 0.234, 0.07, 1.87).rotation.x = 0.254;
+    box(g, c, i * 0.234, 2.34, 0.61, 0.234, 0.239, 0.045);
     egg(g, c, i * 0.234, 2.222, 0.61, 0.118, 0.098, 0.025);
   }
   for (const x of [-0.99, -0.73, 0.58, 0.9]) {

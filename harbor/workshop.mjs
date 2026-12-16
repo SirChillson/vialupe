@@ -2,8 +2,6 @@ import { workClock } from "./work.mjs";
 import {
   act,
   count,
-  used,
-  capacity,
   items,
   waters,
   recipes,
@@ -12,10 +10,11 @@ import {
   threshold,
   rank,
   requirement,
-  shoal,
+  skills,
 } from "./livelihood.mjs";
 import { BEAT } from "./travel.mjs";
-import { errand } from "./breakfast.mjs";
+import { options, initial } from "./characters/catalog.mjs";
+import { bindIcon } from "./pointer.mjs";
 import { icon } from "./goods.mjs";
 const $ = (id) => document.getElementById(id);
 function add(parent, tag, cls, text) {
@@ -34,13 +33,6 @@ function picture(parent, id) {
   const el = add(parent, "span", "mini");
   el.innerHTML = icon(id);
 }
-function meter(el, xp) {
-  const lv = rank(xp),
-    base = threshold(lv);
-  const b = add(el, "div", "meter");
-  add(b, "i", "").style.width =
-    (100 * (xp - base)) / (threshold(lv + 1) - base) + "%";
-}
 export function workshop({
   account,
   world,
@@ -50,41 +42,74 @@ export function workshop({
   say,
   away,
   clear,
+  journal,
+  menu,
+  tip,
 }) {
   const s = account.life,
     panel = $("ledger"),
     page = $("pages"),
-    slip = $("receipt"),
-    active = $("working");
+    exchange = $("exchange"),
+    stockPage = $("stock"),
+    slip = $("receipt");
   const clock = workClock(s);
   let tab = null,
-    selected = null,
-    moving = false;
-  let stamp = 0;
-  const tabs = ["bag", "skills"];
+    counter = null,
+    selected = null;
+  const tabs = Array.from($("tabs").children);
+  const fixed = {
+    info: $("help"),
+    journalOpen: $("journal"),
+    gear: $("equipment"),
+  };
+  const compact = window.matchMedia("(max-width: 720px), (max-height: 500px)");
   world.sites.sync(s);
+
   function close() {
-    if (!tab) return false;
-    panel.hidden = true;
-    tab = null;
-    tabs.forEach((id) => $(id).setAttribute("aria-expanded", "false"));
+    if (!counter) return false;
+    clear();
+    exchange.hidden = true;
+    counter = null;
+    if (tab === "bag") render();
+    tip(null);
     return true;
   }
-  function open(id, message = "") {
+  function select(id) {
     clear();
-    close();
+    if (compact.matches && id !== "bag") close();
     tab = id;
     selected = null;
-    moving = false;
-    if (tabs.includes(id)) $(id).setAttribute("aria-expanded", "true");
-    panel.hidden = false;
-    slip.textContent = message;
-    page.scrollTop = 0;
+    panel.hidden = !tab;
+    panel.dataset.tab = id || "";
+    for (const btn of tabs) btn.setAttribute("aria-expanded", btn.id === tab);
+    for (const [key, el] of Object.entries(fixed)) el.hidden = key !== tab;
+    page.hidden = !!fixed[tab];
+    panel.scrollTop = 0;
     render();
   }
-  for (const id of tabs) {
-    $(id).insertAdjacentHTML("afterbegin", icon(id));
-    $(id).onclick = () => (tab === id ? close() : open(id));
+  function collapse() {
+    if (!tab) return false;
+    if (selected !== null) {
+      selected = null;
+      render();
+      return true;
+    }
+    select(null);
+    return true;
+  }
+  for (const btn of tabs) {
+    btn.innerHTML = icon(btn.id);
+    btn.title = btn.getAttribute("aria-label");
+    btn.setAttribute("aria-controls", "ledger");
+    btn.onclick = () => select(tab === btn.id ? null : btn.id);
+  }
+  function popup(id) {
+    counter = id;
+    select("bag");
+    exchange.hidden = false;
+    slip.textContent = "";
+    stockPage.scrollTop = 0;
+    renderShop();
   }
   $("putAway").onclick = close;
   function result(command) {
@@ -93,365 +118,405 @@ export function workshop({
       const interruption = clock.invalid();
       if (interruption) {
         stop();
-        r.text = (r.text || "") + " " + interruption;
+        say(interruption);
       }
       account.save();
       world.sites.sync(s);
     }
-    if (tab) {
-      slip.textContent = r.error || r.text || "";
-      render();
-    } else if (r.error || r.text) say(r.error || r.text);
+    const trading = !!command.shop;
+    if (r.error && trading) slip.textContent = r.error;
+    else {
+      slip.textContent = "";
+      if (r.error || r.text)
+        say(r.error || r.text, null, trading ? "Trade" : "Game");
+    }
+    refresh();
     return r;
   }
   function stop() {
+    if (!clock.job) return false;
     clock.cancel();
-    active.hidden = true;
+    if (tab === "skills") render();
+    return true;
   }
-  $("stopWork").onclick = stop;
   function start(spot, dish, once = false) {
-    const { error: problem } = clock.start(
+    const { error } = clock.start(
       { spot, dish, once },
       travel.snapshot.at / BEAT,
     );
-    if (problem) {
-      if (spot) open("skills", problem);
-      else slip.textContent = problem;
+    if (error) {
+      if (dish) slip.textContent = error;
+      else say(error);
       return;
     }
     close();
-    const { job } = clock;
-    const id = dish || waters[spot].catch;
-    active.hidden = false;
-    $("workIcon").innerHTML = icon(id);
-    $("workName").textContent = dish
-      ? "Cooking · " + items[id].name
-      : waters[spot].name + " · " + items[job.tool].name;
-    $("reward").textContent = dish
-      ? "Turning over the coals…"
-      : "Waiting for a bite…";
-    $("progress").style.transform = "scaleX(0)";
+    if (tab === "skills") render();
   }
   function arrive({ id, verb }) {
-    switch (verb) {
-      case "fish":
-        start(id);
-        break;
-      case "trade":
-        open(id);
-        break;
-      case "cook":
-        open("hearth");
-        break;
-      case "pickup":
-        result({ type: "pickup", index: world.targets.get(id).index });
-        break;
-    }
+    if (verb === "fish") start(id);
+    if (verb === "trade") popup(id);
+    if (verb === "cook") popup("hearth");
+    if (verb === "pickup")
+      result({ type: "pickup", index: world.targets.get(id).index });
   }
   function complete(r) {
-    if (r.error) {
-      active.hidden = true;
-      say(r.error);
-      return;
+    if (r.error) say(r.error);
+    else {
+      account.save();
+      const key = r.caught || r.cooked,
+        quantity = r.quantity ?? 1;
+      const item = items[key],
+        name = item.name.toLowerCase();
+      const verb = r.caught ? "catch" : "cook";
+      const summary = (n) => {
+        const article = /^[aeiou]/.test(name) ? "an" : "a";
+        const what =
+          n === 1
+            ? article + " " + name
+            : n + " " + (item.plural || name + "s");
+        return "You " + verb + " " + what + ".";
+      };
+      say(summary(quantity), null, "Game", { key, quantity, summary });
+      if (r.pearl) say("You find a rose pearl.");
+      if (r.up) say(r.skill + " is now level " + r.level + ".");
+      if (r.reason) say(r.reason);
     }
-    account.save();
-    const reward = r.text + " · +" + r.xp + " XP";
-    const up = r.up ? r.skill + " level " + r.level + "!" : "";
-    $("reward").textContent = reward;
-    if (tab) render();
-    if (r.finished) {
-      active.hidden = true;
-      say(reward + (r.reason ? " · " + r.reason : ""), up || "Finished");
-    } else if (up) {
-      const unlocked =
-        r.skill === "Fishing"
-          ? Object.values(waters).find((w) => w.level === r.level)?.catch
-          : Object.keys(recipes).find((id) => recipes[id].level === r.level);
-      say(unlocked ? "Unlocked · " + items[unlocked].name : reward, up);
-    }
+    render();
   }
   function update(t) {
     for (const event of clock.advance(travel.snapshot.at / BEAT))
       complete(event);
-    if (tab === "skills" && stamp !== shoal(s.tick)) render();
-    const f = clock.progress(travel.view.at / BEAT);
-    if (clock.job) $("progress").style.transform = "scaleX(" + f + ")";
-    world.sites.update(t, s, player(), clock.job, f);
+
+    world.sites.update(
+      t,
+      s,
+      player(),
+      clock.job,
+      clock.progress(travel.view.at / BEAT),
+    );
   }
   function travelTo(id, verb) {
     if (away()) {
-      slip.textContent = "Return to the dock first.";
+      say("Return to the dock first.");
       return;
     }
     choose({ id, verb });
+    if (compact.matches) select(null);
   }
-  function destination(id, verb, name, note, pic) {
-    const el = button(page, "", () => travelTo(id, verb), "trip");
-    el.dataset.place = id;
-    if (pic) picture(el, pic);
-    const label = add(el, "span", "label", name);
-    if (note) add(label, "small", "", note);
-    add(el, "span", "arrow", "›");
-    return el;
+  function action(el, title, hint, actions, primary, confirmTouch = false) {
+    bindIcon(el, { title, hint, actions, primary, confirmTouch, menu, tip });
+  }
+  function report(text, name) {
+    if (compact.matches) select(null);
+    say(text, name);
+  }
+  function examine(id) {
+    const item = items[id];
+    return {
+      label: "Examine",
+      run: () => {
+        const info =
+          item.about +
+          (item.food ? " +25% Fishing XP for " + item.food + " catches." : "");
+        if (counter) slip.textContent = info;
+        else report(info, item.name);
+      },
+    };
+  }
+  function fishing(tool) {
+    return Object.entries(waters)
+      .filter(([, w]) => !tool || w.gear.includes(tool))
+      .map(([id, w]) => ({
+        label: "Fish",
+        name: w.name,
+        run: () => travelTo(id, "fish"),
+      }));
   }
   function inventory() {
     const grid = add(page, "div", "pack");
-    function swap(to) {
-      const index = selected;
-      moving = false;
+    function swap(index, to) {
       selected = null;
       result({ type: "move", index, to });
     }
     s.bag.forEach((v, i) => {
-      const btn = button(
-        grid,
-        "",
-        () => {
-          if (selected !== null && (moving || !v)) return swap(i);
-          selected = v && i !== selected ? i : null;
-          moving = false;
-          slip.textContent = "";
-          render();
-        },
-        "slot",
-      );
+      const btn = add(grid, "button", "slot");
       btn.setAttribute("aria-pressed", selected === i);
-      btn.title = v ? items[v.id].name : "Empty slot " + (i + 1);
-      btn.setAttribute(
-        "aria-label",
-        btn.title + (v && v.qty > 1 ? " × " + v.qty : ""),
-      );
-      if (v) {
-        picture(btn, v.id);
-        if (v.qty > 1) add(btn, "b", "", v.qty);
-        btn.draggable = true;
-        btn.ondragstart = (e) =>
-          e.dataTransfer.setData("application/x-obol", String(i));
-      }
       btn.ondragover = (e) => e.preventDefault();
       btn.ondrop = (e) => {
         e.preventDefault();
         const from = e.dataTransfer.getData("application/x-obol");
-        if (from !== "" && s.bag[+from]) {
-          selected = +from;
-          swap(i);
-        }
+        if (from !== "" && s.bag[+from]) swap(+from, i);
       };
-    });
-    const slot = s.bag[selected];
-    if (slot) {
-      const item = items[slot.id];
-      add(page, "h3", "", item.name);
-      add(
-        page,
-        "p",
-        "",
-        moving
-          ? "Select a slot to move or swap."
-          : item.about +
-              (item.food
-                ? " Eat for +25% Fishing XP on " + item.food + " catches."
-                : ""),
-      );
-      const bar = add(page, "div", "actions");
-      const use = (type) => {
-        const index = selected;
-        selected = null;
-        moving = false;
-        result({ type, index, point: travel.view.point });
-      };
-      if (item.food) button(bar, "Eat", () => use("eat"), "primary");
-      if (["line", "rod", "net"].includes(slot.id))
-        button(bar, "Fish", () => open("skills"), "primary");
-      if (["fish", "mullet", "octopus"].includes(slot.id))
-        button(bar, "Go to grill", () => travelTo("hearth", "cook"), "primary");
-      button(bar, moving ? "Cancel" : "Move", () => {
-        moving = !moving;
-        render();
-      });
-      if (!away()) button(bar, "Drop", () => use("drop"));
-    } else {
-      add(
-        page,
-        "p",
-        "",
-        "Select an item to examine it. Drag or use Move to rearrange.",
-      );
-      destination(
-        "shallows",
-        "fish",
-        "Fish at the inner pier",
-        "Sardines · Level 1",
-        "fish",
-      );
-    }
-    if (s.fed)
-      add(page, "p", "perk", "+25% Fishing XP · " + s.fed + " catches left");
-    if (s.pending)
-      add(page, "p", "perk", s.pending + " obols waiting for space.");
-    if (s.ground.length) {
-      add(page, "h3", "", "On the ground");
-      s.ground.forEach((v, i) =>
-        destination(
-          "drop" + i,
-          "pickup",
-          items[v.id].name + " × " + v.qty,
-          "Walk to pick up",
-          v.id,
-        ),
-      );
-    }
-  }
-  function skill(name) {
-    const xp = s.xp[name],
-      lv = rank(xp);
-    const title = add(page, "h3", "", name + " · " + lv);
-    add(title, "span", "", xp + " / " + threshold(lv + 1) + " XP");
-    meter(page, xp);
-  }
-  function guide() {
-    skill("Fishing");
-    stamp = shoal(s.tick);
-    for (const [id, w] of Object.entries(waters)) {
-      const note = [
-        items[w.catch].name,
-        items[w.gear[0]].name,
-        ...Object.keys(w.cost ?? {}).map((id) => items[id].name),
-      ].join(" · ");
-      const b = destination(
-        id,
-        "fish",
-        w.name + " · Lv " + w.level,
-        note,
-        w.catch,
-      );
-      if (stamp === id) {
-        b.classList.add("feeding");
-        add(b, "b", "", "Shoal");
+      if (v) {
+        picture(btn, v.id);
+        if (v.qty > 1) add(btn, "b", "", v.qty);
       }
+      if (selected !== null) {
+        btn.onclick = () => swap(selected, i);
+        btn.setAttribute("aria-label", "Move to slot " + (i + 1));
+        return;
+      }
+      if (!v) {
+        btn.setAttribute("aria-label", "Empty slot " + (i + 1));
+        return;
+      }
+      const { id, qty } = v,
+        item = items[id];
+      btn.draggable = true;
+      btn.ondragstart = (e) => {
+        tip(null);
+        e.dataTransfer.setData("application/x-obol", String(i));
+      };
+      const use = (type) => () => {
+        if (s.bag[i]?.id === id)
+          result({ type, index: i, point: travel.view.point });
+      };
+      const merchant = merchants[counter];
+      const sell = merchant?.buys[id] != null;
+      const meal = !away() && item.food;
+      const raw = !away() && Object.values(waters).some((w) => w.catch === id);
+      const choices = () => {
+        const entries = [];
+        if (merchant) return [...(sell ? offers(id, true) : []), examine(id)];
+        if (!away()) {
+          if (meal) entries.push({ label: "Eat", run: use("eat") });
+          entries.push(...fishing(id));
+          if (raw)
+            entries.push({
+              label: "Go to grill",
+              run: () => travelTo("hearth", "cook"),
+            });
+        }
+        entries.push({
+          label: "Move",
+          run: () => {
+            selected = i;
+            render();
+          },
+        });
+        if (!away()) entries.push({ label: "Drop", run: use("drop") });
+        entries.push(examine(id));
+        return entries;
+      };
+      const title = item.name + (qty > 1 ? " × " + qty : "");
+      // Selling is exclusively a context action. While trading, a normal
+      // click only checks the price, even for food or a catch.
+      if (merchant) {
+        const hint =
+          title + " · " + (sell ? offers(id, true)[0].name : "Not traded here");
+        action(btn, title, hint, choices, () => {
+          const box = btn.getBoundingClientRect();
+          tip(hint, box.left, box.top);
+        });
+      } else {
+        const first = meal || raw ? choices()[0] : null;
+        action(
+          btn,
+          title,
+          first ? first.label + " · " + title : title,
+          choices,
+          first?.run,
+        );
+      }
+    });
+  }
+  function equipment() {
+    const worn = $("worn");
+    worn.replaceChildren();
+    const look = account.look || initial;
+    for (const [key, art] of [
+      ["outfit", "gear"],
+      ["shoes", "sandals"],
+    ]) {
+      const piece = add(worn, "div", "trip");
+      picture(piece, art);
+      add(piece, "span", "label", options[key][look[key] ?? initial[key]]);
     }
-    add(
-      page,
-      "p",
-      "",
-      "Fish until your bag fills or you move. Follow the gull for a bonus catch and 50% more XP.",
-    );
-    skill("Cooking");
-    destination(
-      "hearth",
-      "cook",
-      "Quayside grill",
-      Object.entries(recipes)
-        .map(
-          ([key, r]) =>
-            "Lv " + r.level + " " + items[Object.keys(r.cost)[0]].name,
-        )
-        .join(" · "),
-      "grilled",
-    );
-    add(page, "h3", "", "Trade");
-    for (const [id, shop] of Object.entries(merchants)) {
+    const tools = add(worn, "div", "tools");
+    for (const tool of ["line", "rod", "net"]) {
+      if (!count(s, tool)) continue;
+      const link = add(tools, "button", "slot");
+      picture(link, tool);
+      const name = items[tool].name;
+      action(link, name, name, () => [
+        ...(away() ? [] : fishing(tool)),
+        examine(tool),
+      ]);
+    }
+  }
+  function levels() {
+    const grid = add(page, "div", "levels");
+    for (const skill of skills) {
+      const xp = s.xp[skill],
+        lv = rank(xp);
+      const el = add(grid, "button", "level");
+      picture(el, skill);
+      add(el, "span", "", String(lv));
+      const title = skill + " · " + lv;
+      const hint = title + " · " + xp + " / " + threshold(lv + 1) + " XP";
+      action(el, title, hint, () => {
+        const entries = [];
+        if (!away()) {
+          if (clock.job && (clock.job.spot ? "Fishing" : "Cooking") === skill)
+            entries.push({ label: working(), run: stop });
+          if (skill === "Fishing") entries.push(...fishing());
+          if (skill === "Cooking")
+            entries.push({
+              label: "Go to grill",
+              run: () => travelTo("hearth", "cook"),
+            });
+        }
+        entries.push({
+          label: "Check XP",
+          run: () =>
+            report(
+              hint +
+                (skill === "Fishing" && s.fed
+                  ? " · +25% for " + s.fed + " catches"
+                  : ""),
+            ),
+        });
+        return entries;
+      });
+    }
+  }
+  function places() {
+    function destination(id, verb, name, pic) {
+      const el = button(page, "", () => travelTo(id, verb), "trip");
+      el.disabled = away();
+      el.dataset.place = id;
+      picture(el, pic);
+      add(el, "span", "label", name);
+    }
+    destination("arch", "inspect", "West arch", "places");
+    destination("hearth", "cook", "Quayside grill", "grilled");
+    for (const [id, w] of Object.entries(waters))
+      destination(id, "fish", w.name, w.catch);
+    for (const [id, shop] of Object.entries(merchants))
       destination(
         id,
         "trade",
         shop.name,
-        {
-          fish: "Gear, bait & fresh fish",
-          fruit: "Thyme & provisions",
-          counter: "Best prices for hot meals",
-        }[id],
         { fish: "rod", fruit: "thyme", counter: "skewer" }[id],
       );
-    }
-    const q = errand(s);
-    add(page, "h3", "", "Breakfast for One");
-    if (q.id) destination(q.id, q.verb, q.label);
-    else add(page, "p", "perk", q.label + " Thaleia pays 3 obols per sardine.");
-    if (s.breakfast === "errand")
-      destination("Myrto", "talk", "Ask Myrto at the spring", "Optional");
+    s.ground.forEach((v, i) =>
+      destination("drop" + i, "pickup", items[v.id].name + " × " + v.qty, v.id),
+    );
   }
-  function row(id, detail) {
-    const el = add(page, "div", "wares");
-    picture(el, id);
-    const label = add(el, "div", "label", items[id].name);
-    add(label, "small", "", detail);
-    return el;
+  function offers(id, selling) {
+    const shop = counter;
+    const price = quote(s, shop, id, selling);
+    const bulk = selling ? count(s, id) : items[id].stack ? 5 : 1;
+    return (bulk > 1 ? [1, bulk] : [1]).map((qty) => {
+      const total = qty * price;
+      return {
+        label:
+          (selling ? "Sell " : "Buy ") + (selling && qty > 1 ? "all" : qty),
+        name: total ? total + " obol" + (total === 1 ? "" : "s") : "Free",
+        run: () => {
+          if (shop === counter)
+            result({ type: selling ? "sell" : "buy", shop, id, qty });
+        },
+      };
+    });
   }
   function store() {
-    const merchant = merchants[tab];
-    add(page, "p", "merchant", merchant.line);
-    for (const type of ["sell", "buy"]) {
-      const selling = type === "sell";
-      const stock = Object.keys(selling ? merchant.buys : merchant.stock);
-      add(page, "h3", "", selling ? "Sell from bag" : "Buy");
-      const owned = stock.filter((id) => !selling || count(s, id));
-      if (!owned.length)
-        add(
-          page,
-          "p",
-          "",
-          "Buys " +
-            stock.map((id) => items[id].name.toLowerCase()).join(", ") +
-            ".",
-        );
-      for (const id of owned) {
-        const price = quote(s, tab, id, selling);
-        const n = count(s, id),
-          bulk = selling ? n : items[id].stack ? 5 : 1;
-        const el = row(
-          id,
-          (price ? price + " obol" + (price === 1 ? "" : "s") : "Free") +
-            (n ? " · Have " + n : ""),
-        );
-        const trade = (qty) => result({ type, id, shop: tab, qty });
-        button(el, selling ? "Sell" : "Buy", () => trade(1), "primary");
-        if (bulk > 1) button(el, selling ? "All" : "×5", () => trade(bulk));
-      }
+    const merchant = merchants[counter];
+    const grid = add(stockPage, "div", "wares");
+    for (const id of Object.keys(merchant.stock)) {
+      const el = add(grid, "button", "slot");
+      picture(el, id);
+      const title = items[id].name;
+      const first = offers(id, false)[0];
+      const hint = "Buy " + title + " · " + first.name;
+      action(
+        el,
+        title,
+        hint,
+        () => [...offers(id, false), examine(id)],
+        first.run,
+        true,
+      );
     }
   }
   function grill() {
-    skill("Cooking");
-    add(
-      page,
-      "p",
-      "",
-      "Meals give +25% Fishing XP. The wine bar buys cooked fish.",
-    );
-    for (const [id, r] of Object.entries(recipes)) {
-      const cost = Object.keys(r.cost);
+    const grid = add(stockPage, "div", "wares");
+    for (const [id, recipe] of Object.entries(recipes)) {
+      const name = items[id].name;
       const reason = requirement(s, null, id);
-      const el = row(id, "Lv " + r.level + " · " + r.xp + " XP");
-      button(el, "Cook", () => start(null, id, true), "primary").disabled =
-        !!reason;
-      button(el, "All", () => start(null, id)).disabled = !!reason;
-      add(
-        page,
-        "p",
-        reason ? "" : "perk",
-        cost.map((k) => items[k].name + " × " + count(s, k)).join("  +  ") +
-          (reason ? " · " + reason : ""),
+      const btn = add(grid, "button", "slot");
+      if (reason) btn.classList.add("unavailable");
+      picture(btn, id);
+      const cook = () => start(null, id, true);
+      const hint = "Cook " + name + (reason ? " · " + reason : "");
+      action(
+        btn,
+        name,
+        hint,
+        () => [
+          { label: "Cook one", run: cook },
+          { label: "Cook all", run: () => start(null, id) },
+          {
+            label: "Recipe",
+            run: () => {
+              slip.textContent =
+                "Level " +
+                recipe.level +
+                " · " +
+                Object.keys(recipe.cost)
+                  .map((k) => items[k].name)
+                  .join(" + ");
+            },
+          },
+          examine(id),
+        ],
+        cook,
+        true,
       );
     }
-    destination("shallows", "fish", "Catch sardines", null, "fish");
-    destination("fruit", "trade", "Buy thyme", null, "thyme");
+  }
+  function renderShop() {
+    if (!counter) return;
+    const scroll = stockPage.scrollTop;
+    stockPage.replaceChildren();
+    $("ledgerTitle").textContent =
+      counter === "hearth" ? "Quayside grill" : merchants[counter].name;
+    $("pocket").hidden = counter === "hearth";
+    $("pocket").innerHTML = icon("coin") + count(s, "coin");
+    if (counter === "hearth") grill();
+    else store();
+    stockPage.scrollTop = scroll;
   }
   function render() {
-    const scroll = page.scrollTop;
+    if (!tab) return;
+    tip(null);
+    const scroll = panel.scrollTop;
+    if (selected !== null && !s.bag[selected]) selected = null;
     page.replaceChildren();
-    $("ledgerTitle").textContent =
-      {
-        bag: "Bag · " + used(s) + "/" + capacity,
-        skills: "Skills",
-        hearth: "Quayside grill",
-      }[tab] || merchants[tab].name;
-    $("pocket").innerHTML = icon("coin") + count(s, "coin");
     if (tab === "bag") inventory();
-    else if (tab === "skills") guide();
-    else if (tab === "hearth") grill();
-    else store();
-    if (!account.saved)
-      add(page, "p", "", "Saving is unavailable on this device.");
-    page.scrollTop = scroll;
+    if (tab === "gear") equipment();
+    if (tab === "skills") levels();
+    if (tab === "places") places();
+    if (tab === "journalOpen") journal(away());
+    panel.scrollTop = scroll;
   }
-  return { update, stop, arrive, close };
+  function working() {
+    return !clock.job ? null : clock.job.spot ? "Stop fishing" : "Stop cooking";
+  }
+  function refresh() {
+    render();
+    renderShop();
+  }
+  select(compact.matches ? null : "bag");
+  return {
+    update,
+    stop,
+    arrive,
+    close,
+    collapse,
+    refresh,
+    get working() {
+      return working();
+    },
+  };
 }

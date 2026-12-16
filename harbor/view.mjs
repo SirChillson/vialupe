@@ -4,6 +4,9 @@ import { shortestTurn } from "./navigation.mjs";
 
 // A local cutaway preserves the roof and the building's shadow, even at a
 // low angle. Only the area that would cover the player opens up.
+// Use one stable edge for both the renderer and pointer picking. A band of
+// screen-space noise here made roof tiles sparkle during camera drags.
+const opening = 0.89;
 function cutaway(target) {
   const hole = { value: new T.Vector3() };
   target.root.traverse((obj) => {
@@ -18,8 +21,7 @@ function cutaway(target) {
           `#include <clipping_planes_fragment>
          if(aperture.z > 0.0) {
            float r = distance(gl_FragCoord.xy, aperture.xy) / aperture.z;
-           float grain = fract(52.982 * fract(dot(gl_FragCoord.xy,vec2(.06711,.00583))));
-           if(r < .78 + grain*.22) discard;
+           if(r < ${opening}) discard;
          }`,
         );
     };
@@ -93,15 +95,15 @@ export function makeView(camera, renderer, world) {
     camera.lookAt(center);
     // In landscape on a phone, the conversation sits beside the actors.
     // Ease the projected centre into the space the dialogue leaves free.
-    const sideways = innerHeight <= 480 && innerWidth > innerHeight;
+    const sideways = innerHeight <= 500 && innerWidth > innerHeight;
     const offsetX = shot
       ? 0
       : sideways && !dialog.hidden
-        ? Math.min(innerWidth * 0.22, dialog.offsetWidth * 0.52)
+        ? -Math.min(innerWidth * 0.22, dialog.offsetWidth * 0.52)
         : 0;
     const offsetY = shot
       ? shot.shift
-      : !sideways && !dialog.hidden
+      : !sideways && !dialog.hidden && innerWidth <= 940
         ? Math.min(innerHeight * 0.155, dialog.offsetHeight * 0.46)
         : 0;
     const response = 1 - Math.exp(-9 * dt);
@@ -161,7 +163,7 @@ export function makeView(camera, renderer, world) {
     return (
       p &&
       Math.hypot(x * d - p.x, renderer.domElement.height - y * d - p.y) <
-        p.z * 0.89
+        p.z * opening
     );
   }
   return {

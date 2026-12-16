@@ -38,9 +38,14 @@ export const items = {
   },
   mullet: {
     name: "Red mullet",
+    plural: "red mullet",
     about: "Two gold stripes along its flanks. Best with fresh thyme.",
   },
-  octopus: { name: "Octopus", about: "You check the lid twice." },
+  octopus: {
+    name: "Octopus",
+    plural: "octopuses",
+    about: "You check the lid twice.",
+  },
   pearl: {
     name: "Rose pearl",
     about:
@@ -53,6 +58,7 @@ export const items = {
   },
   roast: {
     name: "Thyme mullet",
+    plural: "thyme mullet",
     food: 8,
     about: "A good reason to get up before sunrise.",
   },
@@ -352,10 +358,9 @@ export function act(s, c) {
       const xp = w.xp + (feeding ? w.xp / 2 : 0) + (s.fed ? w.xp / 4 : 0);
       if (s.fed) s.fed--;
       return {
-        text:
-          items[w.catch].name +
-          (bonus ? (pearl ? " + rose pearl!" : " × 2") : "") +
-          (feeding ? " · Shoal" : ""),
+        caught: w.catch,
+        quantity: bonus && !pearl ? 2 : 1,
+        pearl: !!(bonus && pearl),
         ...gainXP(s, "Fishing", xp),
       };
     }
@@ -365,7 +370,7 @@ export function act(s, c) {
       const error =
         requirement(s, null, id) || exchange(s, recipe.cost, { [id]: 1 });
       if (error) return { error };
-      return { text: items[id].name, ...gainXP(s, "Cooking", recipe.xp) };
+      return { cooked: id, ...gainXP(s, "Cooking", recipe.xp) };
     }
     case "breakfast": {
       const links = {

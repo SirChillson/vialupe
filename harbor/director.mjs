@@ -75,12 +75,12 @@ export function direct({
   player,
   clock,
   release,
+  closeJournal,
   clear,
 }) {
   const paint = portraitPainter($("portrait"));
   const dialog = $("conversation"),
-    ritual = $("ritual"),
-    journal = $("journal");
+    ritual = $("ritual");
   const street = world.ritual,
     get = (id) => world.targets.get(id);
   let s = account.oracle,
@@ -125,8 +125,7 @@ export function direct({
   }
   function refresh() {
     const [, text] = objective(s);
-    $("goal").textContent = text;
-    $("track").title = s.visited ? "Read quest journal" : text;
+
     $("beacon").title = text;
     $("beacon").setAttribute("aria-label", text);
     $("beacon").hidden = !!s.visited;
@@ -139,8 +138,8 @@ export function direct({
     const [id] = objective(s);
     choose({ verb: id === "arch" ? "inspect" : "talk", id });
   }
-  $("track").onclick = $("beacon").onclick = destination;
-  function showJournal() {
+  $("beacon").onclick = destination;
+  function showJournal(away = false) {
     const ending = endings[s.stage];
     $("recap").textContent = ending?.text ?? directions[s.stage];
     $("purse").textContent =
@@ -153,23 +152,16 @@ export function direct({
       (account.saved ? "" : " · Saving unavailable on this device");
     const task = errand(account.life);
     $("errand").textContent = task.label;
-    $("errand").disabled = !task.id || !dialog.hidden;
+    $("errand").disabled = away || !task.id || !dialog.hidden;
     $("errand").onclick = () => {
-      journal.close();
+      closeJournal();
       choose(task);
     };
-    const log = $("recent");
-    log.replaceChildren();
-    for (const item of recent) {
-      const p = document.createElement("p");
-      p.textContent = item;
-      log.append(p);
-    }
-    log.hidden = !recent.length;
     const resume = !dialog.hidden || !!s.visited;
+    $("follow").disabled = away && !resume;
     $("follow").textContent = resume ? "Return" : objective(s)[1];
     $("follow").onclick = () => {
-      journal.close();
+      closeJournal();
       if (!resume) destination();
     };
     $("replay").hidden = !s.visited || !dialog.hidden;
@@ -177,19 +169,14 @@ export function direct({
     $("replay").onclick = () => {
       $("replay").textContent = "Replay? Fees are paid once.";
       $("replay").onclick = () => {
-        journal.close();
+        closeJournal();
         s = replay(s);
         recent = [];
         save();
         refresh();
       };
     };
-    journal.showModal();
-    log.scrollTop = log.scrollHeight;
   }
-  $("log").onclick = $("journalOpen").onclick = showJournal;
-  $("journalClose").onclick = () => journal.close();
-
   function leave() {
     if (dialog.hidden && !mode) return;
     paint.release();
@@ -202,7 +189,6 @@ export function direct({
     dialog.hidden = ritual.hidden = true;
     mode = null;
     document.body.classList.remove("inScene");
-    release();
     save();
     const outcome = endings[s.stage];
     if (staged && outcome && !s.visited) {
@@ -214,6 +200,7 @@ export function direct({
       );
     }
     refresh();
+    release();
   }
   $("leave").onclick = $("breakOff").onclick = leave;
   function begin(n) {
@@ -221,6 +208,7 @@ export function direct({
     person = n;
     view.framePair(anchor.position, n.root.position);
     dialog.hidden = false;
+    showJournal();
   }
   function show(cue, choices) {
     const actor = cue.who === "you" ? player() : get(cue.who);
@@ -246,6 +234,7 @@ export function direct({
     }
     dialog.scrollTop = 0;
     remember((cue.silent ? "" : name + " · ") + cue.text);
+    say(cue.text, cue.silent ? null : name, "Local");
     paint.begin(actor, cue, clock());
   }
   dialog.querySelector(".speech").onclick = () =>
@@ -515,7 +504,7 @@ export function direct({
   }
   function update(t, dt, away) {
     hidden = away || !dialog.hidden || !!mode || !$("help").hidden;
-    $("quest").hidden = !!hidden;
+
     street.animate(t, dt, s.bells);
     paint.update(t);
     if (get("Nikos").glance > t && person?.id === "Bion")
@@ -527,9 +516,9 @@ export function direct({
         ["Damaris", "Nikos", "Bion"].includes(person.id)
       ) {
         get("Kore").root.visible = false;
-        const side = innerHeight <= 480 && innerWidth > innerHeight;
+        const side = innerHeight <= 500 && innerWidth > innerHeight;
         return {
-          center: [side ? 0.12 : 1.13, 1.18, 7.12],
+          center: [side ? 2.14 : 1.13, 1.18, 7.12],
           yaw: 2.74,
           pitch: 0.141,
           range: Math.max(6.1, 4.65 / camera.aspect),
@@ -561,7 +550,7 @@ export function direct({
           "A boy puts two figs back in Ione’s basket. She holds them out to him.";
       if (elapsed >= 4.56) answer();
     } else street.procession(Math.max(4.56, elapsed), dt);
-    const side = innerHeight <= 480 && innerWidth > innerHeight;
+    const side = innerHeight <= 500 && innerWidth > innerHeight;
     const shift =
       mode === "walk"
         ? Math.min(innerHeight * 0.16, 85)
@@ -570,7 +559,11 @@ export function direct({
           : Math.min(innerHeight * 0.2, dialog.offsetHeight * 0.47);
     const u = mode === "walk" ? clamp(elapsed / 4.5, 0, 1) : 1;
     return {
-      center: [side && mode === "answer" ? 1.6 : 0.04, 1.25, -2.92 + 1.53 * u],
+      center: [
+        side && mode === "answer" ? -1.52 : 0.04,
+        1.25,
+        -2.92 + 1.53 * u,
+      ],
       yaw: -0.12 + 0.24 * u,
       pitch: 0.26,
       range: Math.max(7.9 - 1.25 * u, 7.61 / aspect),
@@ -604,6 +597,7 @@ export function direct({
   }
   return {
     speak,
+    showJournal,
     bowl() {
       if (errand(account.life).id === "bowl") {
         begin(get("cat"));

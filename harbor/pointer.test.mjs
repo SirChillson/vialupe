@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { bindPointer } from "./pointer.mjs";
+import { bindPointer, bindIcon } from "./pointer.mjs";
 
 function surface() {
   const calls = [];
@@ -57,4 +57,36 @@ test("press and hold invokes the context menu once and suppresses the tap", (t) 
   t.mock.timers.tick(450);
   event("up", 10, 1, 0, "touch");
   assert.deepEqual(calls, ["menu"]);
+});
+
+test("shop inventory keeps sales behind the context menu and suppresses the trailing tap", (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const el = {
+    setAttribute() {},
+    getBoundingClientRect() {
+      return { left: 0, top: 0, width: 40, height: 40 };
+    },
+    isConnected: true,
+  };
+  const calls = [];
+  bindIcon(el, {
+    title: "Sardine",
+    hint: "2 obols",
+    primary: () => calls.push("inspect"),
+    actions: () => [{ label: "Sell 1", run: () => calls.push("sold") }],
+    menu: (entries) => calls.push(entries[0].label),
+    tip() {},
+  });
+  const mouse = { pointerType: "mouse", detail: 1, preventDefault() {} };
+  const touch = { ...mouse, pointerType: "touch" };
+  el.onpointerdown(mouse);
+  el.onclick(mouse);
+  el.onpointerdown(mouse);
+  el.oncontextmenu(mouse);
+  el.onpointerdown(touch);
+  t.mock.timers.tick(450);
+  el.oncontextmenu(touch);
+  el.onpointerup(touch);
+  el.onclick(touch);
+  assert.deepEqual(calls, ["inspect", "Sell 1", "Sell 1"]);
 });

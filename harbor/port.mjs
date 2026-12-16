@@ -219,10 +219,10 @@ function stall(g, fruit) {
   for (let i = 0; i < 11; i++) {
     const x = 0.311 * (i - 5),
       c = i % 2 ? cream : fruit ? "#c58732" : red;
-    box(g, c, x, 2.523, -0.49, 0.312, 0.042, 1.11).rotation.x = -0.366;
-    box(g, c, x, 2.51, 0.502, 0.312, 0.046, 1.096).rotation.x = 0.386;
-    box(g, c, x, 2.202, 1.001, 0.312, 0.232, 0.047);
-    cylinder(g, c, x, 2.091, 1.001, 0.155, 0.047, 0.155, 10).rotation.x =
+    box(g, c, x, 2.523, -0.49, 0.311, 0.042, 1.11).rotation.x = -0.366;
+    box(g, c, x, 2.51, 0.502, 0.311, 0.046, 1.096).rotation.x = 0.386;
+    box(g, c, x, 2.202, 1.001, 0.311, 0.232, 0.047);
+    cylinder(g, c, x, 2.091, 1.001, 0.155, 0.058, 0.155, 10).rotation.x =
       pi / 2;
   }
   rod(g, wood, [-1.86, 2.72, 0], [1.86, 2.72, 0], 0.063);
@@ -354,9 +354,18 @@ function house(g, w, h, d) {
       [(w / 2) * a, h, d / 2],
       [(w / 2) * a, h + ridge, 0],
     ]);
-    const roof = group(g, 0, h + ridge * 0.53, d * 0.269 * a);
-    roof.rotation.x = 0.412 * a;
-    box(roof, "#923f29", 0, 0, 0, w + 0.53, 0.166, d * 0.615);
+    // Set the two pitches out from a single ridge. The curved tiles
+    // overhang the backing at the eave, so their end caps cannot fight it.
+    const pitch = Math.atan2(ridge, d / 2);
+    const length = d * 0.59;
+    const roof = group(
+      g,
+      0,
+      h + ridge - length * 0.5 * sin(pitch),
+      length * 0.5 * cos(pitch) * a,
+    );
+    roof.rotation.x = pitch * a;
+    box(roof, "#923f29", 0, 0, 0.014 * a, w + 0.53, 0.166, length - 0.056);
     const n = Math.floor((w + 0.53) / 0.348);
     for (let i = 0; i <= n; i++)
       cylinder(
@@ -366,7 +375,7 @@ function house(g, w, h, d) {
         0.08,
         0,
         0.131,
-        d * 0.615,
+        length,
         0.134,
         7,
       ).rotation.x = pi / 2;
@@ -382,6 +391,17 @@ function house(g, w, h, d) {
         0.048,
       );
   }
+  cylinder(
+    g,
+    terra,
+    0,
+    h + d * 0.22 + 0.132,
+    0,
+    0.163,
+    w + 0.91,
+    0.163,
+    10,
+  ).rotation.z = pi / 2;
 }
 function fountain(g) {
   for (const [y, r, h, c] of [

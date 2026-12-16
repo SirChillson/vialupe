@@ -8,10 +8,10 @@
     />
     <title>TEST · Obol — Via Lupe</title>
     <link rel="icon" href="/favicon.svg" />
-    <link rel="stylesheet" href="./style.css?v=courier-3" />
-    <link rel="stylesheet" href="./dialogue.css" />
-    <link rel="stylesheet" href="./livelihood.css" />
-    <script defer src="./harbor.js?v=courier-5"></script>
+    <link rel="stylesheet" href="./style.css?v=bronze-1" />
+    <link rel="stylesheet" href="./dialogue.css?v=bronze-1" />
+    <link rel="stylesheet" href="./livelihood.css?v=bronze-1" />
+    <script defer src="./harbor.js?v=bronze-1"></script>
   </head>
   <body>
     <canvas
@@ -19,40 +19,6 @@
       aria-label="Portus Debitum. Click the paving to walk. Drag to turn the camera. Scroll to zoom."
     ></canvas>
     <div id="loader">Obol</div>
-    <header class="world">
-      <a
-        aria-label="Back to Via Lupe"
-        title="Back to Via Lupe"
-        href="/"
-        class="coin"
-      >
-        <svg viewBox="0 0 64 64" fill="currentColor">
-          <circle
-            cx="32"
-            cy="32"
-            r="28"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.5"
-            stroke-dasharray="1 2.6"
-          />
-          <path
-            d="M8 33Q8 31 14 30Q17 16 36 17L46 13L42 20Q56 26 48 41Q53 40 55 45Q48 44 44 51L43 45L35 42Q39 39 45 40Q48 25 31 29L36 36L26 33L22 29Q18 34 8 33Z"
-          />
-          <circle cx="19" cy="27" r="1.6" fill="#ffdfa2" />
-          <path
-            d="M11 39Q16 34 22 39T33 39M16 45Q21 41 26 45T37 45"
-            stroke="currentColor"
-            stroke-width="2"
-            fill="none"
-          />
-        </svg>
-      </a>
-      <div>
-        <small>Obol</small>
-        <h1 id="location">Portus Debitum</h1>
-      </div>
-    </header>
     <section id="chart" class="world" aria-label="Harbor chart">
       <canvas
         id="map"
@@ -67,56 +33,53 @@
           <path fill="#f6dc9e" d="m20 36-7-11 7-5 7 5z" />
         </svg>
       </button>
+      <button id="pace" title="Run" aria-label="Run" aria-pressed="false">
+        <svg viewBox="0 0 44 44">
+          <path
+            fill="#bf6b38"
+            d="M9 21q-2 7-5 11L6 37q5 2 9-1l6-4 14-1 5-5q-1-4-7-3l-6 2q-7 1-10-8Z"
+          />
+          <path
+            fill="#f7c76b"
+            d="m4 34 8 1 9-6 14-1 5-3 1 4-6 4-13 1-8 5-8 1Z"
+          />
+          <path
+            d="m12 24 6 7 5-7 5 6 3-6"
+            fill="none"
+            stroke="#ffe2a0"
+            stroke-width="2.5"
+          />
+          <path fill="#ffdc8b" d="M14 23Q4 21 3 5q9 8 26 4l-5 6-5 1 5 1-6 5Z" />
+          <path d="M9 13q4 3 10 2m-9 2 6 2" fill="none" />
+          <circle cx="12" cy="24" r="4" fill="#dd7544" />
+          <circle cx="12" cy="24" r="1.6" fill="#fff3bf" />
+        </svg>
+      </button>
+      <button id="sail" title="Board skiff" aria-label="Board skiff">
+        <svg viewBox="0 0 44 44">
+          <path d="M21 4v25" stroke="#f6d695" stroke-width="2" />
+          <path d="m21 5-1 20H5Q15 19 21 5Z" fill="#ffebbc" />
+          <path
+            fill="#da643a"
+            d="M24 9q10 5 14 16H24q5-9 0-16M21 3l-10 2 10 3"
+          />
+          <path fill="#cd803e" d="m2 26 7 4h25l8-6-4 10-7 3H12L6 33Z" />
+          <path d="M9 32h25" stroke="#ffecaa" />
+          <path
+            d="M3 38q4-3 9 0t10 0 10 0 9 0"
+            stroke="#8bd8ce"
+            stroke-width="2.5"
+            fill="none"
+          />
+        </svg>
+      </button>
     </section>
     <div id="tag" hidden></div>
     <div id="marker" hidden></div>
     <div id="menu" role="group" aria-label="Choose action" hidden></div>
-    <div id="message" role="status" hidden></div>
-    <div id="quest" class="world">
-      <button id="track" title="Go to your next objective">
-        <svg viewBox="0 0 36 38" aria-hidden="true">
-          <path
-            d="M17 5v28m-4-1h9M16 14C6 14 5 8 3 6l-1 7q1 5 11 6M20 14Q29 12 33 5l1 7q0 5-13 7"
-            stroke="#ffda86"
-            stroke-width="2"
-            fill="#bb733d"
-          />
-          <path d="m17 1 5 6-5 6-5-6Z" fill="#ffce67" />
-          <path
-            d="M11 17c0 5 14 8 11 12M24 17c0 5-14 8-11 12"
-            stroke="#ffe9b4"
-            stroke-width="2"
-            fill="none"
-          /></svg
-        ><span
-          ><small>The First Thing You Hear</small><span id="goal"></span
-        ></span>
-      </button>
-      <button
-        id="journalOpen"
-        aria-label="Open quest journal"
-        title="Quest journal"
-      >
-        ☰
-      </button>
-    </div>
     <button class="world" id="beacon" hidden aria-label="Go to quest objective">
       ◆
     </button>
-    <dialog id="journal">
-      <button class="quit" id="journalClose" aria-label="Close journal">
-        ×
-      </button>
-      <small>Portus Debitum · Quest journal</small>
-      <h2>The First Thing You Hear</h2>
-      <p id="recap"></p>
-      <p id="purse"></p>
-      <h2>Breakfast for One</h2>
-      <button id="errand"></button>
-      <div id="recent"></div>
-      <button id="follow"></button>
-      <button id="replay" hidden>Replay quest</button>
-    </dialog>
     <dialog id="tablet" aria-labelledby="waxTitle">
       <button class="quit" id="putBack" aria-label="Put the tablet down">
         ×
@@ -143,167 +106,119 @@
         <div id="ritualActions"></div>
       </div>
     </section>
-    <section id="conversation" aria-label="Conversation" hidden>
-      <button id="leave" aria-label="End conversation" title="End conversation">
-        ×
-      </button>
-      <div class="speech">
-        <div class="effigy">
-          <canvas id="portrait" width="256" height="256"></canvas>
-        </div>
-        <div aria-live="polite">
-          <div class="byline">
-            <h2 id="speaker"></h2>
-            <small id="role"></small>
+
+    <section class="world bronze" id="chat" aria-label="Harbor chat">
+      <div id="history" role="log" aria-live="polite" tabindex="0"></div>
+      <section id="conversation" aria-label="Conversation" hidden>
+        <button
+          id="leave"
+          aria-label="End conversation"
+          title="End conversation"
+        >
+          ×
+        </button>
+        <div class="speech">
+          <div class="effigy">
+            <canvas id="portrait" width="256" height="256"></canvas>
           </div>
-          <p id="line"></p>
+          <div aria-live="polite">
+            <div class="byline">
+              <h2 id="speaker"></h2>
+              <small id="role"></small>
+            </div>
+            <p id="line"></p>
+          </div>
+        </div>
+        <div id="replies"></div>
+      </section>
+      <div id="channels" aria-label="Chat filters">
+        <button aria-pressed="true">All</button><button>Game</button
+        ><button>Local</button><button>Trade</button>
+        <button
+          id="fold"
+          title="Minimize chat"
+          aria-label="Minimize chat"
+          aria-expanded="true"
+        >
+          ⌄
+        </button>
+      </div>
+    </section>
+    <section id="rack" class="world bronze" aria-label="Player">
+      <nav id="tabs" aria-label="Player panels">
+        <button id="bag" aria-label="Inventory"></button>
+        <button id="gear" aria-label="Equipment"></button>
+        <button id="skills" aria-label="Skills"></button>
+        <button id="journalOpen" aria-label="Quest journal"></button>
+        <button id="places" aria-label="Harbor destinations"></button>
+        <button id="info" aria-label="Guide"></button>
+      </nav>
+      <div id="ledger" hidden>
+        <div id="pages"></div>
+        <div id="equipment" hidden>
+          <h2>Equipment</h2>
+          <div id="worn"></div>
+          <button class="goldButton" id="edit">Edit character</button>
+        </div>
+        <section id="journal" hidden>
+          <h2>The First Thing You Hear</h2>
+          <p id="recap"></p>
+          <button id="follow"></button>
+          <p id="purse"></p>
+          <h2>Breakfast for One</h2>
+          <button id="errand"></button>
+
+          <button id="replay" hidden>Replay quest</button>
+        </section>
+        <div id="help" hidden>
+          <p>
+            <b>The First Thing You Hear</b>Find Bion at the west arch. Choose a
+            destination in your journal to walk there. Progress saves in this
+            browser.
+          </p>
+          <p>
+            <b>Fishing &amp; cooking</b> Click the ripples at the inner pier.
+            Walk away to stop. Take your catch to Thaleia or the grill.
+          </p>
+          <p>
+            <b>Breakfast for One</b> Ask Nikos about the harbor cat. Check the
+            journal for your next stop.
+          </p>
+          <p>
+            <b>Getting around</b> Click or tap the ground or chart. Choose the
+            winged sandal for a quicker pace. A new destination cancels the last
+            one.
+          </p>
+          <p>
+            <b>Look closer</b> Select a local to talk. Right-click or press and
+            hold for other actions. Try the cat by the fish stall.
+          </p>
+          <p>
+            <b>Camera</b> Drag to turn and tilt. Scroll or pinch to zoom. The
+            compass resets the view.
+          </p>
+          <p>
+            <b>Skiff</b> Select the boat beside the map to board or return to
+            dock.
+          </p>
+          <a href="/">Return to Via Lupe</a>
         </div>
       </div>
-      <div id="replies"></div>
-      <button
-        id="log"
-        title="Read recent lines"
-        aria-label="Review recent dialogue"
-      >
-        History
-      </button>
     </section>
-    <div id="help" hidden>
-      <button id="dismiss" aria-label="Close guide">×</button>
-      <small>Portus Debitum</small>
-      <h2>Harbor guide</h2>
-      <p>
-        <b>The First Thing You Hear</b>Find Bion at the west arch. Select the
-        gold objective to travel there. Open the journal beside it to read
-        recent lines. Quest progress saves in this browser.
-      </p>
-      <p>
-        <b>Fishing &amp; cooking</b> Open Skills and choose the inner pier. A
-        handline is in your bag. Watch for the gull, sell fish at Thaleia’s
-        stall or take them to the grill. Meals boost Fishing XP.
-      </p>
-      <p>
-        <b>Breakfast for One</b> Ask Nikos about the harbor cat. Check the
-        journal for your next stop.
-      </p>
-      <p>
-        <b>Getting around</b> Click or tap the ground or chart. Choose Run for a
-        quicker pace. A new destination cancels the last one.
-      </p>
-      <p>
-        <b>Look closer</b> Select a local to talk. Right-click or press and hold
-        for other actions. Try the cat by the fish stall.
-      </p>
-      <p>
-        <b>Camera</b> Drag to turn and tilt. Scroll or pinch to zoom. The
-        compass resets the view.
-      </p>
-      <p>
-        <b>Skiff</b> Choose a spot on the water to sail, then Return to dock to
-        come ashore.
-      </p>
-      <a href="/">Return to Via Lupe</a>
-    </div>
-    <div id="tips" class="world">
-      <span>Click to move</span><i>◆</i><span>Right-click for actions</span
-      ><i>◆</i>Drag to orbit
-    </div>
-    <nav class="world" aria-label="Harbor controls">
-      <button id="bag" aria-expanded="false" aria-controls="ledger">Bag</button>
-      <button id="skills" aria-expanded="false" aria-controls="ledger">
-        Skills
-      </button>
-      <button id="edit">
-        <svg viewBox="0 0 44 44">
-          <path
-            fill="#f4deb0"
-            d="m16 5-6 2-7 10 7 5 3-4-3 20q12 3 24 0l-3-20 3 4 7-5-7-10-6-2Q21 13 16 5Z"
-          />
-          <path
-            fill="#b75136"
-            d="M16 5q6 6 12 0l4 2-17 21-3-4L25 10q-8 4-12-4zm-5 21 21-2 1 4-22 2Z"
-          />
-          <path
-            fill="#da9a48"
-            d="m10 35 24-1v4q-12 3-24 0Zm-7-18 2-3 7 5-2 3zm31 5-2-3 7-5 2 3z"
-          />
-          <path d="M18 31l-1 4m10-5 1 4" fill="none" />
-          <circle cx="23" cy="27" r="3" fill="#fac660" />
-        </svg>
-        Character
-      </button>
-      <button id="pace" aria-pressed="false">
-        <svg viewBox="0 0 44 44">
-          <path
-            fill="#bf6b38"
-            d="M9 21q-2 7-5 11L6 37q5 2 9-1l6-4 14-1 5-5q-1-4-7-3l-6 2q-7 1-10-8Z"
-          />
-          <path
-            fill="#f7c76b"
-            d="m4 34 8 1 9-6 14-1 5-3 1 4-6 4-13 1-8 5-8 1Z"
-          />
-          <path
-            d="m12 24 6 7 5-7 5 6 3-6"
-            fill="none"
-            stroke="#ffe2a0"
-            stroke-width="2.5"
-          />
-          <path fill="#ffdc8b" d="M14 23Q4 21 3 5q9 8 26 4l-5 6-5 1 5 1-6 5Z" />
-          <path d="M9 13q4 3 10 2m-9 2 6 2" fill="none" />
-          <circle cx="12" cy="24" r="4" fill="#dd7544" />
-          <circle cx="12" cy="24" r="1.6" fill="#fff3bf" />
-        </svg>
-        Run
-      </button>
-      <button id="sail">
-        <svg viewBox="0 0 44 44">
-          <path d="M21 4v25" stroke="#f6d695" stroke-width="2" />
-          <path d="m21 5-1 20H5Q15 19 21 5Z" fill="#ffebbc" />
-          <path
-            fill="#da643a"
-            d="M24 9q10 5 14 16H24q5-9 0-16M21 3l-10 2 10 3"
-          />
-          <path fill="#cd803e" d="m2 26 7 4h25l8-6-4 10-7 3H12L6 33Z" />
-          <path d="M9 32h25" stroke="#ffecaa" />
-          <path
-            d="M3 38q4-3 9 0t10 0 10 0 9 0"
-            stroke="#8bd8ce"
-            stroke-width="2.5"
-            fill="none"
-          />
-        </svg>
-        <span>Board skiff</span>
-      </button>
-      <button id="info" aria-expanded="false" aria-controls="help">
-        <svg viewBox="0 0 44 44">
-          <path fill="#bd783d" d="M9 5q-7 0-6 10h24l9-10Z" />
-          <path fill="#f1d79a" d="M9 5q10 6 1 26l3 8h22q-5-6 2-23Q41 5 33 5Z" />
-          <path fill="#d79747" d="M35 39q-6 0-5-10H5q-2 11 5 10Z" />
-          <path d="M18 12h14m-15 5h11m-12 5h7" fill="none" />
-          <path fill="#b44529" d="m27 27-5 11 5-1 3 4 2-13Z" />
-          <circle cx="30" cy="26" r="6" fill="#b84b31" />
-          <path d="m30 23 2 3-2 3-2-3Z" fill="#fbd377" stroke="none" />
-        </svg>
-        Guide
-      </button>
-    </nav>
-    <section id="ledger" hidden class="world" aria-label="Harbor activities">
+    <section
+      class="world bronze"
+      id="exchange"
+      hidden
+      aria-labelledby="ledgerTitle"
+    >
       <div class="ledgerHead">
         <h2 id="ledgerTitle"></h2>
         <span id="pocket"></span>
-        <button id="putAway" aria-label="Close panel">×</button>
+        <button id="putAway" aria-label="Close shop">×</button>
       </div>
-      <div id="pages"></div>
+      <div id="stock"></div>
       <div id="receipt" role="status"></div>
     </section>
-    <div class="world" id="working" hidden>
-      <span id="workIcon"></span>
-      <div>
-        <b id="workName"></b><span id="reward" role="status"></span
-        ><i id="progress"></i>
-      </div>
-      <button id="stopWork">Stop</button>
-    </div>
     <aside id="editor" hidden aria-label="Character creator">
       <div class="heading">
         <div>

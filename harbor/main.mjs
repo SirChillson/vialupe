@@ -1,3 +1,4 @@
+import { chat } from "./chat.mjs";
 import { waters } from "./livelihood.mjs";
 import { profile } from "./profile.mjs";
 import { workshop } from "./workshop.mjs";
@@ -33,7 +34,7 @@ try {
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = T.PCFSoftShadowMap;
 const scene = new T.Scene(),
-  camera = new T.PerspectiveCamera(36, 1, 0.08, 105);
+  camera = new T.PerspectiveCamera(36, 1, 0.24, 105);
 scene.background = new T.Color("#cce5eb");
 scene.fog = new T.Fog("#d2e2dd", 13, 50);
 scene.add(new T.HemisphereLight("#e0ebff", "#e6c0b5", 1.425));
@@ -141,34 +142,15 @@ function reset() {
   view.reset();
 }
 $("north").onclick = reset;
-function guide(open) {
-  $("help").hidden = !open;
-  $("info").setAttribute("aria-expanded", open);
-  if (open) {
-    shop.close();
-    $("message").hidden = true;
-  }
-}
-$("info").onclick = () => guide($("help").hidden);
-$("dismiss").onclick = () => guide(false);
 $("pace").onclick = () => {
   pace = !pace;
   travel.send({ type: "pace", running: pace });
   $("pace").setAttribute("aria-pressed", pace);
+  $("pace").title = pace ? "Walk" : "Run";
+  $("pace").setAttribute("aria-label", $("pace").title);
 };
-let hideAt = 0;
-function say(line, name) {
-  const m = $("message");
-  m.replaceChildren();
-  if (name) {
-    const b = document.createElement("b");
-    b.textContent = name;
-    m.appendChild(b);
-  }
-  m.append(line);
-  m.hidden = false;
-  hideAt = time + 5;
-}
+const transcript = chat($("chat"), account.recent, () => story.leave());
+const { say } = transcript;
 function startPath(next, action = null) {
   path = next;
   arrive = action;
@@ -182,6 +164,7 @@ function cross(toSea) {
   boarding = { toSea, start, elapsed: 0 };
   heading = toSea ? -0.31 : pi - 0.31;
   $("sail").disabled = $("edit").disabled = true;
+  shop.refresh();
 }
 function stepAcross(dt) {
   const { toSea, start } = boarding;
@@ -205,21 +188,16 @@ function aboard(value) {
   sailing = value;
   returning = false;
   speed = 0;
-  $("sail").querySelector("span").textContent = sailing
-    ? "Return to dock"
-    : "Board skiff";
+  $("sail").title = sailing ? "Return to dock" : "Board skiff";
   $("pace").hidden = $("edit").hidden = sailing;
-  $("location").textContent = sailing ? "The Outer Bay" : "Portus Debitum";
-  $("tips").querySelector("span").textContent = sailing
-    ? "Click to sail"
-    : "Click to move";
+  shop.refresh();
+  $("sail").setAttribute("aria-label", $("sail").title);
   if (sailing) {
     boat.add(anchor);
     anchor.position.set(0, 0.235, 0);
     anchor.rotation.set(0, 0, 0);
     heading = -pi / 2;
     reset();
-    say("Click the water to sail. Return to dock brings you back to the pier.");
   } else {
     scene.add(anchor);
     anchor.position.set(pier[0], 0, pier[1]);
@@ -262,11 +240,15 @@ const story = direct({
   say,
   player: () => player,
   clock: () => time,
-  release: () => travel.send({ type: "release" }),
+  release() {
+    travel.send({ type: "release" });
+    shop.refresh();
+    transcript.bottom();
+  },
+  closeJournal: () => shop.collapse(),
   clear() {
     shop.close();
-    guide(false);
-    $("message").hidden = true;
+
     dismiss();
   },
 });
@@ -279,13 +261,19 @@ const shop = workshop({
   choose,
   say,
   away: () => !!(sailing || boarding || returning),
-  clear() {
-    leave();
-    guide(false);
-    dismiss();
-    $("message").hidden = true;
-    document.body.classList.add("used");
+  journal: story.showJournal,
+  menu: optionsFor,
+  tip(text, x, y) {
+    if (!text || !menu.hidden) {
+      tag.hidden = true;
+      return;
+    }
+    hovered = null;
+    tag.textContent = text;
+    tag.hidden = false;
+    place(tag, x + 12, y > 64 ? y - tag.offsetHeight - 10 : y + 18);
   },
+  clear: dismiss,
 });
 function issue(command) {
   const ok = travel.send(command);
@@ -350,13 +338,12 @@ function choose(entry) {
     for (const fn of refresh) fn();
     return;
   }
-  if (!entry || editing || boarding || returning) return;
+  if (!entry || editing || boarding || returning || story.locked) return;
   const { verb, id, point } = entry;
+  if (sailing && !["sail", "board", "examine"].includes(verb)) return;
   if (verb !== "examine") shop.stop();
   shop.close();
-  guide(false);
-  document.body.classList.add("used");
-  $("message").hidden = true;
+
   leave();
   switch (verb) {
     case "walk":
@@ -372,6 +359,8 @@ function choose(entry) {
       break;
     case "sail":
       sail(point);
+      break;
+    case "stopWork":
       break;
     case "edit":
       edit();
@@ -392,16 +381,21 @@ function place(el, x, y) {
   el.style.left = clamp(x, 5, innerWidth - el.offsetWidth - 5) + "px";
   el.style.top = clamp(y, 5, innerHeight - el.offsetHeight - 5) + "px";
 }
-function optionsFor(list, x, y) {
+function optionsFor(list, x, y, heading) {
   if (!list.length) return;
   tag.hidden = true;
   const title = document.createElement("small");
-  title.textContent = "Choose action";
+  title.textContent = heading || "Choose action";
+  menu.classList.toggle("itemActions", !!heading);
   menu.replaceChildren(title);
   for (const entry of [...list, { label: "Cancel" }]) {
     const b = document.createElement("button");
     describe(b, entry);
-    b.onclick = () => (entry.verb ? choose(entry) : dismiss());
+    b.onclick = () => {
+      dismiss();
+      if (entry.run) entry.run();
+      else if (entry.verb) choose(entry);
+    };
     menu.append(b);
   }
   menu.hidden = false;
@@ -416,9 +410,11 @@ const refreshHover = bindPointer(canvas, {
         ? []
         : [{ id, label: "Select", name: options.build[id], verb: "build" }];
     }
-    return editing || boarding || returning || story.locked
-      ? []
-      : hit(x, y, touch, sailing);
+    if (editing || boarding || returning || story.locked) return [];
+    const choices = hit(x, y, touch, sailing);
+    if (shop.working && choices[0]?.verb === "edit")
+      choices.unshift({ verb: "stopWork", label: shop.working });
+    return choices;
   },
   hover(list, x, y) {
     const entry = list?.[0];
@@ -612,8 +608,7 @@ function edit(reference = false) {
   speed = 0;
   editing = true;
   anchor.visible = false;
-  $("message").hidden = $("help").hidden = $("tag").hidden = true;
-  $("info").setAttribute("aria-expanded", false);
+  $("tag").hidden = true;
   $("preview").hidden = $("editor").hidden = false;
   document.body.classList.add("edit");
   reset();
@@ -638,6 +633,7 @@ function close(save) {
     history.replaceState(null, "", location.pathname + location.search);
   anchor.visible = true;
   editing = false;
+  shop.refresh();
   $("preview").hidden = $("editor").hidden = true;
   document.body.classList.remove("edit");
 }
@@ -650,16 +646,14 @@ $("dice").onclick = () => {
   updatePreview();
 };
 addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && !$("journal").open && !$("tablet").open) {
+  if (e.key === "Escape" && !$("tablet").open) {
     if (editing) close(false);
     else if (!menu.hidden) dismiss();
     else if (story.locked || !dialog.hidden) leave();
-    else if (!$("help").hidden) guide(false);
-    else if (shop.close()) return;
+    else if (shop.close() || shop.stop() || shop.collapse()) return;
     else if (!sailing && !boarding) {
       shop.stop();
       issue({ type: "stop" });
-      $("message").hidden = true;
     }
   }
 });
@@ -810,9 +804,7 @@ function frame(now) {
     refreshHover(time);
     renderer.render(scene, camera);
   }
-  if (time > 9 && !document.body.classList.contains("used"))
-    document.body.classList.add("used");
-  if (time > hideAt && !$("message").hidden) $("message").hidden = true;
+
   requestAnimationFrame(frame);
 }
 if (location.hash === "#builds" || location.hash === "#study")
