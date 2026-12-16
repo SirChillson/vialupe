@@ -133,9 +133,10 @@ export function animator(
       const { a } = leg;
       const p = (phase + (a === 1 ? 0.5 : 0)) % 1,
         foot = footTarget(p, run, stride);
-      const fore = mix(0.052 * a, foot.z, m) + sin(tilt) * leg.hip.position.x;
+      const fore = mix(0.032 * a, foot.z, m) + sin(tilt) * leg.hip.position.x;
       const up = mix(H, foot.y, m);
-      const lateral = -sway + a * (idle * 0.12 - m * 0.014);
+      const lateral =
+        -sway + a * (idle * (0.045 + fit.arm * 0.058) - m * 0.014);
       const down = height - up;
       const pose = solveLeg(Math.hypot(down, lateral), fore);
       const { hip, knee, foot: ankle } = leg;
@@ -144,7 +145,7 @@ export function animator(
       knee.rotation.x = pose.knee;
       ankle.rotation.set(
         pose.ankle + foot.roll * m,
-        a * (0.069 + 0.295 * idle) - tilt,
+        a * (0.069 + 0.355 * idle) - tilt,
         -hip.rotation.z,
       );
     }
@@ -156,20 +157,19 @@ export function animator(
       -0.022 * weight * m - 0.012 * idle,
     );
     head.rotation.set(
-      -0.036 - 0.061 * m - 0.109 * r + 0.016 * cos(t * 1.94) * idle,
-      tilt * 0.945 + 0.076 * idle * sin(t * 0.8) - 0.072 * idle,
-      0.158 * idle + 0.017 * weight * m,
+      -0.036 -
+        0.131 * idle -
+        0.061 * m -
+        0.109 * r +
+        0.016 * cos(t * 1.94) * idle,
+      tilt * 0.945 + 0.076 * idle * sin(t * 0.8) - 0.094 * idle,
+      0.201 * idle + 0.017 * weight * m,
     );
-    tail.rotation.x =
-      0.068 +
-      0.159 * m +
-      0.241 * r +
-      0.044 * sin(t * 3.2 + cycle) * (0.45 + 0.55 * m);
-    tail.rotation.z = 0.044 * weight * m;
+    tail(t, m, r, cycle, weight);
     for (const { a, joint, fore, wrist } of arms) {
       const pass = a * cos(cycle - 0.3);
       const amplitude = 0.38 * m + 0.264 * r;
-      const width = fit.arm > 1.3 ? 0.407 : fit.arm < 0.75 ? 0.248 : 0.298;
+      const width = fit.arm > 1.3 ? 0.39 : fit.arm < 0.75 ? 0.263 : 0.307;
       joint.rotation.set(
         0.162 + 0.023 * m + 0.316 * r - pass * amplitude,
         a * (-0.092 - 0.13 * r),
@@ -182,11 +182,11 @@ export function animator(
           0.149 * pass * m +
           0.026 * breath * idle,
         0,
-        -a * (0.04 + 0.177 * idle),
+        -a * (0.04 + 0.116 * idle),
       );
       wrist.rotation.set(
         0.037 + 0.055 * m * pass,
-        a * 0.13,
+        a * 0.318,
         -a * (0.057 + 0.018 * breath),
       );
       if (a === -1 && raise > 0.001) {

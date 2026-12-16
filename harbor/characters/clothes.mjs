@@ -1,18 +1,9 @@
-import {
-  group,
-  egg,
-  box,
-  faces,
-  pi,
-  tau,
-  sin,
-  cos,
-  clamp,
-} from "../shapes.mjs";
+import { mantle } from "./drapery.mjs";
+import { group, egg, box, tau, sin, cos, clamp } from "../shapes.mjs";
 import {
   section,
-  ribbon,
   loft,
+  ribbon,
   leather,
   dark,
   brass,
@@ -20,7 +11,6 @@ import {
   tint,
   finish,
   sweep,
-  sat,
 } from "./sculpt.mjs";
 
 function belt(g, { fit }) {
@@ -36,7 +26,8 @@ function belt(g, { fit }) {
     ],
     18,
   );
-  const buckle = group(g, -0.022, 0.099, d * 1.057, -0.054);
+  const buckle = group(g, -0.012, 0.099, d * 1.066, -0.054);
+  buckle.scale.setScalar(0.834);
   for (const a of [-1, 1]) {
     box(buckle, brass, 0, a * 0.029, 0, 0.092, 0.011, 0.012);
     box(buckle, brass, a * 0.042, 0, 0, 0.012, 0.059, 0.012);
@@ -59,34 +50,45 @@ function belt(g, { fit }) {
 }
 function satchel(g, { fit, look }) {
   const { waist: w, shoulder, depth: d } = fit;
+  const bx = w + 0.054,
+    bz = d * 0.741;
   for (const a of [-1, 1]) {
     const lift = look.form && a > 0 ? 0.035 : 0;
     const path = [
       [-shoulder * 0.679, 0.59, d * 0.756],
       [-shoulder * 0.51, 0.452, d * 0.994 + lift],
       [-shoulder * 0.21, 0.361, d * 1.14 + lift],
-      [-0.003, 0.298, d * 1.125 + lift * 0.48],
-      [w * 0.41, 0.223, d * 1.076],
-      [w * 0.748, 0.163, d * 0.936],
-      [w * 1.086, 0.09, d * 0.588],
-      [w * 1.26, 0.052, d * 0.48],
+      [-0.003, 0.298, d * 1.15 + lift * 0.48],
+      [w * 0.41, 0.223, d * 1.126],
+      [w * 0.748, 0.163, d * 1.055],
+      ...(a > 0
+        ? [
+            [bx - 0.026, 0.122, bz + 0.019],
+            [bx + 0.009, 0.087, bz + 0.014],
+          ]
+        : [
+            [w * 0.952, 0.128, d * 0.58],
+            [w * 1.104, 0.108, d * 0.29],
+            [w * 1.122, 0.097, -d * 0.17],
+            [bx - 0.012, 0.074, -bz + 0.032],
+          ]),
     ];
     ribbon(
       g,
       leather,
       path.map(([x, y, z], i) =>
         [-1, -0.84, 0.84, 1].map((k, j) => [
-          x + k * 0.024,
-          y + k * 0.018,
-          (z + (j === 1 || j === 2 ? 0.02 : 0.015)) * a,
+          x + k * (i > 5 ? 0.009 : 0.021) * fit.arm ** 0.32,
+          y + k * (i > 5 ? 0.021 : 0.014) * fit.arm ** 0.32,
+          (z + (j === 1 || j === 2 ? 0.017 : 0.014) - (a < 0 ? 0.019 : 0)) * a,
           [0.41, 0.94, 0.76, 0.35][j],
         ]),
       ),
     );
   }
-  const bag = group(g, w * 1.282, -0.015, d * 0.63, 1.07);
-  bag.rotation.z = 0.13;
-  bag.scale.set(0.878, 1.05, 0.92);
+  const bag = group(g, bx, -0.007, bz, 1.196);
+  bag.rotation.z = 0.19;
+  bag.scale.set(0.744 * fit.arm ** 0.37, 1.072, 0.75 * fit.arm ** 0.44);
   for (let i = -4; i <= 4; i++)
     box(
       bag,
@@ -99,10 +101,10 @@ function satchel(g, { fit, look }) {
       0.004,
     );
   for (const x of [-0.024, 0.024])
-    box(bag, brass, x, 0.123, 0.034, 0.005, 0.064, 0.008);
-  for (const y of [0.092, 0.154])
+    box(bag, brass, x, 0.119, 0.034, 0.005, 0.055, 0.008);
+  for (const y of [0.092, 0.147])
     box(bag, light, 0, y, 0.034, 0.051, 0.006, 0.008);
-  box(bag, leather, 0, 0.125, 0.027, 0.043, 0.074, 0.014);
+  box(bag, leather, 0, 0.12, 0.027, 0.043, 0.062, 0.014);
   bag.rotation.x = -0.066;
   section(
     bag,
@@ -140,8 +142,8 @@ function cloth(g, { colors, fit, look, clothing }) {
     c,
     [
       [0.081, w * 0.98, d * 0.964, 0, 0, 0.64],
-      [0.127, w * 1.038, d * 0.99, 0, 0, 0.66],
-      [0.158, w * 1.19, d * 1.11, 0, 0, 1.045],
+      [0.125, w * 1.072, d * 1.032, 0, 0, 0.66],
+      [0.158, w * 1.18, d * 1.11, 0, 0, 1.045],
       [0.198, w * 1.092, d * 1.074],
       [0.248, w * 1.039, d * 1.035],
       [0.341, q * 0.918, d * 1.099, 0, 0.01],
@@ -150,14 +152,14 @@ function cloth(g, { colors, fit, look, clothing }) {
       [0.572, q * 0.886, d * 0.836, 0, -0.003, 0.9],
       [0.612, 0.107, 0.101, 0, -0.002, 0.74],
     ],
-    22,
+    18,
     ([x, y, z, k], t, j, i) => {
       const pinch = [0, 0, 1, 0.882, 0.81, 0.54, 0.36, 0.23, 0.3, 0][j];
       const factor =
         sin(7 * t + j * 1.12) * 0.084 + sin(5 * t - j * 0.42) * 0.066;
       return [
         x * (1 + pinch * factor),
-        y + pinch * (sin(t * 3 + j) * 0.021 + cos(t * 5) * 0.013),
+        y + pinch * (sin(t * 3 + j) * 0.026 + cos(t * 5) * 0.016),
         z * (1 + pinch * factor),
         k * (1 + pinch * factor * 2.82) * (j === 7 ? 0.7 : j === 6 ? 0.86 : 1),
       ];
@@ -168,8 +170,8 @@ function cloth(g, { colors, fit, look, clothing }) {
     skin,
     [
       [0.537, 0.102, 0.098, 0, 0, 0.71],
-      [0.608, 0.093 * fit.head, 0.092 * fit.head, 0, -0.006, 0.86],
-      [0.65 + neck, 0.076 * fit.head, 0.076 * fit.head, -0.014, 0.013, 0.56],
+      [0.608, 0.106 * fit.head, 0.092 * fit.head, 0, -0.006, 0.86],
+      [0.65 + neck, 0.085 * fit.head, 0.085 * fit.head, -0.014, 0.013, 0.56],
       [0.705 + neck, 0.08 * fit.head, 0.085 * fit.head, -0.014, 0.014, 0.51],
     ],
     12,
@@ -240,66 +242,71 @@ function cloth(g, { colors, fit, look, clothing }) {
 function scarf(g, { fit, colors, clothing }) {
   const { shoulder: w, depth: d } = fit,
     { scarf: r } = colors;
-  // The wrap fits over the neck and supports the two asymmetric folds.
+  // The neck opening dips in front and overlaps the shoulder seam on
+  // both sides. The mantle is tucked into the lower edge of this collar.
   section(
     g,
-    tint(r, 0.93),
+    tint(r, 0.92),
     [
-      [0.467, w * 0.28, d * 1.26, 0, 0, 0.66],
-      [0.52, w * 0.854, d * 1.29],
-      [0.589, w * 0.943, d * 1.154],
-      [0.621, w * 0.67, d * 0.98],
-      [0.63, 0.097, 0.097],
+      [0.518, w * 0.79, d * 1.07, 0, -0.015, 0.52],
+      [0.565, w * 0.941, d * 1.194, 0, -0.012, 0.87],
+      [0.617, w * 0.901, d * 1.183, 0, -0.015, 0.93],
+      [0.641, w * 0.74, d * 1.052, 0, -0.006, 1.06],
+      [0.642, 0.089 * fit.head, 0.094 * fit.head, 0, -0.002, 0.81],
     ],
-    16,
+    20,
     ([x, y, z, k], a, j) => [
       x,
-      y +
-        (1 - j / 5) *
-          (0.035 * (1 - cos(a)) - 0.025 * sin(a) + 0.013 * sin(3 * a + j)),
-      z * (1 + 0.064 * sin(5 * a + j)),
-      k * (0.83 + 0.19 * sin(5 * a - j)),
+      y - 0.021 * cos(a) + 0.009 * sin(3 * a + j * 0.5),
+      z,
+      k,
     ],
   );
-  // Two unequal folded lengths crossing the chest.
-  for (let a of [-1, 1]) {
-    const layer = group(g);
-    const path = [
-      [-0.91, 0.568, 0.638],
-      [-0.64, 0.526, 1.095],
-      [-0.297, 0.482, 1.324],
-      [0.045, 0.456, 1.403],
-      [0.406, 0.485, 1.301],
-      [0.788, 0.548, 0.941],
-      [0.978, 0.597, 0.49],
-      [0.852, 0.621, -0.134],
-      [0.578, 0.616, -0.988],
-      [0.07, 0.606, -1.151],
-      [-0.562, 0.609, -1.038],
-      [-0.858, 0.604, -0.63],
-      [-0.91, 0.568, 0.638],
-    ];
-    const band = path.map(([x, y, z], i) => {
-      const inside = z < 0;
-      const lift = a === 1 ? -0.024 * x + 0.003 : 0.021 * x + 0.046;
-      const wt = a === 1 ? 1 : 0.873,
-        high =
-          0.055 * (inside ? 0.52 : 1) * (clothing.neck === "sash" ? 0.56 : 1);
-      return [
-        [-0.71, 1, 0.61],
-        [-0.36, 1.032, 0.83],
-        [0.08, 1.065, 1.14],
-        [0.64, 0.979, 1],
-        [0.91, 0.92, 0.786],
-      ].map(([offset, radius, k]) => [
-        x * w * wt * radius,
-        y + lift + offset * high,
-        z * d * radius * (a === 1 ? 0.984 : 0.953),
-        k,
-      ]);
-    });
-    ribbon(layer, r, band);
-  }
+  // A closed, shawl-shaped tube. The lower fold sags over the sternum,
+  // while the upper fold crosses it at an angle and rises at the nape.
+  const height = clothing.neck === "sash" ? 0.62 : 1;
+  const rings = [
+    // distance from the neck, drop, lift on the clasp side, light
+    [0.63, 0.063, 0.01, 0.5],
+    [0.88, 0.153, 0.022, 0.61],
+    [1, 0.169, 0.018, 0.74],
+    [1.04, 0.133, 0.02, 1.11],
+    [0.989, 0.109, 0.003, 0.86],
+    [0.968, 0.116, -0.031, 0.52],
+    [1.017, 0.079, -0.04, 0.93],
+    [0.936, 0.049, -0.04, 1.16],
+    [0.834, 0.045, -0.023, 0.82],
+    [0.821, 0.023, 0.018, 0.92],
+    [0.776, 0.005, 0.018, 1.17],
+    [0.69, 0.003, 0.01, 0.79],
+    [0, 0.032, 0, 0.49],
+    [0, 0.086, 0, 0.47],
+  ].map(([radius, drop, slant, k], j) =>
+    Array.from({ length: 24 }, (_, i) => {
+      const angle = (i * tau) / 24,
+        x = sin(angle),
+        z = cos(angle);
+      const front = Math.max(0, z),
+        back = Math.max(0, -z);
+      const wave =
+        sin(5 * angle + j * 0.31) * 0.029 + 0.032 * cos(3 * angle + j * 0.5);
+      const r = radius * (1 + wave);
+      const t =
+        0.642 +
+        0.041 * x ** 6 +
+        0.046 * back +
+        0.014 * sin(3 * angle + 0.25) +
+        0.009 * cos(6 * angle);
+      const y =
+        t +
+        slant * x * front * 1.43 -
+        drop * height * (0.376 + 0.82 * front ** 3);
+      const width = radius ? w * r * 1.067 : fit.head * 0.078;
+      const depth = radius ? d * r * (1.364 + 0.063 * front) : fit.head * 0.079;
+      return [x * width, y, z * depth, k * (0.938 + wave * 2)];
+    }),
+  );
+  loft(g, r, [...rings, rings[0]], { cap: false });
   if (clothing.neck === "shawl") {
     // Short, doubled ends emerge at the brooch and turn round the left shoulder.
     for (const a of [-1, 1]) {
@@ -308,21 +315,34 @@ function scarf(g, { fit, colors, clothing }) {
         tint(r, a === 1 ? 0.96 : 0.68),
         [0, 0.17, 0.45, 0.78, 1].map((f) =>
           [-1, -0.64, -0.21, 0.25, 0.74, 1].map((u, j) => [
-            w * (0.72 + f * 0.29) + (0.035 + 0.021 * f) * u + a * 0.022 * f,
-            0.57 - f * (a === 1 ? 0.214 : 0.257) + 0.008 * u,
-            d * (0.98 - 0.19 * f) +
-              0.024 +
-              a * 0.019 +
-              0.012 * cos(6 * u + 0.91 * f),
+            w * (0.731 + f * 0.209) + (0.009 + 0.056 * f) * u + a * 0.022 * f,
+            0.563 - f * (a === 1 ? 0.185 : 0.231) + 0.008 * u,
+            d * (1.024 - 0.134 * f) +
+              0.003 +
+              0.063 * Math.min(1, 3 * f) +
+              f * (a * 0.018 + 0.025 * cos(6 * u + 0.91 * f)),
             [0.73, 1.09, 0.9, 0.64, 0.96, 0.77][j],
           ]),
         ),
       );
     }
   }
-  const pin = group(g, w * 0.732, 0.574, d * 1.12 + 0.012, 0.516);
+  const pin = group(g, w * 0.754, 0.563, d * 1.082 + 0.037, 0.747);
+  // Bind the hanging ends into the folds underneath the pin.
+  egg(
+    g,
+    tint(r, 0.844),
+    w * 0.674,
+    0.567,
+    d * 0.924,
+    0.053,
+    0.045,
+    0.039,
+    true,
+  );
   const scale = clamp(w / 0.29, 0.78, 1.17);
-  pin.scale.setScalar(scale);
+  pin.scale.set(scale, scale, scale * 0.72);
+  pin.rotation.x = -0.245;
   egg(pin, dark, 0, 0, 0, 0.054, 0.057, 0.024, true);
   egg(pin, brass, 0, 0, 0.008, 0.049, 0.052, 0.025, true);
   egg(pin, light, -0.004, 0.004, 0.018, 0.039, 0.041, 0.022, true);
@@ -345,115 +365,28 @@ export function dress(torso, data) {
     if (clothing.bag) satchel(g, data);
     if (clothing.neck) scarf(g, data);
   });
-  const tail = group(torso, fit.shoulder * 0.59, 0.611, -fit.depth * 0.819);
-  if (clothing.neck) {
-    const cape = clothing.neck === "mantle",
-      length = cape ? 0.769 : 0.224;
-    finish(tail, "Scarf ends", (g) => {
-      for (const a of [1, -1]) {
-        const path = [0, 0.22, 0.63, 0.87, 1].map((f) => {
-          const w = cape ? 0.111 + 0.185 * f : 0.055 + 0.017 * f;
-          return [-1, -0.64, -0.18, 0.27, 0.74, 1].map((u, i) => [
-            w * u + (cape ? -0.171 : -0.034) * f + a * 0.031 * f,
-            -f * length * (a === 1 ? 1 : 0.827) - 0.022 * u * f,
-            -0.008 - 0.082 * f + 0.024 * cos(u * 6 + f) + a * 0.012,
-            i % 2 ? 0.81 : 1,
-          ]);
-        });
-        ribbon(g, tint(colors.scarf, a > 0 ? 0.71 : 1.04), path);
-      }
-    });
-  }
-  return tail;
-}
-// A continuous pleated hem. Border points are evaluated on the same cloth
-// surface, so the key pattern follows each fold even while striding.
-export function hem(pelvis, { fit, colors, clothing }) {
-  const { hips: w, depth: d, waist } = fit;
-  const length = clothing.top === "bordered" ? 0.267 : 0.206;
-  const trim = colors.scarf;
-  const cloth = finish(pelvis, "Tunic hem", (g) => {
-    const pleat = (a, f) =>
-      0.072 * sin(9 * a + f * 2.48) + 0.041 * cos(a * 6 - f * 1.018);
-    function point(a, f, bias = 0) {
-      const e = pleat(a, f),
-        r = 1 + e * (0.19 + f) + bias;
-      return [
-        (waist * 1.044 * (1 - f) + w * 1.306 * f) * sin(a) * r,
-        0.106 - (0.106 + length) * f + 0.012 * sin(a * 3 + 1) * f,
-        d * (0.99 + 0.26 * f) * cos(a) * r,
-        0.72 + 0.27 * f + e * (2.1 + f * 0.44),
-      ];
-    }
-    const folds = Array.from({ length: 41 }, (_, i) => (tau * i) / 40);
-    ribbon(
-      g,
-      colors.cloth,
-      [0, 0.271, 0.562, 0.765, 1].map((f) => folds.map((a) => point(a, f))),
-    );
-    const count = 24,
-      scale = 0.044 / (length + 0.106);
-    for (let i = 0; i < count; i++) {
-      const path = (u, v) =>
-        point((tau * (i + u)) / count, 0.931 - scale * v, 0.033);
-      for (const [x, y, X, Y] of [
-        [0, 0, 1, 0.17],
-        [0, 0, 0.117, 0.981],
-        [0, 0.83, 0.741, 1],
-        [0.64, 0.356, 0.766, 1],
-        [0.276, 0.351, 0.766, 0.531],
-        [0.276, 0.35, 0.39, 0.71],
-      ]) {
-        const corners = [path(x, y), path(X, y), path(X, Y), path(x, Y)];
-        loft(
-          g,
-          trim,
-          [
-            [corners[0], corners[1]],
-            [corners[3], corners[2]],
-          ],
-          { closed: false },
-        );
-      }
-    }
-    if (clothing.top === "apron")
-      ribbon(
-        g,
-        leather,
-        [0, 0.372, 0.78, 1].map((f) =>
-          Array.from({ length: 14 }, (_, i) =>
-            point((i / 13 - 0.5) * 1.89, f, 0.064),
-          ),
-        ),
+  if (clothing.neck === "mantle") return mantle(torso, data);
+  if (!clothing.neck) return () => {};
+  const tail = group(torso, fit.shoulder * 0.55, 0.617, -fit.depth * 0.99);
+  finish(tail, "Scarf ends", (g) => {
+    for (const a of [1, -1]) {
+      const path = [0, 0.22, 0.63, 0.87, 1].map((f) =>
+        [-1, -0.64, -0.18, 0.27, 0.74, 1].map((u, i) => [
+          (0.045 + 0.013 * f) * u - 0.057 * f + a * 0.017 * f,
+          -f * (a === 1 ? 0.224 : 0.183) - 0.022 * u * f,
+          -0.008 - 0.082 * f + 0.019 * cos(u * 6 + f) + a * 0.012,
+          i % 2 ? 0.81 : 1,
+        ]),
       );
-    if (clothing.top === "bordered")
-      ribbon(
-        g,
-        trim,
-        [0.706, 0.756].map((f) => folds.map((a) => point(a, f, 0.03))),
-      );
+      ribbon(g, tint(colors.scarf, a > 0 ? 0.71 : 1.04), path);
+    }
   });
-  const pos = cloth.children[0].geometry.attributes.position,
-    rest = pos.array.slice();
-  let lastL = NaN,
-    lastR = NaN;
-  return function drape(l, r) {
-    if (Math.abs(lastL - l) + Math.abs(lastR - r) < 0.0005) return;
-    lastL = l;
-    lastR = r;
-    const spread = Math.abs(l - r);
-    for (let i = 0; i < rest.length; i += 3) {
-      const x = rest[i],
-        y = rest[i + 1],
-        z = rest[i + 2];
-      const side = sat(0.5 + x / (w * 1.47));
-      const reach = sat((0.098 - y) / 0.34);
-      const lean = (l * (1 - side) + r * side) * reach * 0.96;
-      const span = z * (1 + reach * (0.092 + spread * 0.129));
-      pos.array[i] = x * (1 + reach * (0.024 + 0.062 * spread));
-      pos.array[i + 1] = y * cos(lean) + span * sin(lean) * 0.37;
-      pos.array[i + 2] = span * cos(lean) - y * sin(lean);
-    }
-    pos.needsUpdate = true;
+  return (t, m, r, cycle, weight) => {
+    tail.rotation.x =
+      0.068 +
+      0.159 * m +
+      0.241 * r +
+      0.044 * sin(t * 3.2 + cycle) * (0.45 + 0.55 * m);
+    tail.rotation.z = 0.044 * weight * m;
   };
 }

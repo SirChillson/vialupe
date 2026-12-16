@@ -968,3 +968,20 @@ body:has(#conversation:not([hidden])) nav {
     }
   }
 }
+
+#preview {
+  white-space: nowrap;
+}
+#preview #compare {
+  margin-left: 4px;
+  border-left: 1px solid var(--fine);
+}
+#preview #freeze {
+  min-width: 4.1em;
+}
+@media (max-width: 760px) {
+  #preview .row button {
+    padding: 0 6px;
+    font-size: 15px;
+  }
+}

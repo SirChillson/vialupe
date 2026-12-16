@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { Group, Vector3 } from "three";
+import { Group, Raycaster, Vector3 } from "three";
 import { citizen, options } from "./citizen.mjs";
 import { describe, initial } from "./characters/catalog.mjs";
 import { footTarget, solveLeg, WALK, RUN } from "./characters/motion.mjs";
@@ -164,4 +164,75 @@ test("changing pace preserves stride phase with uneven frame timing", () => {
   const even = sample(Array(24).fill(1 / 120));
   assert.ok(Math.abs(even - sample([0.01, 0.04, 0.025, 0.045, 0.08])) < 1e-8);
   assert.ok(Math.abs(even - sample(Array(6).fill(1 / 30))) < 1e-8);
+});
+
+test("the mantle moves below a fixed collar and its embroidered edge follows the fabric", () => {
+  const ch = citizen(new Group(), { outfit: 2 }, { ground: false });
+  const mantle = ch.root.getObjectByName("Mantle");
+  assert.equal(mantle.parent, ch.sockets.torso);
+  const { position, uv } = mantle.geometry.attributes;
+  const rest = position.array.slice(),
+    pattern = uv.array.slice();
+  ch.animate(1, 0.17, RUN * 0.17, true);
+  let moved = 0;
+  for (let i = 0; i < position.count; i++) {
+    const distance = Math.abs(position.getZ(i) - rest[i * 3 + 2]);
+    if (uv.getY(i) === 0) assert.equal(distance, 0);
+    if (uv.getY(i) === 1 && distance > 0.04) moved++;
+  }
+  assert.ok(moved > 10);
+  assert.deepEqual(uv.array, pattern);
+});
+
+test("the legs clear both tunic lengths through a running stride", () => {
+  const a = new Vector3(),
+    b = new Vector3(),
+    direction = new Vector3(),
+    ray = new Raycaster();
+  for (const form of [0, 1])
+    for (const build of [0, 1, 2])
+      for (const outfit of [0, 4]) {
+        const look = { form, build, outfit };
+        const motion = { phase: 0, run: 1, blend: 1 };
+        const ch = citizen(new Group(), look, { ground: false, motion });
+        const skirt = ch.root.getObjectByName("Tunic hem");
+        const legs = [];
+        ch.root.traverse((o) => {
+          if (o.name === "Thigh" || o.name === "Calf") legs.push(o.children[0]);
+        });
+        assert.equal(legs.length, 4);
+        // Cast along each unique triangle edge in world space. This checks the
+        // cloth between its vertices, where the knee used to break through.
+        const { index, attributes } = skirt.geometry;
+        const edges = new Map();
+        for (let i = 0; i < index.count; i += 3) {
+          for (let k = 0; k < 3; k++) {
+            const u = index.getX(i + k),
+              v = index.getX(i + ((k + 1) % 3));
+            edges.set(
+              Math.min(u, v) * attributes.position.count + Math.max(u, v),
+              [u, v],
+            );
+          }
+        }
+        const dt = (2.686 * describe(look).fit.height) / 26 / RUN;
+        for (let frame = 1; frame <= 26; frame++) {
+          ch.animate(frame * dt, dt, dt * RUN, true);
+          ch.root.updateMatrixWorld(true);
+          for (const [u, v] of edges.values()) {
+            a.fromBufferAttribute(attributes.position, u).applyMatrix4(
+              skirt.matrixWorld,
+            );
+            b.fromBufferAttribute(attributes.position, v).applyMatrix4(
+              skirt.matrixWorld,
+            );
+            ray.set(a, direction.subVectors(b, a).normalize());
+            ray.far = a.distanceTo(b);
+            if (ray.intersectObjects(legs, false).length)
+              assert.fail(
+                "Clipping at frame " + frame + " for " + JSON.stringify(look),
+              );
+          }
+        }
+      }
 });

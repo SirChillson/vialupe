@@ -81,6 +81,9 @@ let time = 0,
   heading = anchor.rotation.y;
 let viewAngle = 0.095,
   previewMode = 0,
+  comparing = false,
+  frozen = false,
+  poseTime = 0,
   inspectZoom = 1;
 const travel = createTravel(nav, world.targets);
 const view = makeView(camera, renderer, world);
@@ -132,7 +135,7 @@ addEventListener("resize", resize);
 function reset() {
   if (editing) {
     inspectZoom = 1;
-    viewAngle = -0.505;
+    viewAngle = -0.435;
     return;
   }
   view.reset();
@@ -343,6 +346,7 @@ function choose(entry) {
   dismiss();
   if (editing && entry?.verb === "build") {
     draft.build = entry.id;
+    previewMotion = previews[entry.id].motion;
     for (const fn of refresh) fn();
     return;
   }
@@ -406,7 +410,7 @@ function optionsFor(list, x, y) {
 let hovered;
 const refreshHover = bindPointer(canvas, {
   pick: (x, y, touch) => {
-    if (editing && previewMode === 3) {
+    if (editing && comparing) {
       const id = display.pickBuild(x);
       return id === undefined
         ? []
@@ -439,8 +443,10 @@ const refreshHover = bindPointer(canvas, {
     else view.drag(dx, dy);
   },
   zoom(f) {
-    if (editing) inspectZoom = clamp(inspectZoom * f, 0.321, 1.18);
-    else view.zoomBy(f);
+    if (editing) {
+      if (comparing && f < 1) compare(false);
+      inspectZoom = clamp(inspectZoom * f, 0.321, 1.18);
+    } else view.zoomBy(f);
   },
 });
 $("map").onclick = (e) => {
@@ -558,39 +564,48 @@ for (const [key, label] of Object.entries(labels)) {
 }
 function updatePreview() {
   for (const ch of previews) dispose(ch.root);
-  previews =
-    previewMode === 3
-      ? options.build.map((_, build) => {
-          const ch = citizen(display.scene, { ...draft, build });
-          ch.root.position.x = (build - 1) * display.spacing;
-          return ch;
-        })
-      : [citizen(display.scene, draft, { motion: previewMotion })];
+  previews = comparing
+    ? options.build.map((_, build) => {
+        const motion =
+          build === draft.build ? previewMotion : { ...previewMotion };
+        const ch = citizen(display.scene, { ...draft, build }, { motion });
+        ch.root.position.x = (build - 1) * display.spacing;
+        return ch;
+      })
+    : [citizen(display.scene, draft, { motion: previewMotion })];
   for (const fn of refresh) fn();
 }
-function mode(index) {
-  const change = (previewMode === 3) !== (index === 3);
-  previewMode = index;
-  $("preview").firstElementChild.textContent =
-    index === 3
-      ? "Select a build · Drag to rotate"
-      : "Drag to rotate · Zoom to inspect";
-  if (change && previews.length) {
-    inspectZoom = 1;
-    updatePreview();
-  }
-  document
-    .querySelectorAll("#preview button")
-    .forEach((b, i) => b.setAttribute("aria-pressed", i === index));
+const motionButtons = document.querySelectorAll("#preview [data-motion]");
+function freeze(value) {
+  frozen = value;
+  $("freeze").textContent = frozen ? "Resume" : "Pause";
+  $("freeze").title = frozen ? "Resume animation" : "Pause the pose";
+  $("freeze").setAttribute("aria-pressed", frozen);
 }
-document
-  .querySelectorAll("#preview button")
-  .forEach((b, i) => (b.onclick = () => mode(i)));
-function edit() {
+function mode(index) {
+  previewMode = index;
+  freeze(false);
+  motionButtons.forEach((b, i) => b.setAttribute("aria-pressed", i === index));
+}
+function compare(enabled) {
+  comparing = enabled;
+  inspectZoom = 1;
+  $("compare").setAttribute("aria-pressed", enabled);
+  $("preview").firstElementChild.textContent = enabled
+    ? "Select a build · Drag to rotate"
+    : "Drag to rotate · Zoom to inspect";
+  updatePreview();
+}
+motionButtons.forEach((b, i) => (b.onclick = () => mode(i)));
+$("compare").onclick = () => compare(!comparing);
+$("freeze").onclick = () => freeze(!frozen);
+
+function edit(reference = false) {
   if (sailing || editing || boarding) return;
   shop.stop();
   shop.close();
-  draft = { ...look };
+  draft = reference ? { ...initial } : { ...look };
+  poseTime = 0;
   previewMotion = {};
   leave();
   issue({ type: "stop" });
@@ -604,9 +619,9 @@ function edit() {
   reset();
   showColors(false);
   mode(0);
-  updatePreview();
+  compare(reference || location.hash === "#builds");
 }
-$("edit").onclick = edit;
+$("edit").onclick = () => edit();
 function close(save) {
   for (const ch of previews) dispose(ch.root);
   previews = [];
@@ -619,7 +634,7 @@ function close(save) {
       say("Appearance changed for this visit only.");
     }
   }
-  if (location.hash === "#builds")
+  if (location.hash === "#builds" || location.hash === "#study")
     history.replaceState(null, "", location.pathname + location.search);
   anchor.visible = true;
   editing = false;
@@ -758,12 +773,14 @@ function frame(now) {
   previous = now;
   time += dt;
   if (editing) {
+    const poseStep = frozen ? 0 : dt;
+    poseTime += poseStep;
     for (const ch of previews) {
       ch.root.rotation.y = viewAngle;
       ch.animate(
-        time,
-        dt,
-        [0, WALK, RUN, 0][previewMode] * dt,
+        poseTime,
+        poseStep,
+        [0, WALK, RUN][previewMode] * poseStep,
         previewMode === 2,
       );
     }
@@ -772,7 +789,7 @@ function frame(now) {
       Math.max(...previews.map((ch) => ch.height)),
       inspectZoom,
       dt,
-      previewMode === 3 ? draft.build : undefined,
+      comparing ? draft.build : undefined,
     );
   } else {
     advance(dt, ms);
@@ -798,9 +815,7 @@ function frame(now) {
   if (time > hideAt && !$("message").hidden) $("message").hidden = true;
   requestAnimationFrame(frame);
 }
-if (location.hash === "#builds") {
-  edit();
-  mode(3);
-}
+if (location.hash === "#builds" || location.hash === "#study")
+  edit(location.hash === "#study");
 frame(previous);
 $("loader").hidden = true;

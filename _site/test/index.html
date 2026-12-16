@@ -8,10 +8,10 @@
     />
     <title>TEST · Obol — Via Lupe</title>
     <link rel="icon" href="/favicon.svg" />
-    <link rel="stylesheet" href="./style.css" />
+    <link rel="stylesheet" href="./style.css?v=courier-3" />
     <link rel="stylesheet" href="./dialogue.css" />
     <link rel="stylesheet" href="./livelihood.css" />
-    <script defer src="./harbor.js?v=harbor-2"></script>
+    <script defer src="./harbor.js?v=courier-3"></script>
   </head>
   <body>
     <canvas
@@ -333,8 +333,18 @@
     <div id="preview" hidden>
       <div>Drag to rotate · Zoom to inspect</div>
       <div class="row">
-        <button>Idle</button><button>Walk</button><button>Run</button
-        ><button title="Compare all three builds">Builds</button>
+        <button data-motion>Idle</button><button data-motion>Walk</button
+        ><button data-motion>Run</button
+        ><button id="freeze" aria-pressed="false" title="Pause the pose">
+          Pause
+        </button>
+        <button
+          id="compare"
+          aria-pressed="false"
+          title="Compare all three builds"
+        >
+          Builds
+        </button>
       </div>
     </div>
   </body>

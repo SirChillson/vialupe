@@ -19,15 +19,15 @@ export function portrait(parent, { look, colors, features, fit }, eyes) {
   const size = fit.head * 0.001;
   g.scale.set(size * [0.934, 1, 1.098][build], size, size);
   eyes.scale.copy(g.scale);
-  const jaw = features.jaw * (f ? 0.814 : 1) * [0.926, 1, 1.071][build];
+  const jaw = features.jaw * (f ? 0.814 : 1) * [0.999, 1.075, 1.139][build];
   const lip = dye(s, "#a63122", f ? 0.56 : 0.225);
   const blush = dye(s, "#b13517", 0.19);
   const chin = (f ? -155 : -183) + (1 - features.jaw) * 24;
   const smile = features.smile;
   // Distinct frontal cheekbone and jaw planes with a recessed eye socket.
   const rows = [
-    [chin, 68 * jaw, 148, 130, 77, 29, 0.66],
-    [chin + 14, 91 * jaw, 163, 149, 86, 10, 0.82],
+    [chin, 81 * jaw, 148, 129, 99, 23, 0.66],
+    [chin + 14, 96 * jaw, 160, 145, 107, 13, 0.82],
     [-119, 109 * jaw, 154, 141, 98, -21, 0.94],
     [-99, 113 * jaw, 155, 139, 96, -55, 1],
     [-72, 120 * jaw ** 0.5, 151, 134, 111, -91, 0.94],
@@ -41,15 +41,15 @@ export function portrait(parent, { look, colors, features, fit }, eyes) {
     [166, 38, 34, 27, 17, -35, 0.9],
   ];
   const strips = rows.map(([y, w, front, cheek, side, back, k], j) => {
-    const beardShadow = j < 3 && !f && beard === 3 ? 0.62 : 1;
+    const beardShadow = j < 3 && !f ? (beard === 3 ? 0.62 : 0.89) : 1;
     const frontY = j === 4 ? y + 3 : y;
     const half = [
       [0, frontY, front, 1],
       [w * 0.287, y, front - 3, 0.99],
       [w * 0.6, j === 5 ? y + 5 : y, cheek, 0.965],
       [w * 0.845, j === 5 ? y + 8 : y, side, 0.96],
-      [w, j < 5 ? y + 9 : y, side * 0.416, 0.9],
-      [w * 0.994, y, back * 0.21, 0.81],
+      [w, j < 5 ? y + (5 - j) * 4 : y, side * 0.61, 0.9],
+      [w * 0.994, y + Math.max(0, 5 - j) * 5, back * 0.21, 0.81],
       [w * 0.8, y, back * 0.725, 0.84],
       [w * 0.473, y, back * 0.953, 0.9],
       [0, y, back, 0.87],
@@ -66,9 +66,9 @@ export function portrait(parent, { look, colors, features, fit }, eyes) {
   const ink = dye(h, "#170f12", 0.68),
     eyeLine = tint(ink, 0.47);
   for (const a of [-1, 1]) {
-    const ear = group(g, 145 * a, -21, 0, 0.19 * a);
-    egg(ear, blush, a * 6, 0, 0, 32, 47, 24, true);
-    egg(ear, tint(blush, 0.51), a * 13, 3, 19, 14, 28, 6, true);
+    const ear = group(g, 153 * a, -18, 29, 0.41 * a);
+    egg(ear, blush, a * 6, 0, 0, 38, 47, 26, true);
+    egg(ear, tint(blush, 0.51), a * 13, 3, 22, 17, 27, 7, true);
     sweep(
       ear,
       s,
@@ -85,16 +85,16 @@ export function portrait(parent, { look, colors, features, fit }, eyes) {
       egg(ear, light, 11 * a, -53, 13, 7, 15, 7);
     }
     const eye = group(eyes, a * 64, 0, 128, a * 0.393);
-    const lift = a === 1 ? 9 * smile : -1;
+    const lift = a === 1 ? 7 * smile : -4;
     const lid = f ? 1.105 : 1;
     const edge = (x, y, z) => [x * a, y * lid, z];
-    const outer = edge(39, 6, 1),
-      inner = edge(-35, -4, 1);
+    const outer = edge(42, 2, 1),
+      inner = edge(-38, -3, 1);
     const top = [
       inner,
-      edge(-14, 8 + lift * 0.34, 9),
-      edge(9, 13 + lift * 0.43, 10),
-      edge(26, 12, 6),
+      edge(-14, 11 + lift * 0.34, 9),
+      edge(9, 13 + lift * 0.43, 11),
+      edge(26, 10, 6),
       outer,
     ];
     const bottom = [
@@ -105,8 +105,8 @@ export function portrait(parent, { look, colors, features, fit }, eyes) {
       outer,
     ];
     ribbon(eye, "#ffebc9", [bottom, top]);
-    const pupil = group(eye, 4 - 3 * a, 1, 11);
-    egg(pupil, "#361c12", 0, 0, 0, 12, 13, 4, true);
+    const pupil = group(eye, 9 - 4 * a, 1, 12);
+    egg(pupil, "#361c12", 0, 0, 0, 13, 13, 4, true);
     egg(pupil, "#150f12", 0, 1, 2, 8.4, 11, 3, true);
     egg(pupil, "#fff9df", -3, 6, 5.2, 2.5, 2.7, 1.4);
     sweep(
@@ -127,76 +127,27 @@ export function portrait(parent, { look, colors, features, fit }, eyes) {
     ]);
     const thickness = (f ? 0.74 : 1) * features.brow;
     const points = [
-      [-48, 27, 4, 5],
-      [-27, 23, 11, 12],
-      [7, 39 + lift, 13, 15],
-      [29, 47 + lift, 11, 11],
-      [58, 34, -10, 0.85],
+      [-55, 42, 13, 2],
+      [-37, 28, 15, 12],
+      [-23, 28, 17, 14],
+      [7, 37 + lift, 14, 15],
+      [27, 39 + lift, 10, 10],
+      [55, 19, -9, 1],
     ];
     sweep(
       group(g, a * 64, 0, 128, a * 0.393),
       ink,
       points.map(([x, y, z, r]) => [
         x * a,
-        y + (a === 1 ? -4 : 0),
+        y + (a === 1 ? 1 : -2),
         z + 5,
         r * thickness,
-        r * 1.24,
+        r * 1.17,
       ]),
       6,
     );
   }
-  // Nose bridge, wing, underside and nostril on each side.
-  const reach = 155 + (f ? 50 : 89) * features.nose;
-  for (const a of [-1, 1]) {
-    const ridge = [0, 34, 151],
-      mid = [0, -24, (reach + 157) * 0.5],
-      tip = [0, -67, reach],
-      base = [0, -74, 166];
-    const wing = [a * 32, -56, 155],
-      corner = [a * 12, -63, reach - 15];
-    const root = [a * 16, 26, 138],
-      side = [a * 21, -27, 142];
-    faces(g, tint(dye(s, "#b53e25", 0.32), a > 0 ? 1.07 : 0.86), [
-      root,
-      ridge,
-      mid,
-      root,
-      mid,
-      side,
-      mid,
-      tip,
-      corner,
-      mid,
-      corner,
-      side,
-      side,
-      corner,
-      wing,
-    ]);
-    faces(g, tint(blush, 0.79), [
-      tip,
-      base,
-      corner,
-      corner,
-      base,
-      wing,
-      wing,
-      [a * 28, -67, 145],
-      base,
-    ]);
-    sweep(
-      g,
-      tint(s, 0.35),
-      [
-        [a * 10, -65, 174, 1],
-        [a * 17, -62, 169, 2.5],
-        [a * 23, -64, 160, 1.4],
-      ],
-      5,
-    );
-  }
-  // Asymmetric smile and recessed lower lids keep the expression readable at a distance.
+  nose(g, s, features.nose * (f ? 0.77 : 1)); // Asymmetric smile and recessed lower lids keep the expression readable at a distance.
   for (const a of [-1, 1]) {
     const crease = group(g, a * 64, 0, 128, a * 0.393);
     sweep(
@@ -213,12 +164,12 @@ export function portrait(parent, { look, colors, features, fit }, eyes) {
   }
   const smileY = -94 + 21 * smile;
   const mouth = [
-    [-65, -99, 144],
-    [-32, -101, 155],
-    [0, -99, 158],
-    [29, -96 + smile * 4, 156],
-    [55, smileY, 148],
-    [74, smileY + 5, 140],
+    [-62, -99, 146],
+    [-38, -99, 154],
+    [0, -96, 157],
+    [36, -94 + smile * 4, 155],
+    [63, smileY - 3, 147],
+    [79, smileY + 7, 140],
   ];
   const lower = mouth.map(([x, y, z], i) => [
     x,
@@ -257,49 +208,18 @@ export function portrait(parent, { look, colors, features, fit }, eyes) {
     g,
     tint(blush, 0.64),
     [
-      [49, smileY + 8, 149, 0.3],
-      [63, smileY + 7, 144, 2],
-      [72, smileY, 138, 0.3],
+      [52, smileY + 11, 148, 0.3],
+      [72, smileY + 12, 144, 2],
+      [89, smileY, 132, 0.3],
     ],
     5,
   );
-  if (beard === 1 || beard === 2) {
-    const wide = beard === 2;
-    const b = group(g);
-    b.scale.x = wide ? jaw : 0.46;
-    b.position.z = wide ? 0 : 4;
-    section(
-      b,
-      h,
-      [
-        [-211, 39, 34, 0, 90, 0.65],
-        [-176, wide ? 98 : 79, 65, 0, 94, 0.87],
-        [-146, 119, 90, 0, 72],
-        [-115, 119, 94, 0, 64, 1.2],
-      ],
-      13,
-    );
-    for (let a of [-1, 1]) {
-      sweep(g, h, [
-        [0, -82, 159, 6],
-        [a * 23, -81, 158, 10],
-        [a * 45, -87, 149, 9],
-        [a * 65, -104, 134, 3],
-      ]);
-      if (wide)
-        sweep(g, h, [
-          [a * 132, 36, 56, 21],
-          [a * 136, -52, 62, 24],
-          [a * 109 * jaw, -117, 81, 40],
-          [a * 74 * jaw, -151, 123, 34],
-          [a * 31, -171, 147, 15],
-        ]);
-    }
-  } else if (!f || beard === 3) {
+  if (beard === 1 || beard === 2) facialHair(g, h, jaw, beard);
+  else if (!f || beard === 3) {
     const random = dice(371),
       points = [];
     // Distribute flecks across the actual jaw facets, including the sides.
-    for (let i = 0; i < (beard === 3 ? 765 : 510); i++) {
+    for (let i = 0; i < (beard === 3 ? 1060 : 795); i++) {
       const j = Math.floor(random() * 4),
         k = Math.floor(random() * 4);
       const u = random(),
@@ -310,7 +230,7 @@ export function portrait(parent, { look, colors, features, fit }, eyes) {
         at(strips[j], d) * (1 - v) + at(strips[j + 1], d) * v;
       const x = sample(0) * a,
         y = sample(1),
-        z = sample(2) + 1.16;
+        z = sample(2) + 1.41;
       if (
         y > -112 + Math.max(0, Math.abs(x) - 66) * 0.63 ||
         y < chin + 2 ||
@@ -318,11 +238,80 @@ export function portrait(parent, { look, colors, features, fit }, eyes) {
       )
         continue;
       points.push(
-        [x - 1.57, y - 1.6, z],
-        [x + 1.6, y - 1.6, z],
-        [x + random() * 2 - 1, y + 2.6, z],
+        [x - 1.95, y - 2, z],
+        [x + 2, y - 1.9, z],
+        [x + random() * 2 - 1, y + 3.4, z],
       );
     }
     faces(g, tint(s, beard === 3 ? 0.22 : 0.38), points);
+  }
+}
+
+// All sections extend into the face. The bridge, alae and rounded tip share
+// one continuous, capped surface. Fit the same nose to each facial plane.
+function nose(g, skin, scale) {
+  // A gently hooked ridge with a blunt tip. Cross sections run all the way
+  // back into the socket, even on the shortest face profile.
+  const rings = [
+    [-66.9, 13, 153, 0.64],
+    [-65, 16, 161 + 22 * scale, 0.72],
+    [-62, 24, 158 + 38 * scale, 0.78],
+    [-57, 27, 155 + 45 * scale, 0.99],
+    [-51, 25, 155 + 48 * scale, 1.025],
+    [-43, 22, 155 + 45 * scale, 1.01],
+    [-17, 18, 151 + 29 * scale, 0.99],
+    [7, 15, 151 + 15 * scale, 0.93],
+    [28, 19, 155, 0.91],
+    [41, 17, 142, 0.86],
+  ];
+  const rose = dye(skin, "#b73e26", 0.27);
+  section(
+    g,
+    rose,
+    rings.map(([y, x, z, k]) => [y, x, (z - 108) * 0.5, 0, (z + 108) * 0.5, k]),
+    12,
+    ([x, y, z, k], a, j) => [
+      x,
+      y,
+      z - (j === 2 || j === 3 ? 7 : 0) * Math.sin(2 * a) ** 2,
+      k,
+    ],
+  );
+  for (const a of [-1, 1]) {
+    egg(g, tint(rose, 0.88), a * 19, -56, 155, 11, 8, 12, true);
+  }
+}
+
+function facialHair(g, h, jaw, beard) {
+  const wide = beard === 2;
+  const b = group(g);
+  b.scale.x = wide ? jaw : 0.46;
+  b.position.z = wide ? 0 : 4;
+  section(
+    b,
+    h,
+    [
+      [-211, 39, 34, 0, 90, 0.65],
+      [-176, wide ? 98 : 79, 65, 0, 94, 0.87],
+      [-146, 119, 90, 0, 72],
+      [-115, 119, 94, 0, 64, 1.2],
+    ],
+    13,
+  );
+  for (let a of [-1, 1]) {
+    sweep(g, h, [
+      [0, -82, 159, 6],
+      [a * 23, -81, 158, 10],
+      [a * 45, -87, 149, 9],
+      [a * 65, -104, 134, 3],
+    ]);
+    if (wide)
+      sweep(g, h, [
+        [a * 132, 36, 56, 21],
+        [a * 136, -52, 62, 24],
+        [a * 109 * jaw, -117, 81, 40],
+        [a * 74 * jaw, -151, 123, 34],
+        [a * 31, -171, 147, 15],
+      ]);
   }
 }

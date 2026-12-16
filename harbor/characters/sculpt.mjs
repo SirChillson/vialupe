@@ -117,7 +117,7 @@ export function loft(g, c, rings, { closed = true, cap = closed } = {}) {
   for (let j = 0; j < points.length; j++) {
     const v = sums.get(points[j]);
     tmp.fromBufferAttribute(normals, j);
-    if (tmp.dot(v) > 0.46) tmp.lerp(v, closed ? 0.48 : 0.19).normalize();
+    if (tmp.dot(v) > 0.46) tmp.lerp(v, closed ? 0.265 : 0.155).normalize();
     normals.setXYZ(j, tmp.x, tmp.y, tmp.z);
   }
   obj.geometry.setAttribute("color", new Float32BufferAttribute(rgb, 3));

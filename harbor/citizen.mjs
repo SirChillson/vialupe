@@ -4,7 +4,8 @@ import { finish } from "./characters/sculpt.mjs";
 import { portrait } from "./characters/portrait.mjs";
 import { hairpiece } from "./characters/hair.mjs";
 import { arm, leg } from "./characters/limbs.mjs";
-import { dress, hem } from "./characters/clothes.mjs";
+import { hem } from "./characters/drapery.mjs";
+import { dress } from "./characters/clothes.mjs";
 import { animator } from "./characters/motion.mjs";
 export { palettes, options, initial } from "./characters/catalog.mjs";
 
@@ -22,9 +23,10 @@ export function citizen(
     pelvis = group(model),
     torso = group(pelvis);
   model.scale.setScalar(fit.height);
-  torso.scale.y = 0.921;
+
+  torso.scale.y = fit.torso;
   const head = group(torso, -0.014, 0.626 + fit.neck + 0.148 * fit.head, 0.031);
-  head.scale.y = 1.106;
+  head.scale.y = fit.cranium;
   const eyes = group(head);
   eyes.name = "Lids";
   head.name = "Head";
@@ -38,6 +40,7 @@ export function citizen(
     drape = hem(pelvis, data);
   const arms = [-1, 1].map((a) => arm(torso, a, data));
   const legs = [-1, 1].map((a) => leg(pelvis, a, data));
+
   if (ground) shadow(root, 0, 0.018, 0, 1.032, 0.559);
   const animate = animator(
     { pelvis, torso, head, eyes, arms, legs, drape, tail, fit },
@@ -46,6 +49,7 @@ export function citizen(
   animate(0, 0);
   return {
     root,
+    motion,
     animate,
     reachForward(amount) {
       for (const { a, joint, fore, wrist } of arms) {
