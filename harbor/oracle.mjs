@@ -2,7 +2,15 @@
 // travel before a session opens. No animation callbacks award money or choose a line.
 export const title = "The First Thing You Hear";
 export const cords = [3, 7, 14, 12]; // each toggles its immediate neighbours too
-export const fresh = () => ({ stage: "offer", bells: 15, pulls: 0 });
+// A set bit means a loose bell. Each opening needs three distinct cords,
+// including at least one that belongs to a bell already sitting still.
+const arrangements = [0b0101, 0b1000, 0b1010, 0b0001];
+export function fresh(layout = 0) {
+  return { stage: "offer", layout, bells: arrangements[layout], pulls: 0 };
+}
+export function replay(s) {
+  return fresh((s.layout + 1) % arrangements.length);
+}
 export const endings = {
   sale: {
     bion: "There’s a chair free by the stove. The one by the door’s taken.",
@@ -59,7 +67,10 @@ export function objective(s) {
   return phases[s.stage];
 }
 export function restore(raw) {
-  const s = fresh();
+  const layout = raw?.layout;
+  const s = fresh(
+    Number.isInteger(layout) && arrangements[layout] ? layout : 0,
+  );
   if (
     !raw ||
     ![...Object.keys(phases), ...Object.keys(endings)].includes(raw.stage)
@@ -72,8 +83,9 @@ export function restore(raw) {
     raw.bells > 0 &&
     raw.bells <= 15
   ) {
-    s.bells = raw.bells;
     s.pulls = Number.isSafeInteger(raw.pulls) && raw.pulls > 0 ? raw.pulls : 0;
+    // Upgrade the old all-ringing start only before the first pull.
+    if (raw.bells !== 15 || s.pulls > 0) s.bells = raw.bells;
   } else if (s.stage !== "offer" && s.stage !== "bells") s.bells = 0;
   if (endings[s.stage] && raw.visited === true) s.visited = true;
   return s;
@@ -112,7 +124,12 @@ export function resolve(s, action, terms) {
   if (action === "witness" && (!terms || checkLease(terms))) return s;
   if (s.stage === "bells" && Number.isInteger(action) && cords[action]) {
     const bells = s.bells ^ cords[action];
-    return { stage: bells ? "bells" : "ready", bells, pulls: s.pulls + 1 };
+    return {
+      ...s,
+      stage: bells ? "bells" : "ready",
+      bells,
+      pulls: s.pulls + 1,
+    };
   }
   if (endings[s.stage] && action === "finish" && !s.visited)
     return { ...s, visited: true };

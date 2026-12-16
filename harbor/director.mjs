@@ -6,6 +6,7 @@ import {
   endings,
   restore,
   fresh,
+  replay,
   resolve,
   hint,
   cords,
@@ -166,7 +167,7 @@ export function direct({
       $("replay").textContent = "Clear this ending and its fee? Replay";
       $("replay").onclick = () => {
         journal.close();
-        s = fresh();
+        s = replay(s);
         recent = [];
         save();
         refresh();

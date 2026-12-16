@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   fresh,
+  replay,
   restore,
   resolve,
   scenes,
@@ -25,9 +26,32 @@ test("a witness must verify both terms before payment", () => {
     assert.equal(resolve(s, "witness", wrong), s);
   assert.equal(resolve(s, "witness", valid).stage, "signed");
 });
+test("replays rotate mixed starts, each requiring exactly three different pulls", () => {
+  let s = fresh();
+  const seen = new Set();
+  for (let round = 0; round < 4; round++) {
+    const start = resolve(restore(s), "accept");
+    assert.ok(start.bells > 0 && start.bells < 15);
+    seen.add(start.bells);
+    for (const a of cords)
+      for (const b of [0, ...cords]) assert.notEqual(start.bells ^ a ^ b, 0);
+    const moves = hint(start.bells);
+    assert.equal(new Set(moves).size, 3);
+    const solved = moves.reduce(resolve, start);
+    assert.equal(solved.stage, "ready");
+    s = replay(restore(resolve(solved, "sell")));
+  }
+  assert.equal(seen.size, 4);
+  assert.deepEqual(s, fresh());
+});
+test("legacy saves only change the old opening before a player touches a cord", () => {
+  const old = { stage: "bells", bells: 15, pulls: 0 };
+  assert.equal(restore(old).bells, fresh().bells);
+  assert.equal(restore({ ...old, pulls: 2 }).bells, 15);
+});
 test("every bell arrangement has a shortest hint and survives an interrupted visit", () => {
   for (let bells = 1; bells < 16; bells++) {
-    let s = restore({ stage: "bells", bells });
+    let s = restore({ stage: "bells", bells, pulls: 1 });
     const moves = hint(bells);
     assert.ok(moves.length > 0 && moves.length <= 4);
     for (const i of moves) {
@@ -51,7 +75,7 @@ test("a decline or an interruption cannot select the oracle's answer", () => {
     assert.equal(resolve(s, "toString"), s);
   }
   assert.deepEqual(restore({ stage: "broken" }), fresh());
-  assert.equal(restore({ stage: "bells", bells: 64 }).bells, 15);
+  assert.equal(restore({ stage: "bells", bells: 64 }).bells, fresh().bells);
 });
 test("all authored paths converge on a valid stop, action or unique ending", () => {
   const visits = new Set(),
