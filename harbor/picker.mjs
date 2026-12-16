@@ -21,7 +21,7 @@ export function makePicker(world, anchor, camera, view) {
       if (!o) continue;
       if (o === anchor) return { id: "self" };
       const t = world.targets.get(o.userData.targetId);
-      if (!view.hidden(t, x, y)) return t;
+      if (t.root.visible && !view.hidden(t, x, y)) return t;
     }
   }
   function pointAt(x, y, sailing) {

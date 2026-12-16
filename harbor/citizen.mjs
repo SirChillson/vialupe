@@ -1,4 +1,4 @@
-import { group, shadow, batch } from "./shapes.mjs";
+import { group, shadow, batch, V } from "./shapes.mjs";
 import { describe } from "./characters/catalog.mjs";
 import { finish } from "./characters/sculpt.mjs";
 import { portrait } from "./characters/portrait.mjs";
@@ -24,6 +24,9 @@ export function citizen(
   model.scale.setScalar(fit.height);
   const head = group(torso, 0, 0.626 + fit.neck + 0.148 * fit.head, 0.019);
   const eyes = group(head);
+  eyes.name = "Lids";
+  head.name = "Head";
+  head.userData.unit = fit.head * 0.001;
   finish(head, "Portrait", (g) => {
     portrait(g, data, eyes);
     hairpiece(g, data);
@@ -42,6 +45,34 @@ export function citizen(
   return {
     root,
     animate,
+    reachForward(amount) {
+      for (const { a, joint, fore, wrist } of arms) {
+        joint.rotation.x = -0.5 * amount;
+        joint.rotation.z = a * (0.12 - 0.36 * amount);
+        fore.rotation.x = -0.32 - 0.87 * amount;
+        wrist.rotation.z = a * 1.3 * amount;
+      }
+    },
+    coverEars(amount) {
+      // Aim each segment in parent space. Fold the elbow forward and
+      // bring the fingertips up beside the ears.
+      for (const { a, joint, fore, wrist } of arms) {
+        const down = V(0, -1, 0),
+          rotation = joint.quaternion.clone();
+        const upper = rotation
+          .clone()
+          .setFromUnitVectors(down, V(0.165 * a, -0.022, 0.27).normalize());
+        const lower = rotation
+          .clone()
+          .setFromUnitVectors(down, V(-0.174 * a, 0.174, -0.173).normalize());
+        const hand = rotation
+          .clone()
+          .setFromUnitVectors(down, V(-0.29 * a, 0.87, -0.36).normalize());
+        joint.quaternion.slerp(upper, amount);
+        fore.quaternion.slerp(upper.invert().multiply(lower), amount);
+        wrist.quaternion.slerp(lower.invert().multiply(hand), amount);
+      }
+    },
     height: fit.height * (0.92 + head.position.y + fit.head * 0.223),
     sockets: {
       head,

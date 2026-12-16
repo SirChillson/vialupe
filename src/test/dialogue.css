@@ -1,0 +1,552 @@
+/* Enamel plaques, bronze fittings and terracotta portrait medallions. */
+#quest,
+#beacon,
+#prompt,
+#journal {
+  color: #ffedcd;
+  background: var(--enamel);
+  border: 1px solid #472b19;
+  box-shadow:
+    inset 0 0 0 1px #f1c27d,
+    inset 0 0 0 4px #163035,
+    inset 0 0 0 5px #8d7045,
+    var(--shade);
+}
+#quest {
+  top: calc(var(--pad) + 79px);
+  left: var(--pad);
+  display: flex;
+  padding: 4px;
+  border-radius: 5px 16px 5px 5px;
+  align-items: center;
+}
+#quest small {
+  font: 11px Cinzel;
+  letter-spacing: 0.06em;
+  color: #ffcd7d;
+}
+#track {
+  text-align: left;
+  padding: 4px 10px;
+  min-height: 48px;
+  gap: 8px;
+}
+#track svg {
+  width: 30px;
+  height: 35px;
+}
+#goal {
+  display: block;
+  line-height: 1.18;
+}
+#journalOpen {
+  padding: 0;
+  width: 37px;
+  border-left: 1px solid #a67d4977;
+  color: var(--gold);
+  border-radius: 0;
+}
+#beacon {
+  position: absolute;
+  transform: translate(-50%, -50%) rotate(45deg);
+  width: 31px;
+  height: 31px;
+  min-height: 0;
+  padding: 0;
+  color: transparent;
+  border-radius: 4px;
+  background: linear-gradient(125deg, #863921, #b8512c);
+}
+#beacon:before {
+  content: "";
+  background: #ffdd73;
+  width: 10px;
+  height: 10px;
+  position: absolute;
+  box-shadow: 0 0 6px #ffc348;
+}
+#beacon:hover {
+  filter: brightness(1.3);
+}
+#quest:has(button:hover) {
+  filter: brightness(1.12);
+}
+#journal {
+  width: min(450px, 96vw);
+  padding: 28px 26px;
+  border-radius: 9px;
+  max-height: 94dvh;
+  color: #fff1cb;
+  margin: auto;
+}
+#journal::backdrop {
+  background: #18232299;
+}
+#journal h2 {
+  margin: 6px 0;
+  font: 22px Cinzel;
+}
+#journal p {
+  margin: 8px 0;
+}
+#recent {
+  border-block: 1px solid var(--fine);
+  padding: 6px;
+  max-height: 36dvh;
+  overflow: auto;
+  user-select: text;
+  scrollbar-color: #af8254 #14282a;
+}
+#purse,
+#journal small,
+#chapter {
+  color: var(--gold);
+}
+#follow,
+#replay {
+  width: 100%;
+  margin-top: 9px;
+  color: var(--gold);
+}
+#follow,
+#ritualActions button {
+  border: 1px solid #d5a558;
+  background: linear-gradient(#ac5333, #73341f);
+  color: #ffedc9;
+  box-shadow: 0 1px 3px #0004;
+}
+#ritual {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  background: linear-gradient(
+    #24191470,
+    transparent 17%,
+    transparent 62%,
+    #18120c77
+  );
+  pointer-events: auto;
+}
+.inScene :is(header, #chart, nav, #tips, #marker, #message, #tag) {
+  display: none;
+}
+#prompt {
+  position: absolute;
+  width: min(94%, 500px);
+  bottom: var(--pad);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 18px 24px;
+  text-align: center;
+  border-radius: 6px;
+}
+#task {
+  margin: 7px auto 14px;
+  text-wrap: pretty;
+  font-size: 18px;
+}
+#ritualActions {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+}
+#ritualActions button + button {
+  background: transparent;
+  color: var(--gold);
+}
+#cords button,
+#breakOff {
+  position: absolute;
+  border-radius: 50%;
+  color: #ffe9b5;
+  border: 2px solid #482812;
+  box-shadow:
+    0 0 0 1px #e3b572,
+    inset 0 0 0 1px #ffde96,
+    var(--shade);
+  background: linear-gradient(#a54827, #77331c);
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  font: 19px Cinzel;
+  transform: translate(-50%, -50%);
+}
+#cords button.tied {
+  background: linear-gradient(#34685c, #123338);
+  color: #fcf6d5;
+}
+#cords button:after {
+  content: attr(data-state);
+  position: absolute;
+  top: calc(100% + 6px);
+  font: 16px Barlow;
+  padding: 2px 7px;
+  background: #21180edd;
+  border-radius: 3px;
+}
+#cords button:hover,
+#ritualActions button:hover,
+#follow:hover {
+  filter: brightness(1.29);
+}
+#cords button:active {
+  margin-top: 4px;
+}
+.quit {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 40px;
+  color: var(--gold);
+  font: 26px Georgia;
+}
+#breakOff {
+  top: var(--pad);
+  right: var(--pad);
+  transform: none;
+  background: var(--enamel);
+  font: 26px Georgia;
+}
+#conversation {
+  --medal: 126px;
+  width: min(95vw, 690px);
+  padding: 20px 27px 16px;
+  border-radius: 8px;
+  background:
+    radial-gradient(ellipse at 5% 0%, #315458, transparent 68%),
+    linear-gradient(147deg, #163035, #0e2023);
+  box-shadow:
+    inset 0 0 0 1px #edc27a,
+    inset 0 0 0 4px #193034,
+    inset 0 0 0 5px #927849,
+    var(--shade);
+}
+.speech {
+  gap: 22px;
+  padding-right: 22px;
+  min-height: var(--medal);
+}
+.effigy {
+  position: relative;
+  flex: none;
+  width: var(--medal);
+  height: var(--medal);
+  background: radial-gradient(circle, #ffdb77, #d88340 61%, #974324 62%);
+  box-shadow:
+    0 0 0 2px #4f301b,
+    0 0 0 4px #ebbd72,
+    0 0 0 6px #483321,
+    0 3px 10px #0c161c;
+  border-radius: 50%;
+}
+.effigy:after {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border-radius: 50%;
+  border: 2px dotted #ffdb90a6;
+  pointer-events: none;
+}
+#portrait {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background: none;
+  border: none;
+  box-shadow: none;
+}
+.player .effigy {
+  background: radial-gradient(circle, #c5f3db, #549582 61%, #286054 62%);
+}
+.byline h2 {
+  font: 23px Cinzel;
+  color: #ffdb91;
+}
+.byline small {
+  color: #efc789;
+}
+#line {
+  font:
+    21px/1.27 Barlow,
+    sans-serif;
+  margin: 6px 0 0;
+}
+.aside #line {
+  font:
+    italic 18px/1.42 Georgia,
+    serif;
+  color: #f5dfbc;
+}
+.aside .byline h2 {
+  font-size: 15px;
+}
+#replies {
+  position: relative;
+  margin-top: 17px;
+  padding-top: 9px;
+  border-top: 1px solid #c598568c;
+}
+#replies:after {
+  content: "";
+  position: absolute;
+  top: -4px;
+  left: 50%;
+  width: 6px;
+  height: 6px;
+  transform: rotate(45deg);
+  box-shadow: 0 0 0 3px #183135;
+  background: #deb473;
+}
+#replies button {
+  font-size: 18px;
+  color: #ffdf9c;
+  padding: 6px 9px;
+  min-height: 39px;
+  line-height: 1.16;
+}
+#replies button.action {
+  color: #b5ded3;
+}
+#replies button.action:before {
+  border-color: #83bfb4;
+}
+#replies button.next {
+  width: auto;
+  min-width: 140px;
+  margin-left: auto;
+  justify-content: center;
+  flex-direction: row-reverse;
+  border: 1px solid #ac824a;
+  background: #71341f;
+}
+#replies button.next:before {
+  border-width: 2px 2px 0 0;
+}
+#replies button:hover {
+  background: linear-gradient(90deg, #ad572f83, #d5a45f1a);
+  color: white;
+}
+#log {
+  color: #cbba96;
+  margin-top: 4px;
+  font-size: 15px;
+  min-height: 32px;
+  padding: 0 6px;
+}
+#conversation:has(.next) #log {
+  position: absolute;
+  bottom: 19px;
+  left: 23px;
+}
+#log:hover {
+  color: #ffe5aa;
+}
+body:has(#conversation:not([hidden])) #quest {
+  display: none;
+}
+@media (max-width: 700px), (max-height: 540px) {
+  #quest {
+    top: calc(var(--pad) + 59px);
+  }
+  #quest small {
+    display: none;
+  }
+  #track {
+    padding: 2px 5px;
+    max-width: 50vw;
+    gap: 5px;
+    min-height: 39px;
+    font-size: 15px;
+  }
+  #track svg {
+    width: 21px;
+    height: 28px;
+  }
+  #journalOpen {
+    width: 32px;
+  }
+  #conversation {
+    --medal: 79px;
+    padding: 17px 16px 10px;
+  }
+  .speech {
+    gap: 14px;
+    padding-right: 10px;
+  }
+  .byline {
+    padding-right: 12px;
+    gap: 3px 7px;
+  }
+  .byline h2 {
+    font-size: 19px;
+  }
+  .byline small {
+    font-size: 11px;
+    letter-spacing: 0.06em;
+  }
+  #line {
+    font-size: 18px;
+    line-height: 1.22;
+  }
+  .aside #line {
+    font-size: 16px;
+    line-height: 1.25;
+  }
+  #replies {
+    margin-top: 12px;
+    padding-top: 6px;
+  }
+  #replies button {
+    font-size: 17px;
+    min-height: 41px;
+  }
+  #leave {
+    top: 4px;
+    right: 4px;
+    min-height: 32px;
+    width: 32px;
+  }
+  #conversation:has(.next) #log {
+    left: 14px;
+    bottom: 15px;
+  }
+  #prompt {
+    padding: 14px;
+  }
+  #task {
+    font-size: 17px;
+    margin: 4px 0 10px;
+  }
+}
+@media (max-height: 480px) and (orientation: landscape) {
+  #conversation {
+    width: min(50vw, 440px);
+    --medal: 65px;
+  }
+  #replies button {
+    min-height: 34px;
+  }
+  #prompt {
+    width: min(90vw, 630px);
+    padding: 11px 15px;
+  }
+  #task {
+    font-size: 16px;
+    margin: 3px 0 6px;
+  }
+  #ritualActions button {
+    min-height: 35px;
+  }
+}
+@media (max-width: 360px) {
+  #conversation {
+    --medal: 64px;
+  }
+  .byline small {
+    display: none;
+  }
+  #line {
+    font-size: 17px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .effigy {
+    transition: none;
+  }
+}
+
+#conversation:has(.next) .speech {
+  cursor: pointer;
+}
+#tablet {
+  background: linear-gradient(118deg, #732e20, #461e18 76%);
+  color: #ffecbe;
+  border: 7px solid #8d532e;
+  outline: 2px solid #422416;
+  box-shadow:
+    inset 0 0 0 2px #dba963,
+    inset 0 0 24px #200e0caa,
+    var(--shade);
+  border-radius: 7px;
+  width: min(92vw, 424px);
+  padding: 21px;
+  max-height: 93dvh;
+}
+#tablet::backdrop {
+  background: #22110880;
+}
+#tablet h2 {
+  font: 20px Cinzel;
+  margin: 4px 0;
+}
+#tablet small {
+  color: var(--gold);
+}
+#tablet fieldset {
+  border: 0;
+  border-top: 1px solid #b47b4b;
+  padding: 4px 0 12px;
+  margin: 0;
+}
+#tablet legend {
+  color: var(--gold);
+  padding-right: 10px;
+}
+#tablet fieldset div {
+  display: flex;
+  gap: 6px;
+}
+#tablet fieldset button {
+  flex: 1;
+  border: 1px solid #ae794a;
+  background: #451e14;
+  font: 18px Cinzel;
+}
+#tablet fieldset button[aria-pressed="true"] {
+  background: #f6cd7c;
+  color: #48251a;
+  box-shadow: 0 1px 4px #201106;
+}
+#tablet button:hover {
+  border-color: #ffdc90;
+}
+#sign {
+  background: var(--enamel);
+  border: 1px solid var(--gold);
+  margin: 8px auto 0;
+  width: 100%;
+}
+#sign:disabled {
+  opacity: 0.52;
+  cursor: default;
+}
+#tablet p {
+  min-height: 58px;
+}
+#tablet .quit {
+  top: 4px;
+  right: 5px;
+}
+@media (max-height: 460px) {
+  #tablet {
+    width: 89vw;
+    padding: 12px 20px;
+  }
+  #tablet small {
+    display: none;
+  }
+  #tablet p {
+    min-height: 0;
+    margin: 4px 0 10px;
+  }
+  #tablet fieldset {
+    display: inline-block;
+    vertical-align: top;
+    width: 48%;
+  }
+  #tablet fieldset button {
+    font-size: 15px;
+    padding: 5px;
+  }
+}

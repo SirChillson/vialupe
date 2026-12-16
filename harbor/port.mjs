@@ -1,3 +1,4 @@
+import { market } from "./market.mjs";
 import * as T from "three";
 import {
   group,
@@ -717,7 +718,8 @@ export function port(scene) {
       phase: rnd() * 6,
     });
     talk.push(obj);
-    if (!walk) blocks.push([x, z, 0.414]);
+    if (!walk && !["Nikos", "Bion", "Ione", "Damaris"].includes(name))
+      blocks.push([x, z, 0.414]);
     return obj;
   }
   local(-2.363, 1.7, 1.419, "Thaleia", {
@@ -780,7 +782,7 @@ export function port(scene) {
     1.55,
     "Bion",
     { beard: 2, hair: 2, build: 0, cloth: 2 },
-    2.283,
+    0,
   );
   local(
     1.82,
@@ -790,6 +792,18 @@ export function port(scene) {
     { style: 3, hair: 1, skin: 3, form: 1, cloth: 6, face: 1, shoes: 2 },
     1.85,
   );
+  const landlady = local(1.12, 8.08, pi, "Damaris", {
+    form: 1,
+    build: 2,
+    style: 4,
+    hair: 4,
+    skin: 2,
+    cloth: 3,
+    scarf: 1,
+    outfit: 4,
+  });
+  landlady.landing = [1.16, 6.35];
+  const ritual = market(scene, blocks, occluders, register, targets);
   const kitten = group(scene, -2.4, 0, 3.326, 0.383);
   egg(kitten, "#c06427", 0, 0.196, 0, 0.114, 0.115, 0.262, true);
   egg(kitten, "#e88b34", 0, 0.328, 0.196, 0.11, 0.105, 0.104, true);
@@ -833,6 +847,7 @@ export function port(scene) {
     talk,
     targets,
     occluders,
+    ritual,
     nav: pathfinder(blocks),
     animate(t, dt, speed, aboard, focus, player) {
       rig(t, dt, aboard);
@@ -841,6 +856,7 @@ export function port(scene) {
       for (const [i, m] of drops.entries())
         m.position.y = 0.743 + 0.134 * Math.abs(sin(t * 4.48 + i));
       for (const n of talk) {
+        if (n.directed) continue;
         const pos = n.root.position,
           prev = pos.x;
         const held = n.id === focus;

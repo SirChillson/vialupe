@@ -9,6 +9,7 @@
     <title>TEST · Obol — Via Lupe</title>
     <link rel="icon" href="/favicon.svg" />
     <link rel="stylesheet" href="./style.css" />
+    <link rel="stylesheet" href="./dialogue.css" />
     <script defer src="./harbor.js"></script>
   </head>
   <body>
@@ -70,12 +71,83 @@
     <div id="marker" hidden></div>
     <div id="menu" role="group" aria-label="Choose action" hidden></div>
     <div id="message" role="status" hidden></div>
+    <div id="quest" class="world">
+      <button id="track" title="Go to your next objective">
+        <svg viewBox="0 0 36 38" aria-hidden="true">
+          <path
+            d="M17 5v28m-4-1h9M16 14C6 14 5 8 3 6l-1 7q1 5 11 6M20 14Q29 12 33 5l1 7q0 5-13 7"
+            stroke="#ffda86"
+            stroke-width="2"
+            fill="#bb733d"
+          />
+          <path d="m17 1 5 6-5 6-5-6Z" fill="#ffce67" />
+          <path
+            d="M11 17c0 5 14 8 11 12M24 17c0 5-14 8-11 12"
+            stroke="#ffe9b4"
+            stroke-width="2"
+            fill="none"
+          /></svg
+        ><span
+          ><small>The First Thing You Hear</small><span id="goal"></span
+        ></span>
+      </button>
+      <button
+        id="journalOpen"
+        aria-label="Open quest journal"
+        title="Quest journal"
+      >
+        ☰
+      </button>
+    </div>
+    <button class="world" id="beacon" hidden aria-label="Go to quest objective">
+      ◆
+    </button>
+    <dialog id="journal">
+      <button class="quit" id="journalClose" aria-label="Close journal">
+        ×
+      </button>
+      <small>Portus Debitum · Quest journal</small>
+      <h2>The First Thing You Hear</h2>
+      <p id="recap"></p>
+      <p id="purse"></p>
+      <div id="recent"></div>
+      <button id="follow"></button>
+      <button id="replay" hidden>Replay quest</button>
+    </dialog>
+    <dialog id="tablet" aria-labelledby="waxTitle">
+      <button class="quit" id="putBack" aria-label="Put the tablet down">
+        ×
+      </button>
+      <small>Wine bar · Lease</small>
+      <h2 id="waxTitle">Witness the agreement</h2>
+      <p id="waxHint" role="status"></p>
+      <fieldset>
+        <legend>Balance due in spring</legend>
+        <div id="debt"></div>
+      </fieldset>
+      <fieldset>
+        <legend>Boat pledged if unpaid</legend>
+        <div id="pledge"></div>
+      </fieldset>
+      <button id="sign" disabled>Press seal · Earn 2 obols</button>
+    </dialog>
+    <section id="ritual" aria-label="The west arch" hidden>
+      <button id="breakOff" class="quit" aria-label="Leave the arch">×</button>
+      <div id="cords" role="group" aria-label="Bell cords"></div>
+      <div id="prompt">
+        <small id="chapter"></small>
+        <p id="task" role="status"></p>
+        <div id="ritualActions"></div>
+      </div>
+    </section>
     <section id="conversation" aria-label="Conversation" hidden>
       <button id="leave" aria-label="End conversation" title="End conversation">
         ×
       </button>
       <div class="speech">
-        <canvas id="portrait" width="200" height="200"></canvas>
+        <div class="effigy">
+          <canvas id="portrait" width="256" height="256"></canvas>
+        </div>
         <div aria-live="polite">
           <div class="byline">
             <h2 id="speaker"></h2>
@@ -85,11 +157,23 @@
         </div>
       </div>
       <div id="replies"></div>
+      <button
+        id="log"
+        title="Read recent lines"
+        aria-label="Review recent dialogue"
+      >
+        History
+      </button>
     </section>
     <div id="help" hidden>
       <button id="dismiss" aria-label="Close guide">×</button>
       <small>Portus Debitum</small>
       <h2>Harbor guide</h2>
+      <p>
+        <b>The First Thing You Hear</b>Find Bion at the west arch. Select the
+        gold objective to travel there. Open the journal beside it to read
+        recent lines. Quest progress saves in this browser.
+      </p>
       <p>
         <b>Getting around</b> Click or tap the ground or chart. Choose Run for a
         quicker pace. A new destination cancels the last one.

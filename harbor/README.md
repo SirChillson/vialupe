@@ -2,12 +2,12 @@
 
 Visit `/test/` with WebGL 2 enabled. Run `npm ci`, then `npm start` for the Eleventy development server. Use `npm test` for the Node checks and `npm run build` to refresh the tracked site, including both separate bundles.
 
-This is an independent movement and interaction prototype. It shares the self-hosted fonts and Three.js dependency with Obol. It has no access to gameplay state, accounts, or inventory. Appearance indices are stored in local storage under `obol.port.look.v1`. Append to the lists or migrate the key to preserve saved selections.
+This is an independent movement and interaction prototype. It shares the self-hosted fonts and Three.js dependency with Obol. Quest progress, the last 34 entries of conversation history and a local purse belong only to TEST. It cannot access the main game’s accounts or inventory. Appearance indices are stored in local storage under `obol.port.look.v1`. Append to the lists or migrate the key to preserve saved selections.
 
 - `main.mjs` connects the renderer, controls, dialogue, wardrobe and skiff.
 - `travel.mjs` owns shore movement and confirms interactions on a 600 ms clock. `navigation.mjs` handles static clearance and routing.
 - `pointer.mjs` distinguishes taps, menus and camera gestures. `picker.mjs` converts a screen hit to an ordered list of actions. The first entry is the default.
-- `view.mjs` controls the camera, local cutaways and portrait rendering. `chart.mjs` paints the chart from registered locations and maps input back to world coordinates.
+- `view.mjs` controls the camera and local cutaways. `chart.mjs` paints the chart from registered locations and maps input back to world coordinates.
 - `stories.mjs` contains conversation and examine text.
 - `port.mjs` places scenery, local residents and obstacles. Coordinates are metres on the XZ plane with Y up. A three-element obstacle describes a circle and a four-element obstacle describes a rectangle with half-extents. Include clearance in both.
 - `citizen.mjs` builds each avatar from the same joint hierarchy. The animation takes elapsed seconds and distance traveled per rendered frame. The client passes the change in cumulative distance along the route, including corners, to animate each frame.
@@ -16,6 +16,15 @@ This is an independent movement and interaction prototype. It shares the self-ho
 - `src/test/` contains the page and responsive controls. Edit source files and rebuild instead of hand-editing `_site/test`.
 
 For a visual check, rotate each frame and build during idle, walking and running. Save and reload, try a different appearance and cancel. Walk around the fountain, talk to the fish seller, board the skiff, sail into the bay and return. Check portrait and landscape framing as well as the desktop view.
+
+## The First Thing You Hear
+
+Select Bion or the gold objective on the harbor screen. The west arch, shrine and wine counter are registered world objects. A journey only opens an interaction on confirmed arrival. Bion offers the job, the player ties the bells, then a skippable scene waits for an explicit decision. No timer chooses a reply. Read the journal beside the objective to replay after the epilogue. Replaying clears this quest’s local progress, dialogue history and fee. Your appearance stays saved. The key is `obol.port.oracle.v1`.
+
+- `oracle.mjs` contains the passages, branching replies and pure state transitions. Add a passage key with lines and choices. Spoken replies use the player's current appearance. Use an action for stage directions and attach an event only to an actual commitment. A new persistent stage needs a restore path, objective, entry passage and legal transitions. Fees derive from the ending so there is no second payment on a revisit.
+- `director.mjs` presents passages, the journal and interactive challenges. The controller owns transient camera cues and unsent tablet edits. Closing a scene discards these, preserving accepted progress. The simulation is local. A server would need to own the session, validate the offered choices and world proximity, and persist the transition and payout together.
+- `performance.mjs` runs one small portrait stage on a continuous clock. It clones the active character, shares outfit meshes and deforms a private face mesh. Use a silent beat for description. The script does not depend on playback duration.
+- `market.mjs` builds the set and coordinates the staged actors. Make sure new landings and counter positions stay reachable. Test portrait, landscape and reduced motion. Run `node --test harbor/oracle.test.mjs` to check the paths, puzzles, costs and interruptions.
 
 ## Adding an interaction
 

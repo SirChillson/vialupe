@@ -5,19 +5,31 @@ export const residents = {
     role: "Fishmonger",
     examine:
       "She can gut a mullet without breaking eye contact. You look away first.",
-    opening: "That cat owes me eleven sardines. Twelve.",
+    opening: "Give him a moment. I need those scales.",
     replies: [
       [
-        "Are you sure it’s the same cat?",
-        "I wasn’t. Then I put a dab of blue on his ear. Next morning there were six of them with blue ears.",
+        "What does the cat weigh?",
+        "If you go by what he tells them at the fruit stall, he’s wasting away. Eight pounds of skin and bone.",
       ],
       [
-        "How much for a fish?",
-        "Two obols for fresh. One for yesterday’s. If you’re making soup for my husband I’ve got a third price.",
+        "Is he yours?",
+        "My father’s. Dad died last winter. I carried on giving the cat the first sardine off the boat. Took me a month to get the whistle right.",
       ],
       [
-        "Why keep a tally?",
-        "I used to leave one out for him. Then Doros said anything I give away counts as a sale. Theft, on the other hand, is deductible.",
+        "What can I get for one obol?",
+        "Two sardines. Wait for that white sail and you’ll get three. He’s got to get here and I’ve got to make him think I don’t need his fish.",
+      ],
+    ],
+  },
+  Damaris: {
+    role: "Landlady",
+    examine:
+      "Her traveling bag is tucked under the counter. The good cups are already packed.",
+    opening: "Mind your feet. That bag’s going to Rhodes.",
+    replies: [
+      [
+        "Are you going with it?",
+        "Depends how long my son takes to write back. I told him I’d be staying a week. Let him get used to that first.",
       ],
     ],
   },
@@ -100,16 +112,11 @@ export const residents = {
     role: "Quay porter",
     examine:
       "He’s worn a path in the stone between two places he’d rather not be.",
-    opening:
-      "Looking for the pier? Follow the smell. If it gets better, turn round.",
+    opening: "Give me a moment, will you?",
     replies: [
       [
-        "Where’s your cargo?",
-        "I’m paid by the crossing. Nobody’s asked what I carry since the funeral.",
-      ],
-      [
-        "Whose funeral?",
-        "Old Pallas. He wanted his ashes scattered in the bay. Wind changed. Took us all afternoon to get him off the awnings.",
+        "Where’s the wine bar?",
+        "At the far end of the market. Green awning, just past the fruit stall.",
       ],
     ],
   },
@@ -132,13 +139,13 @@ export const residents = {
   },
   cat: {
     name: "Harbor cat",
-    role: "Debtor",
+    role: "On the scales",
     examine:
       "A trace of blue on the left ear. A sardine in remarkably poor health.",
     opening: "The cat has declined to comment.",
     replies: [
       [
-        "Thaleia says you owe her twelve fish.",
+        "Fish?",
         "The cat sets down the sardine, very deliberately, on your foot.",
       ],
       [

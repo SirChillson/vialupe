@@ -53,7 +53,7 @@ export function makeView(camera, renderer, world) {
     turning = 0;
   let shiftX = 0,
     shiftY = 0;
-  function update(dt, player, sailing) {
+  function update(dt, player, sailing, shot) {
     for (const key in current) {
       const diff =
         key === "yaw"
@@ -67,15 +67,23 @@ export function makeView(camera, renderer, world) {
     if (dialog.hidden) framing = 0;
     turning += (framing - turning) * (1 - Math.exp(-6 * dt));
     if (Math.abs(turning - framing) < 1e-5) turning = framing;
-    const yaw = current.yaw + turning,
+    let yaw = current.yaw + turning,
       { pitch, zoom } = current;
     const focus = player.clone();
     focus.y += 0.83;
     center.lerp(focus, 1 - Math.exp(-14 * dt));
-    const range =
+    let range =
       (sailing ? 16.8 : 15.28) *
       zoom *
       clamp(1 / Math.sqrt(camera.aspect), 1, 1.34);
+    if (shot) {
+      // Take a fixed viewpoint for the cords and the ritual only. Keep the
+      // player's chosen camera angle for their return to free movement.
+      center.set(...shot.center);
+      yaw = shot.yaw;
+      pitch = shot.pitch;
+      range = shot.range;
+    }
     camera.position
       .copy(center)
       .addScaledVector(
@@ -86,18 +94,20 @@ export function makeView(camera, renderer, world) {
     // In landscape on a phone, the conversation sits beside the actors.
     // Ease the projected centre into the space the dialogue leaves free.
     const sideways = innerHeight <= 480 && innerWidth > innerHeight;
-    const offsetX =
-      sideways && !dialog.hidden
+    const offsetX = shot
+      ? 0
+      : sideways && !dialog.hidden
         ? Math.min(innerWidth * 0.22, dialog.offsetWidth * 0.52)
         : 0;
-    const offsetY =
-      !sideways && !dialog.hidden
+    const offsetY = shot
+      ? shot.shift
+      : !sideways && !dialog.hidden
         ? Math.min(innerHeight * 0.155, dialog.offsetHeight * 0.46)
         : 0;
     const response = 1 - Math.exp(-9 * dt);
     shiftX += (offsetX - shiftX) * response;
     shiftY += (offsetY - shiftY) * response;
-    if (shiftX + shiftY > 0.05)
+    if (Math.abs(shiftX) + Math.abs(shiftY) > 0.05)
       camera.setViewOffset(
         innerWidth,
         innerHeight,
@@ -178,54 +188,5 @@ export function makeView(camera, renderer, world) {
       goal.yaw -= dx * 0.007;
       goal.pitch = clamp(goal.pitch + dy * 0.005, 0.23, 1.34);
     },
-  };
-}
-
-// A small stage for a speaker's portrait. Reuse the actual meshes, including
-// their current clothing and hair. Copy once on opening a conversation.
-export function portraitPainter(renderer, canvas) {
-  const stage = new T.Scene(),
-    camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.01, 10);
-  stage.background = new T.Color("#dca75e");
-  const key = new T.DirectionalLight("#ffefcb", 2.52);
-  key.position.set(-3, 4, 5);
-  stage.add(key, new T.HemisphereLight("#fff8f2", "#e2a080", 1.78));
-  return (target) => {
-    const copy = target.root.clone();
-    copy.position.set(0, 0, 0);
-    copy.rotation.set(0, 0.31, 0);
-    stage.add(copy);
-    const cat = target.id === "cat",
-      r = cat ? 0.33 : 0.335,
-      y = target.height - (cat ? 0.25 : 0.265);
-    camera.left = -r;
-    camera.right = r;
-    camera.top = r;
-    camera.bottom = -r;
-    camera.position.set(0.04, y + 0.16, 3);
-    camera.lookAt(0, y, 0);
-    camera.updateProjectionMatrix();
-    const size = 200;
-    renderer.setViewport(0, 0, size, size);
-    renderer.setScissor(0, 0, size, size);
-    renderer.setScissorTest(true);
-    renderer.render(stage, camera);
-    const side = Math.floor(size * renderer.getPixelRatio());
-    canvas
-      .getContext("2d")
-      .drawImage(
-        renderer.domElement,
-        0,
-        renderer.domElement.height - side,
-        side,
-        side,
-        0,
-        0,
-        canvas.width,
-        canvas.height,
-      );
-    renderer.setScissorTest(false);
-    renderer.setViewport(0, 0, innerWidth, innerHeight);
-    stage.remove(copy);
   };
 }

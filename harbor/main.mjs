@@ -2,7 +2,8 @@ import { createTravel, pier } from "./travel.mjs";
 import { bindPointer } from "./pointer.mjs";
 import { makePicker } from "./picker.mjs";
 import { makeChart } from "./chart.mjs";
-import { makeView, portraitPainter } from "./view.mjs";
+import { direct } from "./director.mjs";
+import { makeView } from "./view.mjs";
 import * as T from "three";
 import { citizen, initial, options, palettes } from "./citizen.mjs";
 import { WALK, RUN } from "./characters/motion.mjs";
@@ -78,7 +79,7 @@ let viewAngle = 0.095,
 const travel = createTravel(nav, world.targets);
 const view = makeView(camera, renderer, world);
 const chart = makeChart($("map"), world);
-const paint = portraitPainter(renderer, $("portrait"));
+
 const hit = makePicker(world, anchor, camera, view);
 const mark = group(scene);
 const gold = new T.MeshBasicMaterial({ color: "#fff2a0", side: T.DoubleSide });
@@ -239,48 +240,23 @@ function dismiss() {
 document.addEventListener("pointerdown", (e) => {
   if (!menu.contains(e.target)) dismiss();
 });
-function leave() {
-  if (dialog.hidden) return;
-  dialog.hidden = true;
-  travel.send({ type: "release" });
-}
-$("leave").onclick = leave;
-function speak(n) {
-  const line = $("line"),
-    replies = $("replies");
-  guide(false);
-  $("message").hidden = true;
-  dismiss();
-  paint(n);
-  view.framePair(anchor.position, n.root.position);
-  n.greet = time + 1.12;
-  $("speaker").textContent = n.name;
-  $("role").textContent = n.role;
-  line.textContent = n.opening;
-  dialog.hidden = false;
-  dialog.scrollTop = 0;
-  function option(label, fn) {
-    const b = document.createElement("button");
-    b.textContent = label;
-    b.onclick = fn;
-    replies.append(b);
-  }
-  const heard = new Set();
-  function ask() {
-    replies.replaceChildren();
-    n.replies.forEach(([question, answer], i) => {
-      if (heard.has(i)) return;
-      option(question, () => {
-        heard.add(i);
-        line.textContent = answer;
-        dialog.scrollTop = 0;
-        ask();
-      });
-    });
-    option(n.id === "cat" ? "Leave him to it." : "Goodbye.", leave);
-  }
-  ask();
-}
+const story = direct({
+  world,
+  view,
+  anchor,
+  camera,
+  choose,
+  say,
+  player: () => player,
+  clock: () => time,
+  release: () => travel.send({ type: "release" }),
+  clear() {
+    guide(false);
+    $("message").hidden = true;
+    dismiss();
+  },
+});
+const leave = story.leave;
 function issue(command) {
   const ok = travel.send(command);
   if (!ok) {
@@ -296,7 +272,7 @@ function arrived(event) {
       cross(true);
       break;
     case "talk":
-      speak(n);
+      story.speak(n);
       break;
     case "pet":
       n.pets = (n.pets ?? 0) + 1;
@@ -309,6 +285,8 @@ function arrived(event) {
       travel.send({ type: "release" });
       break;
     case "inspect":
+      if (n.id === "arch" && story.atArch()) break;
+      if (n.id === "counter" && story.atCounter()) break;
       n.line = ((n.line ?? -1) + 1) % n.lines.length;
       say(n.lines[n.line], n.name);
       travel.send({ type: "release" });
@@ -384,7 +362,9 @@ function optionsFor(list, x, y) {
 let hovered;
 const refreshHover = bindPointer(canvas, {
   pick: (x, y, touch) =>
-    editing || boarding || returning ? [] : hit(x, y, touch, sailing),
+    editing || boarding || returning || story.locked
+      ? []
+      : hit(x, y, touch, sailing),
   hover(list, x, y) {
     const entry = list?.[0];
     const show =
@@ -575,10 +555,10 @@ $("dice").onclick = () => {
   updatePreview();
 };
 addEventListener("keydown", (e) => {
-  if (e.key === "Escape") {
+  if (e.key === "Escape" && !$("journal").open && !$("tablet").open) {
     if (editing) close(false);
     else if (!menu.hidden) dismiss();
-    else if (!dialog.hidden) leave();
+    else if (story.locked || !dialog.hidden) leave();
     else if (!$("help").hidden) guide(false);
     else if (!sailing && !boarding) {
       issue({ type: "stop" });
@@ -673,7 +653,7 @@ function overlays(player) {
   const target = world.targets.get(s.focus);
   const marker = $("marker");
   marker.hidden = true;
-  if (target?.height && !sailing && dialog.hidden) {
+  if (target?.height && !sailing && dialog.hidden && !story.locked) {
     const pos = target.root.position.clone();
     pos.y = target.height + 0.18;
     pos.project(camera);
@@ -714,7 +694,9 @@ function frame(now) {
       travel.view.focus,
       position,
     );
-    view.update(dt, position, sailing);
+    const shot = story.update(time, dt, sailing || boarding || returning);
+    view.update(dt, position, sailing, shot);
+    story.project();
     overlays(position);
     refreshHover(time);
     renderer.render(scene, camera);

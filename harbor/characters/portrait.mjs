@@ -210,6 +210,12 @@ export function portrait(parent, { look, colors, features, fit }, eyes) {
     y - [0, 5, 8, 6, 2, 0][i],
     z - [0, 1, 0, 0, 1, 0][i],
   ]);
+  // Store the rest lip contour in head space for the dialogue close-up.
+  parent.userData.lips = mouth.map(([x, y, z]) => [
+    x * g.scale.x,
+    y * size,
+    z * size,
+  ]);
   ribbon(g, lip, [lower, mouth]);
   sweep(
     g,
