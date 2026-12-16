@@ -1,3 +1,4 @@
+import {arch,wineBar} from "./town.mjs";
 import {
   passage,
   checkLease,
@@ -53,9 +54,9 @@ function ring(mask, soft = false) {
 }
 const directions = {
   offer:
-    "A porter near the west arch is looking for a stranger with a good pair of lungs.",
+    "A porter on the quay is looking for a stranger with a good pair of lungs.",
   bells:
-    "Bion offered me five obols to shout “Sell it!” when Nikos lowers his hands. I need to quiet all four bells first. Pulling a cord reverses its bell and its neighbours.",
+    "Bion offered me five obols to shout “Sell it!” when Nikos lowers his hands. Nikos is praying at the shrine. Follow the blue banners north from the dolphin fountain and quiet the four bells.",
   ready:
     "The bells are quiet. I can signal Bion at the arch. The first words Nikos hears will be Hermes’s answer about selling Petrel.",
   public:
@@ -129,7 +130,7 @@ export function direct({
     $("beacon").title = text;
     $("beacon").setAttribute("aria-label", text);
     $("beacon").hidden = !!s.visited;
-    street.arrange(s);
+    street.arrange(s,account.life.shrine);
     staged = false;
   }
   refresh();
@@ -151,13 +152,15 @@ export function direct({
         : "") +
       (account.saved ? "" : " · Saving unavailable on this device");
     const task = errand(account.life);
-    $("errand").textContent = task.label;
-    $("errand").disabled = away || !task.id || !dialog.hidden;
+    const searching = !account.life.shrine && task.id==="Nikos" && ["offer","bells"].includes(s.stage);
+    $("errand").textContent = searching?"Find Nikos at the shrine of Hermes":task.label;
+    $("errand").disabled = away || searching || !task.id || !dialog.hidden;
     $("errand").onclick = () => {
       closeJournal();
       choose(task);
     };
     const resume = !dialog.hidden || !!s.visited;
+    $("follow").hidden=!resume && s.stage==="bells" && !account.life.shrine;
     $("follow").disabled = away && !resume;
     $("follow").textContent = resume ? "Return" : objective(s)[1];
     $("follow").onclick = () => {
@@ -321,7 +324,7 @@ export function direct({
         if (!c.to) return leave();
         if (c.to === "loud") {
           get("Bion").greet = clock() + 1.75;
-          get("Nikos").glance = clock() + 2.1;
+          get("Doros").glance = clock() + 2.1;
         }
         play(
           c.to,
@@ -422,8 +425,8 @@ export function direct({
     const ready = s.stage === "ready",
       sounding = numbers.filter((_, i) => s.bells & (1 << i));
     $("chapter").textContent = ready
-      ? "West arch · All quiet"
-      : "West arch · " + (4 - sounding.length) + " of 4 quiet";
+      ? "Bell arch · All quiet"
+      : "Bell arch · " + (4 - sounding.length) + " of 4 quiet";
     $("task").textContent = ready
       ? "Nikos is waiting at the shrine. Wave when you’re ready."
       : "Quiet all four bells. Each cord switches its own bell and its immediate neighbours between ringing and tied.";
@@ -503,22 +506,28 @@ export function direct({
     play("answer");
   }
   function update(t, dt, away) {
+    if(!away&&!account.life.shrine&&Math.hypot(anchor.position.x-arch[0],anchor.position.z-arch[1])<5.7){
+      account.life.shrine=true;
+      save();
+      street.arrange(s,true);
+      if(!$("journal").hidden)showJournal();
+    }
     hidden = away || !dialog.hidden || !!mode || !$("help").hidden;
 
     street.animate(t, dt, s.bells);
     paint.update(t);
-    if (get("Nikos").glance > t && person?.id === "Bion")
-      get("Nikos").root.rotation.y = 1.0;
+    if (get("Doros").glance > t && person?.id === "Bion")
+      get("Doros").root.rotation.y = -1.72;
     if (!mode) {
       if (
         person &&
-        person.point[1] > 6 &&
+        Math.hypot(person.point[0]-wineBar[0],person.point[1]-wineBar[1])<2.2 &&
         ["Damaris", "Nikos", "Bion"].includes(person.id)
       ) {
         get("Kore").root.visible = false;
         const side = innerHeight <= 500 && innerWidth > innerHeight;
         return {
-          center: [side ? 2.14 : 1.13, 1.18, 7.12],
+          center: [wineBar[0]+(side?1.06:.05),1.18,wineBar[1]-.15],
           yaw: 2.74,
           pitch: 0.141,
           range: Math.max(6.1, 4.65 / camera.aspect),
@@ -535,7 +544,7 @@ export function direct({
     if (mode === "cords") {
       get("Doros").root.visible = false;
       return {
-        center: [-1.12, 2.42, -2.52],
+        center: [arch[0],2.42,arch[1]],
         yaw: 0,
         pitch: 0.048,
         range: Math.max(5.32, 5.47 / aspect),
@@ -560,9 +569,9 @@ export function direct({
     const u = mode === "walk" ? clamp(elapsed / 4.5, 0, 1) : 1;
     return {
       center: [
-        side && mode === "answer" ? -1.52 : 0.04,
+        arch[0]+(side&&mode==="answer"?-.4:1.16),
         1.25,
-        -2.92 + 1.53 * u,
+        arch[1]-.4+1.53*u,
       ],
       yaw: -0.12 + 0.24 * u,
       pitch: 0.26,
@@ -585,7 +594,7 @@ export function direct({
         point(handles[i], p);
       });
     }
-    icon.hidden = !!(hidden || s.visited);
+    icon.hidden = !!(hidden || s.visited || (s.stage==="bells"&&!account.life.shrine));
     if (!icon.hidden) {
       const n = get(objective(s)[0]);
       const p = point(

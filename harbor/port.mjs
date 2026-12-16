@@ -1,8 +1,11 @@
+import {quay,buildings,olives,cypresses,spring as court,orchard,atBar} from "./town.mjs";
+import {pave} from "./paving.mjs";
+import {column,standard,sanctuary,garden,barrel,blossom as flowers,olive as tree,cypress,joinery,canopy,coil} from "./craft.mjs";
 import { worksites } from "./worksites.mjs";
 import { market } from "./market.mjs";
 import * as T from "three";
 import {
-  group,
+  group,V,
   box,
   egg,
   profile,
@@ -64,6 +67,10 @@ function pot(g, x, y, z, r) {
     [2.32, 0.61, 0.137],
   ])
     cylinder(u, slate, 0, h, 0, w, d, w, 13);
+  for(let j=0;j<13;j++){
+    const q=group(u,0,1.4,0,j*tau/13);
+    box(q,"#edb96f",0,0,1.004,.091,.091,.018).rotation.z=pi/4;
+  }
   cylinder(u, dark, 0, 2.391, 0, 0.48, 0.01);
   for (const a of [-1, 1])
     line(
@@ -100,103 +107,9 @@ function crate(g, x, y, z, r = 0.86) {
       box(f, honey, i * 0.448 * r, 0, 0.528 * r, 0.084 * r, r, 0.05);
       box(f, honey, 0, 0.448 * r * i, 0.53 * r, 0.84 * r, 0.104 * r, 0.05);
     }
+    for(const k of [-1,1])for(const l of [-1,1])
+      egg(f,"#533a29",k*.448*r,l*.399*r,.528*r+.026,.025);
     box(f, honey, 0, 0, 0.547 * r, 0.09 * r, r * 1.08, 0.048).rotation.z = 0.78;
-  }
-}
-function flowers(g, x, y, z, r = 1) {
-  for (let i = 0; i < 72; i++) {
-    const a = rnd() * tau,
-      b = rnd() * 0.56 * r,
-      h = rnd() * 0.46 * r;
-    egg(
-      g,
-      choice([
-        "#963651",
-        "#da2465",
-        "#eb4183",
-        "#f87d99",
-        "#82903e",
-        "#606b2d",
-      ]),
-      x + b * sin(a),
-      y + h,
-      z + b * cos(a),
-      r * (0.062 + rnd() * 0.085),
-    );
-  }
-}
-function tree(g, x, z, r) {
-  const u = group(g, x, 0, z);
-  u.scale.setScalar(r);
-  line(
-    u,
-    oak,
-    [
-      [0, 0, 0],
-      [0.26, 1.1, 0.05],
-      [-0.17, 1.94, 0.1],
-      [0, 2.86, 0],
-    ],
-    0.295,
-    0.085,
-  );
-  for (let i = 0; i < 6; i++) {
-    const a = i * 2.4,
-      b = 1 + rnd() * 0.33,
-      h = 2.25 + rnd() * 0.91;
-    const X = b * sin(a),
-      Z = b * cos(a);
-    line(
-      u,
-      oak,
-      [
-        [0.02, 1.39, 0.04],
-        [X * 0.69, h - 0.8, Z * 0.59],
-        [X, h, Z],
-      ],
-      0.156,
-      0.062,
-    );
-    rod(
-      u,
-      wood,
-      [0, 0.296, 0],
-      [0.61 * sin(a), 0.06, 0.61 * cos(a)],
-      0.16,
-      0.05,
-    );
-    for (let k = 0; k < 5; k++) {
-      const y = rnd() * 0.89;
-      const leaf = egg(
-        u,
-        choice(
-          y > 0.38 ? ["#889446", "#959c44", "#acac50"] : ["#515f29", "#647730"],
-        ),
-        X + rnd() - 0.51,
-        h + y,
-        Z + rnd() - 0.51,
-        0.76,
-        0.51,
-        0.72,
-        true,
-      );
-      leaf.rotation.y = rnd() * tau;
-      for (let j = 0; j < 6; j++) {
-        const a = (j * tau) / 6 + 0.14 * k;
-        const x = leaf.position.x + sin(a) * 0.648,
-          z = leaf.position.z + cos(a) * 0.648;
-        egg(
-          u,
-          j % 2 ? "#849042" : "#9ea155",
-          x,
-          leaf.position.y + 0.093,
-          z,
-          0.154,
-          0.074,
-          0.089,
-        ).rotation.y = -a + 0.64;
-      }
-    }
   }
 }
 function stall(g, fruit) {
@@ -216,14 +129,11 @@ function stall(g, fruit) {
       0.036,
     );
   for (let a of [-1, 1]) box(g, honey, 0, 0.885, 0.667 * a, 3.01, 0.156, 0.056);
-  for (let i = 0; i < 11; i++) {
-    const x = 0.311 * (i - 5),
-      c = i % 2 ? cream : fruit ? "#c58732" : red;
-    box(g, c, x, 2.523, -0.49, 0.311, 0.042, 1.11).rotation.x = -0.366;
-    box(g, c, x, 2.51, 0.502, 0.311, 0.046, 1.096).rotation.x = 0.386;
-    box(g, c, x, 2.202, 1.001, 0.311, 0.232, 0.047);
-    cylinder(g, c, x, 2.091, 1.001, 0.155, 0.058, 0.155, 10).rotation.x =
-      pi / 2;
+  canopy(g,fruit?"#cc8235":red);
+  for(const a of [-1,1]){
+    box(g,oak,1.29*a,.436,.733,.108,.83,.083);
+    for(const y of [.156,.725])egg(g,gold,1.29*a,y,.789,.027);
+    rod(g,oak,[a*1.43,1.86,.654],[a*.997,2.43,.661],.043);
   }
   rod(g, wood, [-1.86, 2.72, 0], [1.86, 2.72, 0], 0.063);
   for (let i = -1; i <= 1; i++) {
@@ -263,6 +173,9 @@ function stall(g, fruit) {
           true,
         );
         egg(f, slate, -0.237, 0.071, 0.012, 0.027);
+        egg(f,"#dcebd0",-.24,.067,.013,.041,.011,.041);
+        rod(f,"#d1e6d7",[-.162,.078,.049],[.156,.066,.028],.01);
+        for(const a of [-1,1])faces(f,"#435e6e",[[-.12,.064,.041*a],[.014,.044,.161*a],[.038,.019,.063*a]]);
         faces(f, "#68939d", [
           [0.146, 0, 0],
           [0.403, 0.012, -0.141],
@@ -271,13 +184,15 @@ function stall(g, fruit) {
       }
   }
 }
-function house(g, w, h, d) {
-  box(g, "#f5d49f", 0, h / 2, 0, w, h, d);
-  box(g, "#ae5030", 0, 0.57, 0, w + 0.048, 1.14, d + 0.047);
+function house(g,w,h,d,index=0){
+  joinery(g,w,h,d,index);
+  const base=["#a84930","#486c6a","#bd7841","#994c37"][index%4];
+  box(g,choice(["#f5d49f","#f3dcb8","#e9be92","#efca9d"]), 0, h / 2, 0, w, h, d);
+  box(g,base, 0, 0.57, 0, w + 0.048, 1.14, d + 0.047);
   for (const y of [0.17, 1.11, 1.24, h - 0.1])
     box(
       g,
-      y === 0.17 ? sand : y === 1.24 ? red : cream,
+      y === 0.17 ? sand : y === 1.24 ? base : cream,
       0,
       y,
       0,
@@ -286,7 +201,7 @@ function house(g, w, h, d) {
       d + 0.145,
     );
   for (const k of [-1, 1]) {
-    for (let j = 0; j < 8; j++)
+    for (let j = 0; j < Math.floor(h/.482); j++)
       box(
         g,
         j % 2 ? cream : sand,
@@ -298,7 +213,7 @@ function house(g, w, h, d) {
         0.23,
       );
   }
-  const mid = -w * 0.195;
+  const mid = -Math.min(w*.195,w/2-1.36);
   const door = group(g, mid, 0, d / 2);
   box(door, dark, 0, 1.5, 0.026, 1.95, 2.95, 0.089);
   for (let j = -4; j <= 4; j++)
@@ -329,6 +244,7 @@ function house(g, w, h, d) {
       0.17,
       1.141 - 0.33 * i,
     );
+  if(index===0){
   rod(door, oak, [1.18, 2.84, 0.09], [1.18, 2.84, 1.15], 0.049);
   line(
     door,
@@ -346,6 +262,7 @@ function house(g, w, h, d) {
     for (let s of [-1, 1])
       rod(door, gold, [1.18, 2.13, z], [1.18, 1.772, z + s * 0.138], 0.014);
     cylinder(door, gold, 1.18, 1.761, z, 0.105, 0.05, 0.176);
+  }
   }
   for (const a of [-1, 1]) {
     const ridge = d * 0.22;
@@ -379,6 +296,11 @@ function house(g, w, h, d) {
         0.134,
         7,
       ).rotation.x = pi / 2;
+    for(let j=0;j<n;j++){
+      const x=(j+.5)*(w+.52)/n-w/2-.26;
+      for(let k=-2;k<=2;k++)
+        box(roof,choice(["#c45835","#b64c2d","#c5623d"]),x,.094,length*.195*k,.245,.038,.193*length);
+    }
     for (let j = 1; j < 6; j++)
       box(
         roof,
@@ -419,7 +341,10 @@ function fountain(g) {
   for (let i = 0; i < 22; i++) {
     const t = group(g, 0, 0, 0, (i * tau) / 22);
     box(t, i % 2 ? "#f7d69c" : "#f8dfb7", 0, 0.69, 1.412, 0.411, 0.138, 0.241);
-    egg(t, "#ce9157", 0, 0.458, 1.404, 0.101, 0.102, 0.037);
+    box(t,"#306461",0,.459,1.403,.209,.209,.037).rotation.z=pi/4;
+    egg(t,"#db9e5c",0,.458,1.432,.072,.072,.027);
+    const r=.48+rnd()*.72;
+    cylinder(t,"#ffe094",0,.769,r,.039,.009,.039,7);
   }
 }
 export function port(scene) {
@@ -469,36 +394,14 @@ export function port(scene) {
     }
     return g;
   }
-  for (let i = -5; i < 11; i++) {
-    const w = 1.15;
-    for (let row = 0; row < 28; row++) {
-      const x = -5.5 + (i + 5.5) * w,
-        z = -11 + (row + 0.5) * 0.86;
-      const color = choice([
-        "#e0bc90",
-        "#e7c79c",
-        "#ebcca4",
-        "#ddbd95",
-        "#f1cea3",
-        "#e4c39b",
-      ]);
-      box(fixed, color, x, -0.097, z, w - 0.012, 0.192, 0.847);
-    }
-  }
-  box(fixed, "#ae8562", 3.7, -0.861, 1.04, 18.4, 1.503, 24.08);
-  for (let i = 0; i < 24; i++) {
-    box(fixed, cream, -5.474, -0.145, i - 10.5, 0.372, 0.318, 0.98);
-    for (let j = 0; j < 3; j++)
-      box(
-        fixed,
-        j === 0 ? "#c59969" : "#977757",
-        -5.493,
-        -0.526 - j * 0.48,
-        i - 10.506,
-        0.272,
-        0.461,
-        0.973,
-      );
+  const {west,east,north,south}=quay;
+  const street=pave(scene);
+  grain(street.material);
+  box(fixed,"#ac8863",(west+east)/2,-.816,(north+south)/2,east-west,1.582,south-north);
+  for (let i = north; i < south; i++) {
+    box(fixed,cream,-5.474,-.145,i+.5,.372,.318,.98);
+    for(let j=0;j<3;j++)
+      box(fixed,j?"#977757":"#c59969",-5.493,-.526-j*.48,i+.494,.272,.461,.973);
   }
   for (let i = 0; i < 13; i++)
     box(
@@ -511,114 +414,81 @@ export function port(scene) {
       0.182,
       2.26,
     );
+  for(let i=1;i<13;i++)for(const side of [-1,1]){
+    const x=-5.671-i*.348;
+    cylinder(fixed,"#504138",x,.001,-3.6+side*.817,.025,.011,.025,6);
+    box(fixed,"#905931",x+.09,.002,-3.6+side*.46,.011,.005,.26+rnd()*.63);
+  }
+  coil(fixed,-6.94,.022,-4.32,.217);
   for (let x of [-6.25, -8.234, -9.862])
     for (let z of [-4.72, -2.48]) {
       cylinder(fixed, oak, x, -0.619, z, 0.153, 2.24);
+      cylinder(fixed,"#b98550",x,.506,z,.133,.015,.133,10);
+      cylinder(fixed,wood,x,.523,z,.065,.019,.065,8);
       for (let k = 0; k < 4; k++)
         cylinder(fixed, "#d7aa6b", x, 0.245 + 0.045 * k, z, 0.163, 0.037);
       blocks.push([x, z, 0.335]);
     }
-  tag("mosaic", mosaic(scene, 2.189, 1.484));
-  for (const [x, z, w, h, d, yaw] of [
-    [2.5, -8.59, 9, 4.337, 4.36, 0],
-    [10.44, -7.85, 6.782, 3.889, 5.63, 0],
-    [10.7, 0.5, 8, 4.148, 4.15, -pi / 2],
-    [7.5, 10.49, 9.58, 3.9, 4.31, pi],
-    [-3.7, 10.65, 4.02, 3.5, 4.5, pi],
-  ]) {
-    const u = part(
-      "house",
-      x,
-      z,
-      yaw,
-      (g) => house(g, w, h, d),
-      yaw === -pi / 2 ? d / 2 + 0.24 : w / 2 + 0.24,
-      yaw === -pi / 2 ? w / 2 + 0.24 : d / 2 + 0.24,
-    );
-    const decor = group(u, w * 0.196, 2.66, d / 2 + 0.009);
-    frieze(decor, 0, 0, 0, w * 0.457);
+  tag("mosaic",mosaic(scene,2.189,1.484));
+  for(const [index,[x,z,w,h,d,turn]] of buildings.entries()){
+    const across=Math.abs(turn)===1;
+    const u=part("house",x,z,turn*pi/2,(g)=>house(g,w,h,d,index),
+      (across?d:w)/2+.25,(across?w:d)/2+.25);
+    if(index%4===0)frieze(u,w*.201,2.34,d/2+.019,w*.415);
+    // Steps are set out from the local façade, including rotated houses.
+    const step=u.localToWorld(V(-Math.min(w*.195,w/2-1.36),0,d/2+.53));
+    blocks.push([step.x,step.z,across?.82:1.84,across?1.84:.82]);
   }
-  blocks.push(
-    [0.725, -5.91, 1.89, 0.829],
-    [5.6, 7.96, 1.96, 0.87],
-    [9.049, -4.91, 1.86, 1.26],
-    [8.43, 2.074, 1.36, 1.68],
-  );
-  for (const [x, z, yaw, f] of [
-    [-3.978, 1.411, 1.22, false],
-    [6.72, 5.848, -2.85, true],
-  ])
-    part(
-      f ? "fruit" : "fish",
-      x,
-      z,
-      yaw,
-      (g) => stall(g, f),
-      f ? 1.91 : 1.364,
-      f ? 1.23 : 1.956,
-    );
-  for (const [x, z, r] of [
-    [-4.17, 7.15, 0.86],
-    [6.735, -4.18, 1.16],
-    [1.01, 10.3, 1.35],
-    [-3.449, -9.26, 1.08],
-    [7.727, 3.888, 0.91],
-  ])
-    part("tree", x, z, 0, (g) => tree(g, 0, 0, r), 0.686);
-  for (const [x, z, r, bloom] of [
-    [-4.874, 3.54, 0.4, true],
-    [-3.51, 3.33, 0.277],
-    [-4.76, -0.772, 0.31],
-    [-1.813, -5.83, 0.394, true],
-    [-1.179, -5.634, 0.292],
-    [2.849, -5.669, 0.355],
-    [3.63, -5.708, 0.507, true],
-    [4.541, -5.677, 0.318],
-    [7.53, -2.482, 0.476, true],
-    [7.37, -1.776, 0.28],
-    [4.03, 6.43, 0.385, true],
-    [2.848, 7.834, 0.351],
-    [-1.477, 7.588, 0.462, true],
-  ]) {
-    part(
-      bloom ? "flowers" : "pot",
-      x,
-      z,
-      0,
-      (g) => {
-        pot(g, 0, 0, 0, r);
-        if (bloom) flowers(g, 0, r * 2.31, 0, r * 2.91);
-      },
-      r + 0.2,
-    );
+  part("fish",-3.978,1.411,1.22,g=>stall(g,false),1.364,1.956);
+  part("fruit",...orchard,-2.98,g=>stall(g,true),1.96,1.26);
+  for(const [x,z,r] of olives)part("tree",x,z,0,g=>tree(g,0,0,r),.651);
+  for(const [x,z] of cypresses)part("cypress",x,z,0,g=>cypress(g,4.2+rnd()*1.9),.46);
+  // An open colonnade frames the customs house. Blue standards lead off
+  // the inland square and repeat the wings on Hermes's keystone.
+  for(const x of [4.65,7.98]){
+    part("column",x,-4.73,0,g=>column(g,0,0),.7);
   }
-  for (const [x, z, count] of [
-    [-4.232, -6.282, 2],
-    [-3.138, -6.383, 1],
-    [-4.675, -5.34, 1],
-    [-4.581, -1.624, 1],
-    [4.453, 5.537, 1],
-    [-3.55, 4.629, 2],
-    [7.849, 0.11, 2],
-  ]) {
-    part(
-      "crate",
-      x,
-      z,
-      0,
-      (g) => {
-        for (let i = 0; i < count; i++) crate(g, 0, i * 0.876, 0);
-      },
-      0.714,
-      0.714,
-    );
+  for(const z of [-4.39,-8.73,-12.1])for(const k of [-1,1])
+    part("banner",court[0]+k*2.53,z,0,g=>standard(g,-k),.449);
+  part("temple",court[0],-19.36,0,sanctuary,4,.68);
+  for(const [x,z] of [[-1.04,-15.1],[-2.9,-12],[-1.1,12.4],[-2.39,17.4],[29.1,16.7],[14.5,-21.1],[28.24,-20.54]])
+    garden(group(fixed,x,0,z),2.22,1.72);
+  for(const [x,z,r,bloom] of [
+    [-4.874,3.54,.4,true],[-3.51,3.33,.277],[-4.76,-.772,.31],
+    [.364,-5.54,.38,true],[.945,-5.49,.249],[4.9,-5.31,.322],
+    [7.61,-5.32,.399,true],[8.72,-6.29,.367],[10.88,-17.19,.31,true],
+    [5.78,3.13,.395,true],[5.03,3.12,.282],[7.48,3.03,.276],
+    [9.85,6.72,.45,true],[.111,7.67,.43,true],[-.58,7.75,.29],
+    [11.01,-15.38,.363,true],[17.97,-15.43,.41,true],
+    [20.182,-1.674,.45,true],[21.01,-1.76,.28],[16.94,5.16,.366,true],
+    [23.63,12.18,.464,true],[24.44,12.28,.359],[17.77,14.02,.314],
+    [26.18,6.2,.4,true],[26.175,6.91,.234],[24.48,1.06,.48],
+    [26.43,-6.63,.315,true],[16.41,16.17,.412,true],[8.127,14.32,.424],
+    [4.1,12.32,.399,true],[1.395,12.41,.314],[16.71,-18.42,.34],
+  ]){
+   part(bloom?"flowers":"pot",x,z,0,g=>{
+     pot(g,0,0,0,r);
+     if(bloom)flowers(g,0,r*2.31,0,r*2.91);
+   },r+.19);
   }
-  const fx = 4.559,
-    fz = -1.83;
+  for(const [x,z,count] of [
+    [-4.232,-6.282,2],[-3.138,-6.383,1],[-4.675,-5.34,1],[-4.581,-1.624,1],
+    [-3.55,4.629,2],[6.17,-5.28,1],[7.21,-10.83,2],[6.19,-10.94,1],
+    [18.98,9.316,1],[18.94,8.29,1],[26.34,-2.8,2],[14.33,14.12,1]
+  ])part("crate",x,z,0,g=>{
+    for(let i=0;i<count;i++)crate(g,0,i*.876,0);
+    if(count===1)coil(g,0,.893,0,.215);
+  },.714,.714);
+  for(const [x,z] of [[-2.12,-6.335],[-2.59,-5.44],[-3.9,5.69],[6.011,-11.92],[7.385,-11.95],[18.93,12.74],[18.89,13.61],[23.14,13.28],[2.57,12.223],[25.92,-1.45]])
+    part("barrel",x,z,0,g=>barrel(g,0,0),.66);
+  const [fx,fz]=court;
+
   const spring = group(scene, fx, 0, fz);
   fountain(spring);
   blocks.push([fx, fz, 1.799]);
   ao(fx, fz, 5.15);
+  for (const [y,r] of [[.301,1.431],[.585,1.437],[1.152,.35],[1.478,.44],[1.604,.719]])
+    cylinder(spring,"#bb8043",0,y,0,r,.044,r,24);
   const drops = [];
   const finial = group(spring, 0, 1.688, 0, -0.831);
   // Bronze dolphin balanced on its tail.
@@ -703,10 +573,10 @@ export function port(scene) {
   for (const [x, z] of [
     [-28, -17],
     [-31, 23],
-    [19, -18],
-    [17, 17],
-    [-7, 26],
-    [4, -24],
+    [37, -20],
+    [38, 17],
+    [-7, 29],
+    [4, -30],
   ]) {
     egg(backdrop, "#b0976f", x, -1.6, z, 7.39, 3.26, 6, true);
     for (let i = 0; i < 9; i++)
@@ -721,6 +591,31 @@ export function port(scene) {
         0.453,
         true,
       );
+  }
+  // The neighbouring insulae rise past the playable streets.
+  for(const side of [-1,1])for(let j=0;j<7;j++){
+    const x=-1.61+5.88*j,z=side===1?23.34:-25.3;
+    skyline(x,z);
+    if(side===1)skyline(36.36,j*6-19.55);
+  }
+  function skyline(x,z){
+    const h=3.4+3.42*rnd();
+    box(backdrop,choice([cream,sand,"#d39b79"]),x,h*.5,z,5.68,h,5.77);
+    for(const a of [-1,1]){
+      box(backdrop,terra,x,h+.39,z+a*1.5,5.85,.225,3.23).rotation.x=a*.31;
+      for(let k=-1;k<2;k++){
+        box(backdrop,"#694a32",x+1.35*k,h-1.3,z+2.89*a,.62,1,.12);
+        box(backdrop,"#694a32",x+2.86*a,h-1.3,z+1.35*k,.12,1,.62);
+      }
+    }
+  }
+  for(let i=0;i<3;i++){
+    const along=i===2,n=along?south-north:east-west;
+    for(let j=0;j<n;j++){
+      const x=along?east-.036:west+j+.5,z=along?north+j+.5:(i?south-.04:north+.04);
+      box(fixed,"#c1976c",x,.31,z,along?.24:.99,.65,along?.99:.24);
+      box(fixed,cream,x,.665,z,along?.31:.989,.113,along?.989:.31);
+    }
   }
   batch(backdrop);
   batch(fixed);
@@ -753,7 +648,7 @@ export function port(scene) {
     outfit: 3,
     shoes: 2,
   });
-  local(-0.32, 2.485, -1.94, "Doros", {
+  local(4.11, -2.38, -1.94, "Doros", {
     build: 0,
     face: 3,
     style: 4,
@@ -770,7 +665,7 @@ export function port(scene) {
     cloth: 4,
     shoes: 1,
   });
-  local(2.617, -4.89, -0.277, "Lysias", {
+  local(6.3, -4.28, -0.277, "Lysias", {
     build: 2,
     face: 2,
     skin: 3,
@@ -780,7 +675,7 @@ export function port(scene) {
     outfit: 2,
     shoes: 1,
   });
-  local(6.01, 4.326, -2.479, "Ione", {
+  local(15.46, 7.11, -2.479, "Ione", {
     form: 1,
     style: 5,
     skin: 4,
@@ -788,7 +683,7 @@ export function port(scene) {
     scarf: 4,
     outfit: 3,
   });
-  local(6.491, -1.19, -1.64, "Myrto", {
+  local(16.427, -1.19, -1.64, "Myrto", {
     form: 1,
     face: 3,
     style: 2,
@@ -807,13 +702,13 @@ export function port(scene) {
   );
   local(
     1.82,
-    4.825,
+    8.97,
     1.55,
     "Kore",
     { style: 3, hair: 1, skin: 3, form: 1, cloth: 6, face: 1, shoes: 2 },
     1.85,
   );
-  const landlady = local(1.12, 8.08, pi, "Damaris", {
+  local(...atBar(.04,.81),pi, "Damaris", {
     form: 1,
     build: 2,
     style: 4,
@@ -823,7 +718,7 @@ export function port(scene) {
     scarf: 1,
     outfit: 4,
   });
-  landlady.landing = [1.16, 6.35];
+
   const ritual = market(scene, blocks, occluders, register, targets);
   const kitten = group(scene, -2.4, 0, 3.326, 0.383);
   egg(kitten, "#c06427", 0, 0.196, 0, 0.114, 0.115, 0.262, true);

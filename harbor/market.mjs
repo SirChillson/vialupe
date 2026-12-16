@@ -1,3 +1,4 @@
+import {arch as gate,atArch,atBar,wineBar} from "./town.mjs";
 import * as T from "three";
 import {
   group,
@@ -22,10 +23,9 @@ const stone = "#efd6ad",
   gold = "#ffd071",
   wood = "#713e2c",
   green = "#256461";
-const gateX = -1.12,
-  gateZ = -2.52;
+const [gateX,gateZ]=gate;
 const ease = (x) => x * x * (3 - 2 * x);
-function westArch(scene, blocks, occluders, register) {
+function bellArch(scene, blocks, occluders, register) {
   const g = group(scene, gateX, 0, gateZ);
   for (const x of [-1.8, 1.8]) {
     blocks.push([x + gateX, gateZ, 0.59]);
@@ -100,6 +100,11 @@ function westArch(scene, blocks, occluders, register) {
       ).rotation.z = a * 0.38;
   }
   box(g, gold, 0, 3.78, 0.417, 0.145, 0.145, 0.026).rotation.z = pi / 4;
+  for(let j=-5;j<=5;j++){
+    if(!j)continue;
+    const t=j*.156;
+    box(g,ochre,1.996*sin(t),1.78+1.996*cos(t),.275,.061,.061,.024).rotation.z=pi/4-t;
+  }
   batch(g);
   const bells = [];
   for (let i = 0; i < 4; i++) {
@@ -147,11 +152,11 @@ function westArch(scene, blocks, occluders, register) {
     "arch",
     g,
     {
-      name: "West arch",
+      name: "Bell arch",
       examine:
         "Four bronze bells. Each cord runs through the eyes of the bells beside it.",
       verb: "Check",
-      landing: [-0.24, -1.13],
+      landing: atArch(.88,1.39),
       lines: [
         "A salt-stiff cord hangs from each bell. Someone has tied a red tassel to the end.",
       ],
@@ -163,8 +168,8 @@ function westArch(scene, blocks, occluders, register) {
   return bells;
 }
 function shrine(scene, blocks, register) {
-  const g = group(scene, -1.44, 0, -4.94);
-  blocks.push([-1.44, -4.94, 0.83, 0.47]);
+  const g = group(scene,gateX-.32,0,gateZ-2.42);
+  blocks.push([...atArch(-.32,-2.42),.87,.6]);
   for (const [y, w, h, c] of [
     [0.1, 1.5, 0.2, ochre],
     [0.58, 1.19, 0.78, green],
@@ -177,6 +182,17 @@ function shrine(scene, blocks, register) {
   egg(g, stone, 0, 1.64, 0, 0.221, 0.261, 0.209, true);
   egg(g, ochre, 0, 1.815, 0, 0.36, 0.095, 0.28, true);
   egg(g, gold, 0, 1.91, 0, 0.19, 0.12, 0.18);
+  // Nose, curls, ears, fillets and the two wings of the traveller’s cap.
+  egg(g,ochre,0,1.609,.209,.041,.07,.043);
+  for(const k of [-1,1]){
+    egg(g,stone,.203*k,1.622,0,.041,.066,.045);
+    for(let j=0;j<3;j++)
+      egg(g,gold,k*(.29+j*.044),1.92+.064*j,0,.038,.133,.058).rotation.z=-k*.76;
+    egg(g,ochre,k*.077,1.694,.194,.07,.015,.015);
+    for(let j=0;j<4;j++)egg(g,"#d2a371",k*(.04+j*.05),1.762-j*j*.014,.164-j*.021,.051,.064,.061);
+    for(let j=0;j<4;j++)box(g,ochre,k*(.265+j*.084),.584,.322,.045,.071,.024).rotation.z=.785;
+  }
+  for(let j=0;j<7;j++)cylinder(g,gold,.33*cos(j*1.83),1.165,.14+.086*sin(j),.044,.014);
   const flames = [];
   for (const a of [-1, 1]) {
     egg(g, stone, a * 0.247, 1.94, 0, 0.055, 0.18, 0.064).rotation.z =
@@ -207,13 +223,13 @@ function shrine(scene, blocks, register) {
       ],
     },
     ["inspect"],
-    { landing: [-2.43, -4.57] },
+    { landing: atArch(-1.49,-1.92) },
   );
   return flames;
 }
 function counter(scene, blocks, register) {
-  const g = group(scene, 1.08, 0, 7.27, pi);
-  blocks.push([1.08, 7.27, 1.63, 0.54]);
+  const g = group(scene,wineBar[0],0,wineBar[1],pi);
+  blocks.push([...wineBar,1.63,.54]);
   box(g, wood, 0, 0.51, 0, 2.62, 1, 0.52);
   for (let i = -6; i <= 6; i++)
     box(
@@ -248,6 +264,9 @@ function counter(scene, blocks, register) {
       [0.31, 0.061],
     ]);
     cylinder(jar, gold, 0, 0.31, 0, 0.076, 0.032);
+    cylinder(jar, stone,0,.165,0,.136,.027);
+    cylinder(jar, "#592324",0,.327,0,.057,.01);
+    for(const a of [-1,1])rod(jar,ochre,[a*.069,.298,0],[a*.135,.178,0],.016);
   }
   for (let i = 0; i < 14; i++)
     egg(
@@ -266,14 +285,14 @@ function counter(scene, blocks, register) {
       name: "Wine bar",
       examine: "A notice on the counter reads ‘Lease to let. See Damaris.’",
       verb: "Inspect",
-      landing: [1.16, 6.35],
+      landing: atBar(.08,-.92),
       lines: ["Two cups on the counter. One’s still warm."],
     },
     ["inspect"],
   );
 }
 export function market(scene, blocks, occluders, register, targets) {
-  const bells = westArch(scene, blocks, occluders, register);
+  const bells = bellArch(scene, blocks, occluders, register);
   const flames = shrine(scene, blocks, register);
   counter(scene, blocks, register);
   const boy = citizen(scene, {
@@ -286,9 +305,9 @@ export function market(scene, blocks, occluders, register, targets) {
   });
   boy.root.scale.setScalar(0.61);
   boy.sockets.head.scale.setScalar(1.29);
-  boy.root.position.set(1.89, 0, -0.74);
+  boy.root.position.set(gateX+3.01,0,gateZ+1.78);
   boy.root.rotation.y = -1.54;
-  const basket = group(scene, 1.39, 0.85, -0.75);
+  const basket = group(scene,gateX+2.51,.85,gateZ+1.77);
   cylinder(basket, ochre, 0, 0, 0, 0.113, 0.161, 0.25);
   for (let i = 0; i < 12; i++)
     egg(
@@ -322,38 +341,38 @@ export function market(scene, blocks, occluders, register, targets) {
     a.root.position.set(x, 0, z);
     a.root.rotation.y = yaw;
   }
-  function arrange(s) {
+  function arrange(s,found=false) {
     const bar = ["sale", "signed"].includes(s.stage);
     const lease = s.stage === "lease",
       finished = endings[s.stage];
     get("arch").verb = ["ready", "bells"].includes(s.stage) ? "Tend" : "Check";
     get("Bion").role = finished?.role ?? "Quay porter";
-    get("Bion").landing = bar ? [0.31, 6.33] : null;
-    get("Damaris").landing = finished ? null : [1.16, 6.35];
-    place("Damaris", ...(finished ? [-2.43, -3.99, -1.27] : [1.12, 8.08, pi]));
+    get("Bion").landing = bar ? atBar(-.77,-.94) : null;
+    get("Damaris").landing = finished ? null : atBar(.08,-.92);
+    place("Damaris", ...(finished ? [-2.43, -3.99, -1.27] : [...atBar(.04,.81),pi]));
     get("Doros").root.visible = true;
     get("Nikos").glance = 0;
     get("Nikos").directed = false;
     place(
       "Bion",
       ...(bar
-        ? [0.33, 8.02, pi]
+        ? [...atBar(-.75,.75),pi]
         : finished
           ? [-3.68, -3.94, 1.25]
-          : [1.48, -2.64, -0.53]),
+          : s.stage!=="offer"&&found?[...atArch(2.38,-.34),-.74]:[1.58,-2.74,-.37]),
     );
     place(
       "Nikos",
       ...(lease
-        ? [2.36, 6.32, -2]
+        ? [...atBar(1.28,-.95),-2]
         : finished
           ? [-5.013, -4.719, 0.9]
           : ["public", "figs"].includes(s.stage)
-            ? [-1.33, -1.34, 1.2]
-            : [-1.27, -3.91, pi]),
+            ? [...atArch(-.21,1.18),1.2]
+            : [...atArch(-.15,-1.39),pi]),
     );
     const archScene = ["public", "figs"].includes(s.stage);
-    place("Ione", ...(archScene ? [1.05, -0.74, 1.57] : [6.01, 4.326, -2.479]));
+    place("Ione", ...(archScene ? [...atArch(2.17,1.78),1.57] : [15.46,7.11,-2.479]));
     basket.visible = boy.root.visible = archScene;
     get("counter").examine = bar
       ? "The notice about the lease is gone. Someone has put out two clean cups."
@@ -364,7 +383,7 @@ export function market(scene, blocks, occluders, register, targets) {
       : bar
         ? "Visit"
         : "Inspect";
-    get("counter").landing = bar ? [0.31, 6.33] : [1.16, 6.35];
+    get("counter").landing = bar ? atBar(-.77,-.94) : atBar(.08,-.92);
   }
   // During the ritual all movement uses elapsed time and distance, just like
   // ordinary travel. The camera and gesture can be skipped at any point.
@@ -375,7 +394,7 @@ export function market(scene, blocks, occluders, register, targets) {
     get("Doros").root.visible = false;
     const u = clamp((t - 1.15) / 2.44, 0, 1),
       v = clamp((t - 0.28) / 0.83, 0, 1);
-    const z = -3.91 + 2.57 * ease(u);
+    const z = gateZ-1.39 + 2.57 * ease(u);
     a.root.rotation.y =
       pi * (1 - ease(v)) + 1.2 * ease(clamp((t - 3.49) / 0.83, 0, 1));
     a.animate(t, dt, Math.abs(z - p.z));
@@ -386,9 +405,8 @@ export function market(scene, blocks, occluders, register, targets) {
     );
     const i = get("Ione");
     i.root.visible = basket.visible = boy.root.visible = true;
-    i.root.position.set(1.05, 0, -0.74);
-    i.point[0] = 1.05;
-    i.point[1] = -0.74;
+    i.root.position.set(gateX+2.17,0,gateZ+1.78);
+    i.point=atArch(2.17,1.78);
     i.root.rotation.y = 1.57;
     boy.animate(t, dt, 0);
     const give = ease(clamp((t - 1.6) / 0.85, 0, 1));

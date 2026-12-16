@@ -147,6 +147,7 @@ export function createLife() {
     ground: [],
     breakfast: "new",
     credit: false,
+    shrine:false,
   };
 }
 const stages = [
@@ -170,7 +171,7 @@ export function readLife(raw) {
   s.bag = raw.bag.map((v) => (good(v) ? { id: v.id, qty: v.qty } : null));
   for (const key of ["fed", "pending", "casts", "tick"])
     if (valid(raw[key])) s[key] = raw[key];
-  for (const key of ["credit", "paid"]) s[key] = raw[key] === true;
+  for (const key of ["credit","paid","shrine"]) s[key] = raw[key] === true;
   for (const key of skills) if (valid(raw.xp?.[key])) s.xp[key] = raw.xp[key];
   if (stages.includes(raw.breakfast)) s.breakfast = raw.breakfast;
   if (Array.isArray(raw.ground))

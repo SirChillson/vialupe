@@ -1,6 +1,7 @@
+import {quay} from "./town.mjs";
 // World units are metres. Obstacles include a pedestrian's clearance.
 export const onLand = (x, z) =>
-  (x >= -5.27 && x <= 11.6 && z >= -10.75 && z <= 12.6) ||
+  (x >= -5.27 && x <= quay.east-.42 && z >= quay.north+.42 && z <= quay.south-.42) ||
   (x >= -9.76 && x <= -5 && Math.abs(z + 3.6) <= 0.91);
 export const atSea = (x, z) => x >= -30 && x <= -8.17 && z >= -0.03 && z <= 17;
 export function shortestTurn(a, b) {
@@ -8,12 +9,14 @@ export function shortestTurn(a, b) {
 }
 export function pathfinder(blocks) {
   const step = 0.25,
-    stride = 100;
+    left=-11,top=quay.north-1,
+    stride=Math.ceil((quay.east-left)/step)+2,
+    rows=Math.ceil((quay.south-top)/step)+2;
   const key = (x, z) =>
-    Math.round((x + 12) / step) + stride * Math.round((z + 12) / step);
+    Math.round((x - left) / step) + stride * Math.round((z - top) / step);
   const coord = (i) => [
-    (i % stride) * step - 12,
-    Math.floor(i / stride) * step - 12,
+    (i % stride) * step + left,
+    Math.floor(i / stride) * step + top,
   ];
   const free = (x, z) =>
     onLand(x, z) &&
@@ -56,7 +59,7 @@ export function pathfinder(blocks) {
   };
   // Precompute the walkable grid once for clicks inside walls and scenery.
   const open = new Set();
-  for (let j = 0; j < stride * stride; j++) if (free(...coord(j))) open.add(j);
+  for (let j = 0; j < rows * stride; j++) if (free(...coord(j))) open.add(j);
   // Cache links only for fixed grid vertices. The starting point can fall
   // anywhere in its cell and must always be checked at the exact coordinates.
   const links = new Map();

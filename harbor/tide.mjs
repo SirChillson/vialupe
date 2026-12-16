@@ -1,3 +1,4 @@
+import {coil} from "./craft.mjs";
 import * as T from "three";
 import { Reflector } from "three/addons/objects/Reflector.js";
 import {
@@ -70,7 +71,7 @@ const shader = {
   float grazing=pow(1.-max(dot(N,view),0.),3.);
   vec2 uv=reflected.xy/reflected.w;
   vec3 mirrored=texture2D(tDiffuse,clamp(uv+.041*N.xz,0.002,.998)).rgb;
-  float coast=max(-p.x-5.5,abs(p.y-1.)-12.);
+  float coast=max(-p.x-5.5,abs(p.y+1.)-21.);
   float deep=smoothstep(.0,16.,coast+r+.7*sin(p.x*1.34+p.y));
   vec3 col=mix(vec3(.005,.364,.361),vec3(.003,.088,.16),deep)*(.92+.16*r+N.x*.29);
   col=mix(col,mirrored,.115+grazing*.76);
@@ -204,7 +205,23 @@ export function ship(parent, x, z, yaw, size = 1, sail = false) {
     0.113,
     0.041,
   );
+  coil(g,0,.25,-.805,.213);
+  for(const k of [-1,1]){
+    for(const z of [-1.19,1.19]){
+      cylinder(g,edge,k*.49,.391,z,.032,.017,.032,7);
+      rod(g,oak,[k*.508,.241,z],[k*.554,.324,z],.036);
+    }
+    for(const [z,w,h] of ribs.slice(2,-2)){
+      egg(g,edge,k*(w+.01),h-.078,z*.98,.023);
+    }
+  }
   if (sail) {
+    for(let j=0;j<4;j++)cylinder(g,honey,0,.48+.041*j,0,.11,.031);
+    for(let i=0;i<=9;i++){
+      const point=l=>[(i/9-.5)*(2.9-l*.062),3.4-l*.269,.408*sin(l*pi/8)+.05*l+.011];
+      rod(g,oak,point(0),[point(0)[0],3.486,0],.019);
+      for(let j=0;j<8;j++)rod(g,"#d59c61",point(j),point(j+1),.009,.009,4);
+    }
     cylinder(g, wood, 0, 2, 0, 0.083, 3.8, 0.047);
     cylinder(g, edge, 0, 3.85, 0, 0.104, 0.114);
     rod(g, wood, [-1.75, 3.42, 0], [1.75, 3.42, 0], 0.045);

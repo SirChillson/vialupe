@@ -39,7 +39,21 @@ scene.background = new T.Color("#cce5eb");
 scene.fog = new T.Fog("#d2e2dd", 13, 50);
 scene.add(new T.HemisphereLight("#e0ebff", "#e6c0b5", 1.425));
 const sun = new T.DirectionalLight("#ffe5ba", 2.827);
-sun.position.set(-10, 16, 6);
+// Keep a constant texel density in every neighbourhood. Snap the light
+// in its own right/up basis to avoid crawling shadows during a long walk.
+const daylight=V(-10,16,6).normalize();
+const lightRight=V(0,1,0).cross(daylight).normalize();
+const lightUp=daylight.clone().cross(lightRight);
+function lightAt(position){
+  const cell=34/resolution;
+  const target=sun.target.position.copy(position);
+  for(const axis of [lightRight,lightUp]){
+    const pos=target.dot(axis);
+    target.addScaledVector(axis,Math.round(pos/cell)*cell-pos);
+  }
+  sun.position.copy(target).addScaledVector(daylight,31);
+}
+scene.add(sun.target);
 sun.castShadow = true;
 Object.assign(sun.shadow.camera, {
   left: -17,
@@ -47,7 +61,7 @@ Object.assign(sun.shadow.camera, {
   bottom: -17,
   top: 17,
   near: 0.1,
-  far: 51,
+  far: 69,
 });
 const resolution = innerWidth < 720 ? 1024 : 2048;
 sun.shadow.mapSize.set(resolution, resolution);
@@ -788,6 +802,7 @@ function frame(now) {
   } else {
     advance(dt, ms);
     const position = anchor.getWorldPosition(V());
+    lightAt(position);
     world.animate(
       time,
       dt,

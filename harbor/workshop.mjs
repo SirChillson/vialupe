@@ -388,7 +388,7 @@ export function workshop({
       picture(el, pic);
       add(el, "span", "label", name);
     }
-    destination("arch", "inspect", "West arch", "places");
+    if(s.shrine)destination("arch","inspect","Bell arch","places");
     destination("hearth", "cook", "Quayside grill", "grilled");
     for (const [id, w] of Object.entries(waters))
       destination(id, "fish", w.name, w.catch);

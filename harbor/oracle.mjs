@@ -55,7 +55,7 @@ export const endings = {
 };
 const phases = {
   offer: ["Bion", "Speak to Bion"],
-  bells: ["arch", "Quiet the bells at the west arch"],
+  bells: ["arch", "Quiet the bells at the shrine"],
   ready: ["arch", "Wave to Bion at the arch"],
   public: ["Nikos", "Answer Nikos at the arch"],
   figs: ["Nikos", "Hear what Nikos heard"],
@@ -164,7 +164,7 @@ export const scenes = {
   ),
   loud: scene(
     [
-      beat("The man at the shrine turns round. Bion smiles and waves.", "Bion"),
+      beat("A dockhand drops a crate. Bion gives him a little wave.", "Bion"),
       b("Lovely. That’s about right.", "smile"),
       b("Five obols. Keep it down for a bit.", "quiet"),
     ],
@@ -184,9 +184,9 @@ export const scenes = {
   ),
   job: scene(
     [
-      b("See the fellow at the shrine? My brother Nikos.", "wary"),
+      b("My brother Nikos is up at the shrine of Hermes. He’s asking the god a question.", "wary"),
       b(
-        "When he walks through this arch and takes his fingers out of his ears, shout “Sell it!”",
+        "When he walks through the bell arch and takes his fingers out of his ears, shout “Sell it!”",
       ),
       b("Five obols if you do it."),
     ],
@@ -284,20 +284,21 @@ export const scenes = {
       you("Where’s my five coming from, then?"),
       beat("Bion counts five obols into his palm.", "Bion"),
       b("There goes the wine for opening night.", "dry"),
-      beat("A gust off the bay sets the bells clattering overhead.", "Bion"),
+      beat("Four faint notes carry across the water from the town.", "Bion"),
       b(
         "Oh, hell. Last time those went off he took it to mean he should join the navy.",
       ),
       b(
-        "Tie them up first, will you? The cords are linked. Then give me a wave and I’ll let him through.",
+        "Head inland to the dolphin fountain. Follow the blue banners north. I’ll meet you at the arch.",
       ),
+      b("Tie up the bells before he comes through. Give me a wave when it’s quiet."),
     ],
     act("Take the job. Quiet the bells.", null, "accept"),
     leave,
   ),
   waiting: scene(
     [
-      b("Keep the bells quiet. Wave when you’re ready."),
+      b("Blue banners, north of the dolphin fountain. Give me a wave when you’ve quieted the bells."),
       b(
         "Five obols to shout “Sell it!” as soon as his hands come down.",
         "quiet",

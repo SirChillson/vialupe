@@ -1,3 +1,4 @@
+import {quay,roads} from "./town.mjs";
 import { waters, shoal } from "./livelihood.mjs";
 // Canvas coordinates run east and south, just like world X and Z.
 export function chartPoint(u, v, yaw, origin, scale) {
@@ -49,7 +50,7 @@ export function makeChart(canvas, world) {
   function draw(player, yaw, heading, route, sailing, tick) {
     origin = [player.x, player.z];
     angle = yaw;
-    scale = sailing ? 7 : 16;
+    scale = sailing ? 6 : 11;
     c.save();
     c.translate(half, half);
     c.rotate(yaw);
@@ -59,7 +60,7 @@ export function makeChart(canvas, world) {
     c.clip();
     c.scale(scale, scale);
     c.translate(-player.x, -player.z);
-    c.drawImage(coast, -16, -16, 32, 32);
+    c.drawImage(coast, -16, -32, 64, 64);
     c.save();
     c.translate(world.boat.position.x, world.boat.position.z);
     c.rotate(-world.boat.rotation.y);
@@ -137,49 +138,30 @@ export function makeChart(canvas, world) {
 // Bake fixed scenery once. Moving figures and routes remain in world units.
 function paintCoast(world) {
   const layer = document.createElement("canvas");
-  layer.width = layer.height = 768;
+  layer.width = layer.height = 1280;
   const c = layer.getContext("2d"),
     { circle, line } = brushes(c);
-  c.scale(24, 24);
-  c.translate(16, 16);
+  c.scale(20,20);
+  c.translate(16,32);
+  const {west,east,north,south}=quay,w=east-west,h=south-north;
   c.lineJoin = "round";
   for (let i = -2; i < 3; i++) {
     c.strokeStyle = i % 2 ? "#ffe6bc66" : "#1f697866";
     c.lineWidth = 0.088;
     const d = i * 0.31 - 0.98;
-    c.strokeRect(-5.54 + d, -11 + d, 17 - 2 * d, 24 - 2 * d);
+    c.strokeRect(west+d,north+d,w-2*d,h-2*d);
   }
   c.fillStyle = "#edd1a1";
-  c.fillRect(-5.54, -11, 17, 24);
+  c.fillRect(west,north,w,h);
   c.strokeStyle = "#734f3a";
   c.lineWidth = 0.15;
-  c.strokeRect(-5.54, -11, 17, 24);
+  c.strokeRect(west,north,w,h);
   for (let i = 0; i < 13; i++) {
     c.fillStyle = i % 2 ? "#bc8755" : "#ce9962";
     c.fillRect(-10 + i * 0.35, -4.72, 0.35, 2.24);
   }
   c.strokeRect(-10, -4.72, 4.55, 2.24);
-  c.strokeStyle = "#faeac1";
-  c.lineWidth = 0.9;
-  line(
-    [
-      [-5.5, -3.6],
-      [1, -3.6],
-      [2, 1.5],
-      [1, 12],
-    ],
-    "#fff1cb",
-    1.05,
-  );
-  line(
-    [
-      [-4, 4],
-      [2, 1.5],
-      [8, 1.5],
-    ],
-    "#fff1cb",
-    1,
-  );
+  for(const path of roads)line(path,"#fff0c4",2.09);
   for (const t of world.targets.values()) {
     const [x, z] = t.point;
     c.save();
@@ -209,6 +191,19 @@ function paintCoast(world) {
           c.fillStyle = "#ffe7b5";
           c.fillRect(i, -d, 0.22, d * 2);
         }
+    }
+    if (t.kind==="temple") {
+      c.fillStyle="#cda876"; c.fillRect(-4,-.68,8,1.36);
+      for(let k=0;k<6;k++)circle(k*1.33-3.33,0,.38,"#fff2c5","#9c7d5a",.1);
+    }
+    if(t.kind==="cypress")circle(0,0,.62,"#596d3a");
+    if(t.kind==="banner")circle(0,0,.25,"#235985","#f5d295",.083);
+    if(t.id==="arch"){
+      line([[-1.81,0],[1.81,0]],"#cc9560",.54);
+      for(const k of [-1,1])circle(k*1.8,0,.46,"#f8e5bd","#8d6032",.13);
+    }
+    if(t.id==="counter"){
+      c.fillStyle="#397367";c.fillRect(-1.58,-.96,3.16,1.48);
     }
     if (t.kind === "tree") circle(0, 0, 0.93, "#889451", "#626637", 0.13);
     if (t.kind === "fountain") {

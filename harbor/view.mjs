@@ -11,8 +11,10 @@ function cutaway(target) {
   const hole = { value: new T.Vector3() };
   target.root.traverse((obj) => {
     if (!obj.isMesh) return;
+    const surface=obj.material.onBeforeCompile;
     const mat = (obj.material = obj.material.clone());
-    mat.onBeforeCompile = (s) => {
+    mat.onBeforeCompile = (s,renderer) => {
+      surface.call(mat,s,renderer);
       s.uniforms.aperture = hole;
       s.fragmentShader =
         "uniform vec3 aperture;\n" +

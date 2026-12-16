@@ -98,6 +98,7 @@ export const residents = {
       "There’s a dry patch on the rim of the fountain exactly the shape of her elbow.",
     opening: "One obol for a wish. Two if you want her to keep it to herself.",
     replies: [
+      ["Which way to Hermes?", "Follow the blue banners north. You’ll hear the bells before you see the god."],
       [
         "Who’s listening?",
         "The spring has a nymph. The dolphin’s just the mouthpiece. Watch his little face when someone asks for a bigger one.",
@@ -156,6 +157,11 @@ export const residents = {
   },
 };
 export const fixtures = {
+  banner:{name:"Winged standard",examine:"Gold wings on blue linen. A line of them runs from the fountain to the shrine of Hermes."},
+  column:{name:"Customs colonnade",examine:"A row of little cuts marks the height of the official’s children."},
+  temple:{name:"Court of Hermes",examine:"Coins are wedged between the paving stones. A bent spoon lies beside them."},
+  cypress:{name:"Cypress",examine:"The branches smell of resin and hot dust."},
+  barrel:{name:"Wine cask",examine:"The bung has a dozen little holes. Someone’s been sampling it with a reed."},
   fountain: {
     name: "Dolphin fountain",
     verb: "Listen to",
@@ -182,7 +188,7 @@ export const fixtures = {
   fruit: {
     name: "Fruit stall",
     verb: "Inspect",
-    landing: [5.05, 4.31],
+    landing: [16.71, 7.03],
     examine: "Figs at the front, suspiciously round apples at the back.",
     lines: [
       "A notice reads ‘No credit. No exceptions.’ Below it, in a child’s hand, ‘Mum owes me two figs.’",

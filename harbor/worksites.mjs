@@ -115,6 +115,11 @@ function hearth(scene, register, blocks) {
     z = -1.07,
     g = group(scene, x, 0, z);
   cylinder(g, "#87634f", 0, 0.19, 0, 0.395, 0.38, 0.47, 14);
+  for(let i=0;i<12;i++){
+    const t=i*tau/12;
+    box(g,i%2?"#b48663":"#c29879",sin(t)*.421,.201,cos(t)*.421,.207,.254,.073).rotation.y=t;
+  }
+  cylinder(g,"#543b32",0,.104,0,.463,.038,.463,12);
   cylinder(g, "#502e21", 0, 0.383, 0, 0.415, 0.035);
   for (let i = 0; i < 16; i++) {
     const a = (tau * i) / 16;
