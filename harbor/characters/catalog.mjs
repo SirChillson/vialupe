@@ -36,7 +36,7 @@ export const bodies = [
     arm: 0.565,
     leg: 0.644,
     head: 0.534,
-    neck: 0.108,
+    neck: 0.077,
   },
   {
     name: "Classic",
