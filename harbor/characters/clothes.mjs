@@ -134,7 +134,7 @@ function satchel(g, { fit, look }) {
   for (const a of [-1, 1]) egg(bag, brass, a * 0.089, 0.017, 0.058, 0.006);
 }
 function cloth(g, { colors, fit, look, clothing }) {
-  const { cloth: c, skin, scarf } = colors,
+  const { cloth: c, skin } = colors,
     { arm, waist: w, shoulder: q, depth: d, neck } = fit;
   // Fold ridges fan from the waist towards the shoulder seam.
   section(
@@ -150,7 +150,10 @@ function cloth(g, { colors, fit, look, clothing }) {
       [0.424, q, d * 1.126, 0, look.form ? 0.028 : 0.008],
       [0.512, q * 1.036, d],
       [0.572, q * 0.886, d * 0.836, 0, -0.003, 0.9],
-      [0.612, 0.107, 0.101, 0, -0.002, 0.74],
+      // Plain tunics taper into the neck on each build.
+      clothing.neck
+        ? [0.612, 0.107, 0.101, 0, -0.002, 0.74]
+        : [0.608, 0.104 * fit.head, 0.09 * fit.head, 0, -0.006, 0.8],
     ],
     18,
     ([x, y, z, k], t, j, i) => {
@@ -182,17 +185,6 @@ function cloth(g, { colors, fit, look, clothing }) {
       k * (0.91 + 0.14 * cos(4 * a + j * 0.65)),
     ],
   );
-  if (!clothing.neck)
-    section(
-      g,
-      scarf,
-      [
-        [0.58, 0.175, 0.143],
-        [0.6, 0.139, 0.122],
-        [0.614, 0.101, 0.099],
-      ],
-      14,
-    );
   if (clothing.top === "apron") {
     const rows = [
       [0.086, w * 0.854, d * 1.047],
@@ -222,8 +214,11 @@ function cloth(g, { colors, fit, look, clothing }) {
           0.021,
           0.009,
         ],
-        [a * 0.126, 0.577, d * 0.866, 0.021, 0.008],
-        [a * 0.114, 0.61, -0.072, 0.021, 0.009],
+        [a * q * 0.52, 0.515, d * 0.935, 0.021, 0.008],
+        [a * q * 0.55, 0.573, d * 0.71, 0.021, 0.008],
+        [a * q * 0.56, 0.604, 0, 0.021, 0.009],
+        [a * q * 0.55, 0.573, -d * 0.75, 0.021, 0.009],
+        [a * q * 0.52, 0.51, -d * 0.93, 0.021, 0.009],
         [a * q * 0.503, 0.404, -d * 1.026, 0.021, 0.009],
         [a * w * 0.651, 0.251, -d * 0.91, 0.021, 0.009],
         [a * w * 0.722, 0.108, -d * 0.847, 0.021, 0.009],
