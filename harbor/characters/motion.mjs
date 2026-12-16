@@ -135,7 +135,7 @@ export function animator(
         foot = footTarget(p, run, stride);
       const fore = mix(0.052 * a, foot.z, m) + sin(tilt) * leg.hip.position.x;
       const up = mix(H, foot.y, m);
-      const lateral = -sway + a * (idle * 0.064 - m * 0.014);
+      const lateral = -sway + a * (idle * 0.12 - m * 0.014);
       const down = height - up;
       const pose = solveLeg(Math.hypot(down, lateral), fore);
       const { hip, knee, foot: ankle } = leg;
@@ -144,7 +144,7 @@ export function animator(
       knee.rotation.x = pose.knee;
       ankle.rotation.set(
         pose.ankle + foot.roll * m,
-        a * (0.069 + 0.122 * idle) - tilt,
+        a * (0.069 + 0.295 * idle) - tilt,
         -hip.rotation.z,
       );
     }
@@ -157,8 +157,8 @@ export function animator(
     );
     head.rotation.set(
       -0.036 - 0.061 * m - 0.109 * r + 0.016 * cos(t * 1.94) * idle,
-      tilt * 0.945 + 0.104 * idle * sin(t * 0.8),
-      -0.045 * idle + 0.017 * weight * m,
+      tilt * 0.945 + 0.076 * idle * sin(t * 0.8) - 0.072 * idle,
+      0.158 * idle + 0.017 * weight * m,
     );
     tail.rotation.x =
       0.068 +
@@ -169,20 +169,20 @@ export function animator(
     for (const { a, joint, fore, wrist } of arms) {
       const pass = a * cos(cycle - 0.3);
       const amplitude = 0.38 * m + 0.264 * r;
-      const width = fit.arm > 1.3 ? 0.242 : 0.194;
+      const width = fit.arm > 1.3 ? 0.407 : fit.arm < 0.75 ? 0.248 : 0.298;
       joint.rotation.set(
-        0.111 + 0.073 * m + 0.316 * r - pass * amplitude,
+        0.162 + 0.023 * m + 0.316 * r - pass * amplitude,
         a * (-0.092 - 0.13 * r),
         a * (width + 0.02 * idle * breath - 0.026 * pass * m),
       );
       fore.rotation.set(
-        -0.247 -
+        -0.324 -
           0.206 * m -
           0.801 * r -
           0.149 * pass * m +
           0.026 * breath * idle,
         0,
-        -a * 0.035,
+        -a * (0.04 + 0.177 * idle),
       );
       wrist.rotation.set(
         0.037 + 0.055 * m * pass,

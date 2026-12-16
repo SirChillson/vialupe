@@ -22,7 +22,9 @@ export function citizen(
     pelvis = group(model),
     torso = group(pelvis);
   model.scale.setScalar(fit.height);
-  const head = group(torso, 0, 0.626 + fit.neck + 0.148 * fit.head, 0.019);
+  torso.scale.y = 0.921;
+  const head = group(torso, -0.014, 0.626 + fit.neck + 0.148 * fit.head, 0.031);
+  head.scale.y = 1.106;
   const eyes = group(head);
   eyes.name = "Lids";
   head.name = "Head";
@@ -73,7 +75,9 @@ export function citizen(
         wrist.quaternion.slerp(lower.invert().multiply(hand), amount);
       }
     },
-    height: fit.height * (0.92 + head.position.y + fit.head * 0.223),
+    height:
+      fit.height *
+      (0.92 + torso.scale.y * (head.position.y + fit.head * 0.239)),
     sockets: {
       head,
       torso,

@@ -1,3 +1,4 @@
+import { waters, shoal } from "./livelihood.mjs";
 // Canvas coordinates run east and south, just like world X and Z.
 export function chartPoint(u, v, yaw, origin, scale) {
   const c = Math.cos(yaw),
@@ -45,7 +46,7 @@ export function makeChart(canvas, world) {
     face.fillStyle = i % 3 ? "#aa8653" : "#ffe0a0";
     face.fillRect(-1.5, 190, 3, i % 3 ? 6 : 11);
   }
-  function draw(player, yaw, heading, route, sailing) {
+  function draw(player, yaw, heading, route, sailing, tick) {
     origin = [player.x, player.z];
     angle = yaw;
     scale = sailing ? 7 : 16;
@@ -70,6 +71,27 @@ export function makeChart(canvas, world) {
     c.lineWidth = 0.16;
     c.stroke();
     c.restore();
+    if (!sailing) {
+      for (const [id, w] of Object.entries(waters)) {
+        c.save();
+        c.translate(...w.point);
+        c.rotate(-yaw - 0.42);
+        const paint = id === shoal(tick) ? "#ffe180" : "#f2ffef";
+        c.fillStyle = paint;
+        c.strokeStyle = "#16474a";
+        c.lineWidth = 0.14;
+        c.beginPath();
+        c.moveTo(-0.56, -0.32);
+        c.lineTo(-0.56, 0.32);
+        c.lineTo(-0.25, 0.1);
+        c.quadraticCurveTo(0.15, 0.48, 0.61, 0);
+        c.quadraticCurveTo(0.15, -0.48, -0.25, -0.1);
+        c.closePath();
+        c.stroke();
+        c.fill();
+        c.restore();
+      }
+    }
     for (const t of world.talk)
       circle(...t.point, 4.6 / scale, "#ffdc52", "#492d1f", 2.8 / scale);
     if (route.length) {

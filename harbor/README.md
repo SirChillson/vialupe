@@ -2,7 +2,7 @@
 
 Visit `/test/` with WebGL 2 enabled. Run `npm ci`, then `npm start` for the Eleventy development server. Use `npm test` for the Node checks and `npm run build` to refresh the tracked site, including both separate bundles.
 
-This is an independent movement and interaction prototype. It shares the self-hosted fonts and Three.js dependency with Obol. Quest progress, the last 34 entries of conversation history and a local purse belong only to TEST. It cannot access the main game’s accounts or inventory. Appearance indices are stored in local storage under `obol.port.look.v1`. Append to the lists or migrate the key to preserve saved selections.
+This is an independent movement and interaction prototype. It shares the self-hosted fonts and Three.js dependency with Obol. Quest progress, the last 34 entries of conversation history and a local purse belong only to TEST. It cannot access the main game’s accounts or inventory. The local profile uses `obol.port.player.v2`. The first session imports legacy appearance and oracle saves. Append to the catalogs or migrate indices to preserve selections.
 
 - `main.mjs` connects the renderer, controls, dialogue, wardrobe and skiff.
 - `travel.mjs` owns shore movement and confirms interactions on a 600 ms clock. `navigation.mjs` handles static clearance and routing.
@@ -19,12 +19,21 @@ For a visual check, rotate each frame and build during idle, walking and running
 
 ## The First Thing You Hear
 
-Select Bion or the gold objective on the harbor screen. The west arch, shrine and wine counter are registered world objects. A journey only opens an interaction on confirmed arrival. Bion offers the job, the player ties the bells, then a skippable scene waits for an explicit decision. No timer chooses a reply. Read the journal beside the objective to replay after the epilogue. Replaying clears this quest’s local progress, dialogue history and fee. Your appearance stays saved. The key is `obol.port.oracle.v1`.
+Select Bion or the gold objective on the harbor screen. The west arch, shrine and wine counter are registered world objects. A journey only opens an interaction on confirmed arrival. Bion offers the job, the player ties the bells, then a skippable scene waits for an explicit decision. No timer chooses a reply. Read the journal beside the objective to replay after the epilogue. Replaying clears this quest’s progress and the conversation log. The bag, XP, appearance and Breakfast for One persist. A paid ending can credit the purse only once.
 
 - `oracle.mjs` contains the passages, branching replies and pure state transitions. Add a passage key with lines and choices. Spoken replies use the player's current appearance. Use an action for stage directions and attach an event only to an actual commitment. A new persistent stage needs a restore path, objective, entry passage and legal transitions. Fees derive from the ending so there is no second payment on a revisit.
 - `director.mjs` presents passages, the journal and interactive challenges. The controller owns transient camera cues and unsent tablet edits. Closing a scene discards these, preserving accepted progress. The simulation is local. A server would need to own the session, validate the offered choices and world proximity, and persist the transition and payout together.
 - `performance.mjs` runs one small portrait stage on a continuous clock. It clones the active character, shares outfit meshes and deforms a private face mesh. Use a silent beat for description. The script does not depend on playback duration.
 - `market.mjs` builds the set and coordinates the staged actors. Make sure new landings and counter positions stay reachable. Test portrait, landscape and reduced motion. Run `node --test harbor/oracle.test.mjs` to check the paths, puzzles, costs and interruptions.
+
+## Harbor trades and Breakfast for One
+
+Open Skills and select Inner pier to start with the free line. Follow the gold fish on the chart for a bonus. Take the catch to the grill, then eat a meal or sell it at the wine bar. Try Nikos, the spring and the fish stall in that order for one of the three breakfast outcomes. Open `/test/#builds` to inspect the same wardrobe across all three builds.
+
+- `livelihood.mjs` contains item, recipe, gear, fishing and merchant definitions. Give new items permanent keys and matching artwork in `goods.mjs`. Water coordinates describe the ripple and a separate walkable landing. Use `quote` for both display and payment. Exchanges run on a temporary bag so a failed transaction leaves all quantities intact.
+- `work.mjs` advances gathering and cooking on committed ticks. The session is temporary. Reloading never grants offline work. Stop or redirect before the next tick to cancel. `workshop.mjs` handles the panels, arrival and progress display. `worksites.mjs` handles props, markers, and hand attachments.
+- `breakfast.mjs` supplies the conversations and journal objectives. The legal choices and one-time credit are in the simulation. Entrusted coins are quest state and cannot be spent at a shop.
+- `profile.mjs` persists one snapshot of the local player. For network play move the clock, travel, proximity checks, stock, quest validation, payouts and item ownership to the server. Ground items currently belong to one save. They will need world IDs and ownership rules before players share a map.
 
 ## Adding an interaction
 

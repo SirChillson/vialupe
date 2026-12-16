@@ -1,0 +1,405 @@
+// Content and simulation in world ticks. Renderer, clock and DOM live outside this file.
+export const capacity = 28;
+export const items = {
+  coin: {
+    name: "Obols",
+    stack: true,
+    about: "Good at any counter in Portus Debitum.",
+  },
+  line: {
+    name: "Flax handline",
+    about:
+      "Enough for sardines. The fish stall keeps spare lines for newcomers.",
+  },
+  rod: {
+    name: "Reed rod",
+    about:
+      "Catches mullet. Replaces the handline automatically and saves one tick per cast.",
+  },
+  net: {
+    name: "Weighted net",
+    about:
+      "Unfurls at the cove for octopus. The fastest way to catch sardines.",
+  },
+  bait: {
+    name: "Sandworms",
+    stack: true,
+    about: "One worm per cast at the outer pilings.",
+  },
+  thyme: {
+    name: "Wild thyme",
+    stack: true,
+    about: "A pinch goes a long way on hot coals.",
+  },
+  fish: {
+    name: "Sardine",
+    about:
+      "Silver as a new coin. The wine bar pays four obols for it hot off the grill.",
+  },
+  mullet: {
+    name: "Red mullet",
+    about: "Two gold stripes along its flanks. Best with fresh thyme.",
+  },
+  octopus: { name: "Octopus", about: "You check the lid twice." },
+  pearl: {
+    name: "Rose pearl",
+    about:
+      "Found in the mouth of a fish under a feeding gull. Thaleia knows a buyer.",
+  },
+  grilled: {
+    name: "Grilled sardine",
+    food: 4,
+    about: "Salty fingers for the rest of the day.",
+  },
+  roast: {
+    name: "Thyme mullet",
+    food: 8,
+    about: "A good reason to get up before sunrise.",
+  },
+  skewer: {
+    name: "Octopus skewer",
+    food: 14,
+    about: "Crisp at the edges, tender in the middle.",
+  },
+};
+export const waters = {
+  shallows: {
+    name: "Inner pier",
+    catch: "fish",
+    level: 1,
+    gear: ["line", "rod", "net"],
+    ticks: 7,
+    xp: 12,
+    point: [-7.1, -1.69],
+    landing: [-7.1, -2.87],
+  },
+  pilings: {
+    name: "Outer pilings",
+    catch: "mullet",
+    level: 2,
+    gear: ["rod"],
+    cost: { bait: 1 },
+    ticks: 8,
+    xp: 24,
+    point: [-7.92, -5.43],
+    landing: [-7.92, -4.31],
+  },
+  cove: {
+    name: "Potter’s cove",
+    catch: "octopus",
+    level: 4,
+    gear: ["net"],
+    ticks: 9,
+    xp: 40,
+    point: [-6.69, 5.51],
+    landing: [-5.14, 5.62],
+  },
+};
+export const recipes = {
+  grilled: { level: 1, cost: { fish: 1 }, ticks: 4, xp: 12 },
+  roast: { level: 2, cost: { mullet: 1, thyme: 1 }, ticks: 5, xp: 24 },
+  skewer: { level: 4, cost: { octopus: 1, thyme: 1 }, ticks: 6, xp: 42 },
+};
+export const merchants = {
+  fish: {
+    name: "Thaleia’s stall",
+    stock: { line: 0, bait: 1, rod: 14, net: 62, fish: 5 },
+    buys: { fish: 2, mullet: 6, octopus: 11, pearl: 34 },
+    line: "I’ll buy anything from the sea. Except sandals. I’ve got my own.",
+  },
+  fruit: {
+    name: "Ione’s stall",
+    stock: { thyme: 2, grilled: 7 },
+    buys: { fish: 1, mullet: 4, grilled: 3, roast: 8 },
+    line: "Rub a sprig between your fingers. There. Now imagine that on a mullet.",
+  },
+  counter: {
+    name: "The wine bar",
+    stock: { grilled: 6, roast: 14, skewer: 24 },
+    buys: { grilled: 4, roast: 10, skewer: 17, pearl: 24 },
+    line: "The first table’s still waiting on its supper. What have you got?",
+  },
+};
+export const skills = ["Fishing", "Cooking"];
+export const threshold = (n) => 32 * (n - 1) * (n - 1);
+export const rank = (xp) => 1 + Math.floor(Math.sqrt(xp / 32));
+export const count = (s, id) =>
+  s.bag.reduce((n, v) => n + (v?.id === id ? v.qty : 0), 0);
+export const used = (s) => s.bag.filter(Boolean).length;
+const valid = (n) => Number.isSafeInteger(n) && n > 0 && n <= 1e8;
+export function createLife() {
+  const bag = Array(capacity).fill(null);
+  bag[0] = { id: "line", qty: 1 };
+  return {
+    bag,
+    xp: { Fishing: 0, Cooking: 0 },
+    fed: 0,
+    pending: 0,
+    paid: false,
+    casts: 0,
+    tick: 0,
+    ground: [],
+    breakfast: "new",
+    credit: false,
+  };
+}
+const stages = [
+  "new",
+  "errand",
+  "story",
+  "bowl",
+  "watch",
+  "refund",
+  "jar",
+  "hired",
+  "regulars",
+];
+export function readLife(raw) {
+  const s = createLife();
+  if (!raw || !Array.isArray(raw.bag) || raw.bag.length !== capacity) return s;
+  const good = (v) =>
+    Object.hasOwn(items, v?.id) &&
+    valid(v.qty) &&
+    (items[v.id].stack || v.qty === 1);
+  s.bag = raw.bag.map((v) => (good(v) ? { id: v.id, qty: v.qty } : null));
+  for (const key of ["fed", "pending", "casts", "tick"])
+    if (valid(raw[key])) s[key] = raw[key];
+  for (const key of ["credit", "paid"]) s[key] = raw[key] === true;
+  for (const key of skills) if (valid(raw.xp?.[key])) s.xp[key] = raw.xp[key];
+  if (stages.includes(raw.breakfast)) s.breakfast = raw.breakfast;
+  if (Array.isArray(raw.ground))
+    s.ground = raw.ground
+      .filter(
+        (v) =>
+          good(v) &&
+          Array.isArray(v.point) &&
+          v.point.length === 2 &&
+          v.point.every(Number.isFinite),
+      )
+      .slice(0, capacity);
+  return s;
+}
+// Work on a small copy. Capacity is checked after inputs are consumed, so the
+// last slot can change hands in an exchange. No partial purchases or lost fees.
+function exchange(s, cost = {}, gain = {}) {
+  const bag = s.bag.map((v) => v && { ...v });
+  for (const [id, n] of Object.entries(cost)) {
+    let need = n;
+    for (let i = 0; i < bag.length && need; i++) {
+      if (bag[i]?.id !== id) continue;
+      const take = Math.min(need, bag[i].qty);
+      need -= take;
+      if (!(bag[i].qty -= take)) bag[i] = null;
+    }
+    if (need) return "You need " + n + " " + items[id].name.toLowerCase() + ".";
+  }
+  for (const [id, n] of Object.entries(gain)) {
+    let left = n;
+    if (!left) continue;
+    const stack = items[id].stack;
+    const slot = stack && bag.find((v) => v?.id === id);
+    if (slot) {
+      slot.qty += left;
+      continue;
+    }
+    while (left > 0) {
+      const index = bag.indexOf(null);
+      if (index < 0) return "Bag full. Sell or drop something to make room.";
+      const qty = stack ? left : 1;
+      bag[index] = { id, qty };
+      left -= qty;
+    }
+  }
+  s.bag = bag;
+}
+export function settle(s, fee = 0) {
+  if (fee && !s.paid) {
+    s.pending += fee;
+    s.paid = true;
+  }
+  if (s.pending && !exchange(s, {}, { coin: s.pending })) s.pending = 0;
+}
+export function quote(s, shop, id, selling) {
+  const m = merchants[shop];
+  const price = (selling ? m?.buys : m?.stock)?.[id];
+  if (!Number.isFinite(price)) return null;
+  if (selling && shop === "fish" && id === "fish" && s.credit) return price + 1;
+  return price;
+}
+const spots = Object.keys(waters);
+export const shoal = (t) => spots[Math.floor(t / 50) % spots.length];
+export function gear(s, spot) {
+  return waters[spot].gear.filter((id) => count(s, id)).at(-1);
+}
+export function requirement(s, spot, dish) {
+  const w = Object.hasOwn(waters, spot) ? waters[spot] : null,
+    rule = w || (Object.hasOwn(recipes, dish) ? recipes[dish] : null);
+  const skill = w ? "Fishing" : "Cooking";
+  if (!rule) return "Unknown task.";
+  if (rank(s.xp[skill]) < rule.level)
+    return "Requires " + skill + " level " + rule.level + ".";
+  if (w && !gear(s, spot))
+    return (
+      "Get a " + items[w.gear[0]].name.toLowerCase() + " at the fish stall."
+    );
+  for (const [id, n] of Object.entries(rule.cost ?? {}))
+    if (count(s, id) < n)
+      return "Missing " + items[id].name.toLowerCase() + ".";
+  if (w && used(s) === capacity)
+    return "Bag full. Sell your catch at the fish stall.";
+}
+export function duration(s, spot, dish) {
+  if (!waters[spot]) return recipes[dish].ticks;
+  const tool = gear(s, spot);
+  return waters[spot].ticks - (tool === "net" ? 2 : tool === "rod" ? 1 : 0);
+}
+function gainXP(s, skill, n) {
+  const before = rank(s.xp[skill]);
+  s.xp[skill] += n;
+  const level = rank(s.xp[skill]);
+  return { skill, xp: n, level, up: before < level };
+}
+// A command either returns an error without modifying state or commits once.
+// World proximity is checked by the session before work begins.
+export function act(s, c) {
+  const { type, id, shop, index } = c;
+  const slot = Number.isInteger(index) ? s.bag[index] : null;
+  switch (type) {
+    case "buy":
+    case "sell": {
+      const selling = type === "sell",
+        qty = c.qty ?? 1;
+      const p = quote(s, shop, id, selling);
+      if (p === null || !valid(qty) || qty > 10000)
+        return { error: "That trade isn’t available." };
+      if (
+        !selling &&
+        ["rod", "net", "line"].includes(id) &&
+        (qty > 1 || count(s, id))
+      )
+        return { error: "You already have that tool." };
+      const goods = { [id]: qty },
+        coins = { coin: p * qty };
+      const error = exchange(
+        s,
+        selling ? goods : coins,
+        selling ? coins : goods,
+      );
+      if (error) return { error };
+      settle(s);
+      return {
+        text:
+          (selling ? "Sold " : "Bought ") +
+          qty +
+          " × " +
+          items[id].name +
+          " · " +
+          (selling ? "+" : "−") +
+          qty * p +
+          " obols",
+      };
+    }
+    case "move": {
+      if (!slot || !Number.isInteger(c.to) || c.to < 0 || c.to >= capacity)
+        return { error: "Choose another slot." };
+      [s.bag[index], s.bag[c.to]] = [s.bag[c.to], slot];
+      return {};
+    }
+    case "drop": {
+      if (
+        !slot ||
+        !Array.isArray(c.point) ||
+        c.point.length !== 2 ||
+        !c.point.every(Number.isFinite) ||
+        s.ground.length >= capacity
+      )
+        return { error: "Pick something up first." };
+      s.ground.push({ ...slot, point: c.point.slice() });
+      s.bag[index] = null;
+      settle(s);
+      return { text: "Dropped " + items[slot.id].name + "." };
+    }
+    case "pickup": {
+      const v = s.ground[index];
+      if (!v || !Number.isInteger(index))
+        return { error: "That’s no longer there." };
+      const error = exchange(s, {}, { [v.id]: v.qty });
+      if (error) return { error };
+      s.ground.splice(index, 1);
+      return { text: "Picked up " + items[v.id].name + "." };
+    }
+    case "eat": {
+      const food = items[slot?.id]?.food;
+      if (!food) return { error: "That isn’t a meal." };
+      s.bag[index] = null;
+      s.fed += food;
+      settle(s);
+      return { text: "+25% Fishing XP for the next " + s.fed + " catches." };
+    }
+    case "catch": {
+      const w = waters[id];
+      if (!Object.hasOwn(waters, id))
+        return { error: "Choose a fishing spot." };
+      const reason = requirement(s, id);
+      if (reason) return { error: reason };
+      const feeding = shoal(s.tick) === id;
+      const pearl = feeding && (s.casts + 1) % 7 === 0;
+      const error = exchange(s, w.cost, { [w.catch]: 1 });
+      if (error) return { error };
+      s.casts++;
+      const bonus =
+        feeding && !exchange(s, {}, { [pearl ? "pearl" : w.catch]: 1 });
+      const xp = w.xp + (feeding ? w.xp / 2 : 0) + (s.fed ? w.xp / 4 : 0);
+      if (s.fed) s.fed--;
+      return {
+        text:
+          items[w.catch].name +
+          (bonus ? (pearl ? " + rose pearl!" : " × 2") : "") +
+          (feeding ? " · Shoal" : ""),
+        ...gainXP(s, "Fishing", xp),
+      };
+    }
+    case "cook": {
+      const recipe = recipes[id];
+      if (!Object.hasOwn(recipes, id)) return { error: "Choose a recipe." };
+      const error =
+        requirement(s, null, id) || exchange(s, recipe.cost, { [id]: 1 });
+      if (error) return { error };
+      return { text: items[id].name, ...gainXP(s, "Cooking", recipe.xp) };
+    }
+    case "breakfast": {
+      const links = {
+        new: { take: "errand" },
+        errand: { hear: "story", pool: "bowl", return: "refund" },
+        story: { pool: "bowl", return: "refund", hire: "watch" },
+        bowl: { feed: "jar" },
+        watch: { feed: "hired" },
+        refund: { return: "regulars" },
+      };
+      const next = links[s.breakfast]?.[c.choice];
+      if (typeof next !== "string")
+        return { error: "That errand has changed." };
+      if (c.choice === "feed" && !c.stall) {
+        const error = exchange(s, { fish: 1 });
+        if (error) return { error };
+      }
+      s.breakfast = next;
+      if (["jar", "hired", "regulars"].includes(next)) {
+        s.credit = true;
+        const held = !!exchange(s, {}, { grilled: 1 });
+        if (held) s.pending += 4;
+        settle(s);
+        return {
+          text:
+            "Thaleia now pays 3 obols per sardine. " +
+            (held
+              ? "4 obols held for a free slot."
+              : "She wrapped up a grilled sardine for you."),
+        };
+      }
+      return {};
+    }
+    default:
+      return { error: "Unknown action." };
+  }
+}

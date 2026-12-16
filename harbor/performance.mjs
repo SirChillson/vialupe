@@ -99,7 +99,7 @@ function expression(head) {
             scale *
               (v.brow *
                 (brow * (v.x < 0 ? 1 : 0.52) +
-                  12 * unit((78 - Math.abs(v.x) / scale) / 46)) +
+                  6 * unit((78 - Math.abs(v.x) / scale) / 46)) +
                 smile * v.lip * (Math.abs(v.x) / scale) * 0.22 -
                 drop),
           v.z + scale * (v.lip * round * 5 - v.jaw * open * 1.5),
@@ -166,10 +166,12 @@ export function portraitPainter(canvas) {
         eyesY = head.userData.unit;
       }
       const focus = head ? head.getWorldPosition(V()) : V(0, 0.28, 0);
-      const r = head ? 0.326 : 0.302;
+      const r = head
+        ? 303 * head.userData.unit * head.getWorldScale(V()).y
+        : 0.302;
       Object.assign(camera, { left: -r, right: r, top: r, bottom: -r });
       camera.position.set(focus.x, focus.y + 0.068, 3);
-      camera.lookAt(focus.x, focus.y - (head ? 0.02 : 0), 0);
+      camera.lookAt(focus.x, focus.y - (head ? 0.075 * r : 0), 0);
       camera.updateProjectionMatrix();
     }
     intent = cue.mood;

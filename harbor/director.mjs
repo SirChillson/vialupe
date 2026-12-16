@@ -4,8 +4,6 @@ import {
   opening,
   objective,
   endings,
-  restore,
-  fresh,
   replay,
   resolve,
   hint,
@@ -14,8 +12,9 @@ import {
 } from "./oracle.mjs";
 import { portraitPainter } from "./performance.mjs";
 import { V, clamp } from "./shapes.mjs";
+import { settle, count } from "./livelihood.mjs";
+import { breakfast, errand } from "./breakfast.mjs";
 const $ = (id) => document.getElementById(id);
-const SAVE = "obol.port.oracle.v1";
 const button = (label, fn, host) => {
   const b = document.createElement("button");
   b.textContent = label;
@@ -66,6 +65,7 @@ const directions = {
     "Ione said “Take them, love. Your mother can pay me when she’s got it.” Meet Nikos at the green awning beyond the fruit stall.",
 };
 export function direct({
+  account,
   world,
   view,
   anchor,
@@ -83,31 +83,29 @@ export function direct({
     journal = $("journal");
   const street = world.ritual,
     get = (id) => world.targets.get(id);
-  let saved = true,
-    s = fresh(),
-    recent = [],
+  let s = account.oracle,
+    recent = account.recent,
+    paid = 0,
     mode = null,
     started = 0,
     staged = false,
     person,
     live,
     hidden;
-  try {
-    const raw = JSON.parse(localStorage.getItem(SAVE));
-    s = restore(raw);
-    if (Array.isArray(raw?.recent))
-      recent = raw.recent.filter((v) => typeof v === "string").slice(-34);
-  } catch {
-    saved = false;
-  }
   function save() {
-    try {
-      localStorage.setItem(SAVE, JSON.stringify({ ...s, recent }));
-      saved = true;
-    } catch {
-      saved = false;
-    }
+    account.oracle = s;
+    account.recent = recent;
+    account.save();
   }
+  const meal = breakfast({
+    sequence,
+    choose,
+    say,
+    leave,
+    save,
+    world,
+    account,
+  });
   function remember(text) {
     recent.push(text);
     recent = recent.slice(-34);
@@ -117,8 +115,11 @@ export function direct({
     if (next === s) return false;
     s = next;
     const result = endings[s.stage];
-    if (result && action !== "finish")
-      remember(result.text + (result.fee ? " +" + result.fee + " obols." : ""));
+    if (result && action !== "finish") {
+      paid = account.life.paid ? 0 : result.fee;
+      settle(account.life, paid);
+      remember(result.text + (paid ? " +" + paid + " obols." : ""));
+    }
     save();
     return true;
   }
@@ -144,9 +145,19 @@ export function direct({
     $("recap").textContent = ending?.text ?? directions[s.stage];
     $("purse").textContent =
       "Purse · " +
-      (ending?.fee ?? 0) +
+      count(account.life, "coin") +
       " obols" +
-      (saved ? "" : " · Saving unavailable on this device");
+      (account.life.pending
+        ? " · " + account.life.pending + " held for a free slot"
+        : "") +
+      (account.saved ? "" : " · Saving unavailable on this device");
+    const task = errand(account.life);
+    $("errand").textContent = task.label;
+    $("errand").disabled = !task.id || !dialog.hidden;
+    $("errand").onclick = () => {
+      journal.close();
+      choose(task);
+    };
     const log = $("recent");
     log.replaceChildren();
     for (const item of recent) {
@@ -164,7 +175,7 @@ export function direct({
     $("replay").hidden = !s.visited || !dialog.hidden;
     $("replay").textContent = "Replay quest";
     $("replay").onclick = () => {
-      $("replay").textContent = "Clear this ending and its fee? Replay";
+      $("replay").textContent = "Replay? Fees are paid once.";
       $("replay").onclick = () => {
         journal.close();
         s = replay(s);
@@ -197,7 +208,7 @@ export function direct({
     if (staged && outcome && !s.visited) {
       say(
         "The next day · " +
-          (outcome.fee ? "+" + outcome.fee + " obols · " : "") +
+          (paid ? "+" + paid + " obols · " : "") +
           "Find Bion to see how things turned out.",
         title,
       );
@@ -334,6 +345,14 @@ export function direct({
   function speak(n) {
     begin(n);
     const key = opening(s, n.id);
+    if (
+      !["lease", "public", "figs"].includes(key) &&
+      meal.speak(n.id, () => ordinary(n, key))
+    )
+      return;
+    ordinary(n, key);
+  }
+  function ordinary(n, key) {
     if (key) {
       staged = !endings[s.stage];
       play(key);
@@ -342,6 +361,13 @@ export function direct({
     const heard = new Set();
     function replies() {
       const choices = [];
+      const shop = { Thaleia: "fish", Ione: "fruit" }[n.id];
+      if (shop)
+        choices.push({
+          label: "Trade at the stall.",
+          silent: true,
+          run: () => choose({ id: shop, verb: "trade" }),
+        });
       n.replies.forEach(([label, text], i) => {
         if (heard.has(i)) return;
         choices.push({
@@ -351,7 +377,14 @@ export function direct({
             sequence(
               [
                 { who: "you", text: label },
-                { who: n.id, text, silent: n.id === "cat" },
+                {
+                  who: n.id,
+                  text:
+                    n.id === "cat" && i === 0 && world.sites.fed
+                      ? "One paw slides over the rim of the bowl. You take the hint."
+                      : text,
+                  silent: n.id === "cat",
+                },
               ],
               replies(),
             );
@@ -571,6 +604,20 @@ export function direct({
   }
   return {
     speak,
+    bowl() {
+      if (errand(account.life).id === "bowl") {
+        begin(get("cat"));
+        meal.bowl();
+      } else {
+        release();
+        say(
+          account.life.credit
+            ? "The cat is asleep. His ears are keeping watch."
+            : "Nikos has been asking who pays for his breakfast.",
+          "The cat’s bowl",
+        );
+      }
+    },
     leave,
     update,
     project,

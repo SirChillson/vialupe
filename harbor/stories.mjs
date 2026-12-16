@@ -17,7 +17,7 @@ export const residents = {
       ],
       [
         "What can I get for one obol?",
-        "Two sardines. Wait for that white sail and you’ll get three. He’s got to get here and I’ve got to make him think I don’t need his fish.",
+        "A sandworm. Five for a sardine. Or sit down at the pier with a bit of line and see which of us gets the better deal.",
       ],
     ],
   },

@@ -1,3 +1,4 @@
+import { worksites } from "./worksites.mjs";
 import { market } from "./market.mjs";
 import * as T from "three";
 import {
@@ -806,10 +807,7 @@ export function port(scene) {
   const ritual = market(scene, blocks, occluders, register, targets);
   const kitten = group(scene, -2.4, 0, 3.326, 0.383);
   egg(kitten, "#c06427", 0, 0.196, 0, 0.114, 0.115, 0.262, true);
-  egg(kitten, "#e88b34", 0, 0.328, 0.196, 0.11, 0.105, 0.104, true);
   for (const a of [-1, 1]) {
-    cylinder(kitten, "#c66527", a * 0.066, 0.428, 0.173, 0.05, 0.119, 0.003, 5);
-    egg(kitten, slate, a * 0.041, 0.342, 0.286, 0.016);
     for (let k of [-1, 1])
       rod(
         kitten,
@@ -832,8 +830,61 @@ export function port(scene) {
     0.038,
     0.027,
   );
-  egg(kitten, "#94b2b0", 0.019, 0.253, 0.31, 0.203, 0.049, 0.055, true);
   batch(kitten);
+  const catHead = group(kitten, 0, 0.305, 0.177);
+  egg(catHead, "#e88b34", 0, 0.023, 0.019, 0.118, 0.112, 0.111, true);
+  for (const a of [-1, 1]) {
+    cylinder(
+      catHead,
+      a > 0 ? "#c66527" : "#468098",
+      a * 0.071,
+      0.126,
+      0,
+      0.053,
+      0.119,
+      0.003,
+      5,
+    );
+    egg(
+      catHead,
+      "#f7c284",
+      a * 0.029,
+      -0.008,
+      0.118,
+      0.042,
+      0.037,
+      0.031,
+      true,
+    );
+    egg(catHead, "#ffe986", a * 0.049, 0.039, 0.111, 0.022, 0.024, 0.012, true);
+    egg(catHead, slate, a * 0.049, 0.039, 0.121, 0.009, 0.023, 0.005, true);
+    for (const j of [-1, 1])
+      rod(
+        catHead,
+        "#ebddae",
+        [a * 0.034, -0.015, 0.143],
+        [a * 0.152, j * 0.021, 0.175],
+        0.002,
+      );
+  }
+  egg(catHead, "#723b33", 0, 0.007, 0.15, 0.017, 0.012, 0.009);
+  batch(catHead);
+  const stolen = group(catHead);
+  egg(stolen, "#94b2b0", 0.019, -0.052, 0.133, 0.184, 0.049, 0.048, true);
+  egg(stolen, slate, -0.107, -0.039, 0.167, 0.009);
+  for (const a of [-1, 1])
+    egg(
+      stolen,
+      "#50808c",
+      0.197,
+      -0.052 + 0.025 * a,
+      0.132,
+      0.048,
+      0.027,
+      0.013,
+    ).rotation.z = a * 0.65;
+  batch(stolen);
+
   talk.push(
     register("cat", kitten, residents.cat, ["talk", "pet"], {
       height: 0.51,
@@ -842,7 +893,17 @@ export function port(scene) {
     }),
   );
   blocks.push([-2.4, 3.326, 0.36]);
+  const sites = worksites(scene, register, targets, blocks);
+  const cat = targets.get("cat");
+  cat.z = 3.326;
+  cat.animate = (t) => {
+    const fed = sites.fed;
+    stolen.visible = !fed;
+    catHead.rotation.x = fed ? 0.46 + 0.14 * sin(t * 5) : 0.07 * cos(t * 2);
+  };
+
   return {
+    sites,
     boat,
     talk,
     targets,
@@ -861,7 +922,7 @@ export function port(scene) {
           prev = pos.x;
         const held = n.id === focus;
         const near = Math.hypot(player.x - pos.x, player.z - pos.z);
-        let heading = n.yaw;
+        let heading = n === cat && sites.fed ? 1.376 : n.yaw;
         if (n.walk) {
           if (!held) {
             const x = n.x + n.walk * sin((n.phase + dt) * 0.543);

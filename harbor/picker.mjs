@@ -16,6 +16,7 @@ export function makePicker(world, anchor, camera, view) {
     const hits = ray.intersectObjects(roots, true);
     for (const hit of hits) {
       let o = hit.object;
+      if (!o.visible) continue;
       if (o.material.transparent && !o.userData.targetId) continue;
       while (o && o !== anchor && !o.userData.targetId) o = o.parent;
       if (!o) continue;
@@ -67,7 +68,10 @@ export function makePicker(world, anchor, camera, view) {
       return [{ verb: "edit", label: "Edit character" }, walk];
     const item = (verb, label) => ({ verb, label, id: t.id, name: t.name });
     const list = t.verbs.map((verb) =>
-      item(verb, { talk: "Talk to", pet: "Pet" }[verb] ?? t.verb),
+      item(
+        verb,
+        { talk: "Talk to", pet: "Pet", trade: "Trade at" }[verb] ?? t.verb,
+      ),
     );
     if (t.kind && t.kind !== "mosaic") walk.point = t.point.slice();
     if (t.height) walk.point = t.point.slice();

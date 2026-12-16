@@ -1,5 +1,22 @@
-import { Color, Float32BufferAttribute } from "three";
-import { V, faces, sin, cos, tau, clamp, group, batch } from "../shapes.mjs";
+import {
+  DataTexture,
+  RepeatWrapping,
+  LinearMipmapLinearFilter,
+  LinearFilter,
+  Color,
+  Float32BufferAttribute,
+} from "three";
+import {
+  dice,
+  V,
+  faces,
+  sin,
+  cos,
+  tau,
+  clamp,
+  group,
+  batch,
+} from "../shapes.mjs";
 export const tint = (c, f = 1) => new Color(c).multiplyScalar(f);
 export const dye = (a, b, t) => new Color(a).lerp(new Color(b), t);
 export const leather = "#773e20",
@@ -7,22 +24,61 @@ export const leather = "#773e20",
   brass = "#d69236",
   light = "#ffd577",
   seam = "#b8804b";
+// The weave is anchored to undeformed cloth. Mipmaps let it disappear naturally
+// at game distance. Skin and hair get a finer, less regular grain.
+const finishes = new Map();
+function surface(mesh, cloth) {
+  if (!finishes.has(cloth)) {
+    const rand = dice(4831),
+      pixels = new Uint8Array(128 * 128 * 4);
+    for (let i = 0; i < 128 * 128; i++) {
+      const weave = cloth ? 14 * ((i + (i >> 7)) % 2) + 7 * ((i >> 7) % 3) : 0;
+      const n = 255 - weave - rand() * (cloth ? 56 : 39);
+      pixels.set([n, n, n, 255], 4 * i);
+    }
+    const map = new DataTexture(pixels, 128, 128);
+    map.wrapS = map.wrapT = RepeatWrapping;
+    map.generateMipmaps = true;
+    map.minFilter = LinearMipmapLinearFilter;
+    map.magFilter = LinearFilter;
+    map.needsUpdate = true;
+    const material = mesh.material.clone();
+    material.map = map;
+    material.color.multiplyScalar(1.025);
+    finishes.set(cloth, material);
+  }
+  mesh.material = finishes.get(cloth);
+  const pos = mesh.geometry.attributes.position,
+    uv = new Float32Array(pos.count * 2);
+  for (let i = 0; i < pos.count; i++) {
+    const scale = cloth ? 2.77 : 4.53;
+    uv[2 * i] = scale * (pos.getX(i) + pos.getZ(i) * 0.74);
+    uv[2 * i + 1] = scale * (pos.getY(i) - pos.getZ(i) * 0.33);
+  }
+  mesh.geometry.setAttribute("uv", new Float32BufferAttribute(uv, 2));
+}
 export function finish(parent, name, build) {
   const g = group(parent);
   g.name = name;
   build(g);
   batch(g);
+  surface(
+    g.children[0],
+    ["linen", "bordered", "apron", "Scarf ends", "Tunic hem"].includes(name),
+  );
   return g;
 }
 // Each sculpt is a stack of arbitrary cross sections. The fourth coordinate
 // is a local tint used for the shading inside folds, sockets and seams.
 export function loft(g, c, rings, { closed = true, cap = closed } = {}) {
-  const pts = [],
+  const points = [],
+    pts = [],
     rgb = [],
     base = tint(c),
     n = rings[0].length;
   const tri = (...corners) => {
     for (const p of corners) {
+      points.push(p);
       pts.push([p[0], p[1], p[2]]);
       const k = p[3] ?? 1;
       rgb.push(base.r * k, base.g * k, base.b * k);
@@ -47,6 +103,23 @@ export function loft(g, c, rings, { closed = true, cap = closed } = {}) {
     }
   }
   const obj = faces(g, c, pts);
+  // Soften the highlight across adjacent faces without rounding creased edges.
+  // Ring points are shared by identity, including at the seam.
+  const normals = obj.geometry.attributes.normal,
+    sums = new Map(),
+    tmp = V();
+  for (let j = 0; j < points.length; j++) {
+    const p = points[j];
+    if (!sums.has(p)) sums.set(p, V());
+    sums.get(p).add(tmp.fromBufferAttribute(normals, j));
+  }
+  for (const v of sums.values()) v.normalize();
+  for (let j = 0; j < points.length; j++) {
+    const v = sums.get(points[j]);
+    tmp.fromBufferAttribute(normals, j);
+    if (tmp.dot(v) > 0.46) tmp.lerp(v, closed ? 0.48 : 0.19).normalize();
+    normals.setXYZ(j, tmp.x, tmp.y, tmp.z);
+  }
   obj.geometry.setAttribute("color", new Float32BufferAttribute(rgb, 3));
   return obj;
 }

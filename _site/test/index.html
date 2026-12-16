@@ -10,7 +10,8 @@
     <link rel="icon" href="/favicon.svg" />
     <link rel="stylesheet" href="./style.css" />
     <link rel="stylesheet" href="./dialogue.css" />
-    <script defer src="./harbor.js"></script>
+    <link rel="stylesheet" href="./livelihood.css" />
+    <script defer src="./harbor.js?v=harbor-2"></script>
   </head>
   <body>
     <canvas
@@ -110,6 +111,8 @@
       <h2>The First Thing You Hear</h2>
       <p id="recap"></p>
       <p id="purse"></p>
+      <h2>Breakfast for One</h2>
+      <button id="errand"></button>
       <div id="recent"></div>
       <button id="follow"></button>
       <button id="replay" hidden>Replay quest</button>
@@ -175,6 +178,15 @@
         recent lines. Quest progress saves in this browser.
       </p>
       <p>
+        <b>Fishing &amp; cooking</b> Open Skills and choose the inner pier. A
+        handline is in your bag. Watch for the gull, sell fish at Thaleia’s
+        stall or take them to the grill. Meals boost Fishing XP.
+      </p>
+      <p>
+        <b>Breakfast for One</b> Ask Nikos about the harbor cat. Check the
+        journal for your next stop.
+      </p>
+      <p>
         <b>Getting around</b> Click or tap the ground or chart. Choose Run for a
         quicker pace. A new destination cancels the last one.
       </p>
@@ -197,6 +209,10 @@
       ><i>◆</i>Drag to orbit
     </div>
     <nav class="world" aria-label="Harbor controls">
+      <button id="bag" aria-expanded="false" aria-controls="ledger">Bag</button>
+      <button id="skills" aria-expanded="false" aria-controls="ledger">
+        Skills
+      </button>
       <button id="edit">
         <svg viewBox="0 0 44 44">
           <path
@@ -271,6 +287,23 @@
         Guide
       </button>
     </nav>
+    <section id="ledger" hidden class="world" aria-label="Harbor activities">
+      <div class="ledgerHead">
+        <h2 id="ledgerTitle"></h2>
+        <span id="pocket"></span>
+        <button id="putAway" aria-label="Close panel">×</button>
+      </div>
+      <div id="pages"></div>
+      <div id="receipt" role="status"></div>
+    </section>
+    <div class="world" id="working" hidden>
+      <span id="workIcon"></span>
+      <div>
+        <b id="workName"></b><span id="reward" role="status"></span
+        ><i id="progress"></i>
+      </div>
+      <button id="stopWork">Stop</button>
+    </div>
     <aside id="editor" hidden aria-label="Character creator">
       <div class="heading">
         <div>
@@ -300,7 +333,8 @@
     <div id="preview" hidden>
       <div>Drag to rotate · Zoom to inspect</div>
       <div class="row">
-        <button>Idle</button><button>Walk</button><button>Run</button>
+        <button>Idle</button><button>Walk</button><button>Run</button
+        ><button title="Compare all three builds">Builds</button>
       </div>
     </div>
   </body>

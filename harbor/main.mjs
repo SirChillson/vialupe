@@ -1,3 +1,6 @@
+import { waters } from "./livelihood.mjs";
+import { profile } from "./profile.mjs";
+import { workshop } from "./workshop.mjs";
 import { createTravel, pier } from "./travel.mjs";
 import { bindPointer } from "./pointer.mjs";
 import { makePicker } from "./picker.mjs";
@@ -53,10 +56,13 @@ scene.add(sun);
 const display = studio();
 const world = port(scene),
   { boat, nav } = world;
-const SAVE = "obol.port.look.v1";
+const account = profile({
+  getItem: (k) => localStorage.getItem(k),
+  setItem: (k, v) => localStorage.setItem(k, v),
+});
 let look = { ...initial };
 try {
-  const saved = JSON.parse(localStorage.getItem(SAVE));
+  const saved = account.look;
   for (const [key, values] of Object.entries({ ...options, ...palettes }))
     if (Number.isInteger(saved?.[key]) && values[saved[key]])
       look[key] = saved[key];
@@ -126,7 +132,7 @@ addEventListener("resize", resize);
 function reset() {
   if (editing) {
     inspectZoom = 1;
-    viewAngle = -0.435;
+    viewAngle = -0.505;
     return;
   }
   view.reset();
@@ -135,7 +141,10 @@ $("north").onclick = reset;
 function guide(open) {
   $("help").hidden = !open;
   $("info").setAttribute("aria-expanded", open);
-  if (open) $("message").hidden = true;
+  if (open) {
+    shop.close();
+    $("message").hidden = true;
+  }
 }
 $("info").onclick = () => guide($("help").hidden);
 $("dismiss").onclick = () => guide(false);
@@ -241,6 +250,7 @@ document.addEventListener("pointerdown", (e) => {
   if (!menu.contains(e.target)) dismiss();
 });
 const story = direct({
+  account,
   world,
   view,
   anchor,
@@ -251,12 +261,29 @@ const story = direct({
   clock: () => time,
   release: () => travel.send({ type: "release" }),
   clear() {
+    shop.close();
     guide(false);
     $("message").hidden = true;
     dismiss();
   },
 });
 const leave = story.leave;
+const shop = workshop({
+  account,
+  world,
+  player: () => player,
+  travel,
+  choose,
+  say,
+  away: () => !!(sailing || boarding || returning),
+  clear() {
+    leave();
+    guide(false);
+    dismiss();
+    $("message").hidden = true;
+    document.body.classList.add("used");
+  },
+});
 function issue(command) {
   const ok = travel.send(command);
   if (!ok) {
@@ -270,6 +297,16 @@ function arrived(event) {
   switch (event.verb) {
     case "board":
       cross(true);
+      break;
+    case "trade":
+    case "fish":
+    case "cook":
+    case "pickup":
+      shop.arrive(event);
+      travel.send({ type: "release" });
+      break;
+    case "feed":
+      story.bowl();
       break;
     case "talk":
       story.speak(n);
@@ -304,8 +341,15 @@ function sail(point) {
 }
 function choose(entry) {
   dismiss();
+  if (editing && entry?.verb === "build") {
+    draft.build = entry.id;
+    for (const fn of refresh) fn();
+    return;
+  }
   if (!entry || editing || boarding || returning) return;
   const { verb, id, point } = entry;
+  if (verb !== "examine") shop.stop();
+  shop.close();
   guide(false);
   document.body.classList.add("used");
   $("message").hidden = true;
@@ -361,10 +405,17 @@ function optionsFor(list, x, y) {
 }
 let hovered;
 const refreshHover = bindPointer(canvas, {
-  pick: (x, y, touch) =>
-    editing || boarding || returning || story.locked
+  pick: (x, y, touch) => {
+    if (editing && previewMode === 3) {
+      const id = display.pickBuild(x);
+      return id === undefined
+        ? []
+        : [{ id, label: "Select", name: options.build[id], verb: "build" }];
+    }
+    return editing || boarding || returning || story.locked
       ? []
-      : hit(x, y, touch, sailing),
+      : hit(x, y, touch, sailing);
+  },
   hover(list, x, y) {
     const entry = list?.[0];
     const show =
@@ -402,6 +453,14 @@ $("map").onclick = (e) => {
     say("Choose a spot in the bay, or return to dock.");
     return;
   }
+  if (!sailing) {
+    for (const [id, w] of Object.entries(waters)) {
+      if (Math.hypot(point[0] - w.point[0], point[1] - w.point[1]) < 0.87) {
+        choose({ verb: "fish", id });
+        return;
+      }
+    }
+  }
   if (!sailing && point[0] < -5.6 && Math.abs(point[1] + 3.6) > 1.15) {
     if (Math.hypot(point[0] - berth[0], point[1] - berth[1]) < 1.65)
       choose({ verb: "board" });
@@ -418,7 +477,9 @@ function showColors(enabled) {
 }
 $("colors").onclick = () => showColors(true);
 $("body").onclick = () => showColors(false);
-let draft, tester, previewMotion;
+let draft,
+  previews = [],
+  previewMotion;
 const labels = {
   form: "Frame",
   build: "Build",
@@ -496,12 +557,28 @@ for (const [key, label] of Object.entries(labels)) {
     });
 }
 function updatePreview() {
-  if (tester) dispose(tester.root);
-  tester = citizen(display.scene, draft, { motion: previewMotion });
+  for (const ch of previews) dispose(ch.root);
+  previews =
+    previewMode === 3
+      ? options.build.map((_, build) => {
+          const ch = citizen(display.scene, { ...draft, build });
+          ch.root.position.x = (build - 1) * display.spacing;
+          return ch;
+        })
+      : [citizen(display.scene, draft, { motion: previewMotion })];
   for (const fn of refresh) fn();
 }
 function mode(index) {
+  const change = (previewMode === 3) !== (index === 3);
   previewMode = index;
+  $("preview").firstElementChild.textContent =
+    index === 3
+      ? "Select a build · Drag to rotate"
+      : "Drag to rotate · Zoom to inspect";
+  if (change && previews.length) {
+    inspectZoom = 1;
+    updatePreview();
+  }
   document
     .querySelectorAll("#preview button")
     .forEach((b, i) => b.setAttribute("aria-pressed", i === index));
@@ -511,6 +588,8 @@ document
   .forEach((b, i) => (b.onclick = () => mode(i)));
 function edit() {
   if (sailing || editing || boarding) return;
+  shop.stop();
+  shop.close();
   draft = { ...look };
   previewMotion = {};
   leave();
@@ -529,18 +608,19 @@ function edit() {
 }
 $("edit").onclick = edit;
 function close(save) {
-  dispose(tester.root);
-  tester = null;
+  for (const ch of previews) dispose(ch.root);
+  previews = [];
   if (save) {
     look = draft;
     dispose(player.root);
     player = citizen(anchor, look);
-    try {
-      localStorage.setItem(SAVE, JSON.stringify(look));
-    } catch {
+    account.look = look;
+    if (!account.save()) {
       say("Appearance changed for this visit only.");
     }
   }
+  if (location.hash === "#builds")
+    history.replaceState(null, "", location.pathname + location.search);
   anchor.visible = true;
   editing = false;
   $("preview").hidden = $("editor").hidden = true;
@@ -560,7 +640,9 @@ addEventListener("keydown", (e) => {
     else if (!menu.hidden) dismiss();
     else if (story.locked || !dialog.hidden) leave();
     else if (!$("help").hidden) guide(false);
+    else if (shop.close()) return;
     else if (!sailing && !boarding) {
+      shop.stop();
       issue({ type: "stop" });
       $("message").hidden = true;
     }
@@ -642,6 +724,7 @@ function overlays(player) {
       sailing ? boat.rotation.y : anchor.rotation.y,
       route,
       sailing,
+      account.life.tick,
     );
   }
   if (mark.visible) {
@@ -675,14 +758,22 @@ function frame(now) {
   previous = now;
   time += dt;
   if (editing) {
-    tester.root.rotation.y = viewAngle;
-    tester.animate(
-      time,
+    for (const ch of previews) {
+      ch.root.rotation.y = viewAngle;
+      ch.animate(
+        time,
+        dt,
+        [0, WALK, RUN, 0][previewMode] * dt,
+        previewMode === 2,
+      );
+    }
+    display.render(
+      renderer,
+      Math.max(...previews.map((ch) => ch.height)),
+      inspectZoom,
       dt,
-      [0, WALK, RUN][previewMode] * dt,
-      previewMode === 2,
+      previewMode === 3 ? draft.build : undefined,
     );
-    display.render(renderer, tester.height, inspectZoom, dt);
   } else {
     advance(dt, ms);
     const position = anchor.getWorldPosition(V());
@@ -694,6 +785,7 @@ function frame(now) {
       travel.view.focus,
       position,
     );
+    shop.update(time);
     const shot = story.update(time, dt, sailing || boarding || returning);
     view.update(dt, position, sailing, shot);
     story.project();
@@ -705,6 +797,10 @@ function frame(now) {
     document.body.classList.add("used");
   if (time > hideAt && !$("message").hidden) $("message").hidden = true;
   requestAnimationFrame(frame);
+}
+if (location.hash === "#builds") {
+  edit();
+  mode(3);
 }
 frame(previous);
 $("loader").hidden = true;

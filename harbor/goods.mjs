@@ -1,0 +1,52 @@
+// Small enamel illustrations, drawn in the same 44-unit space as the dock.
+const sprig =
+  '<path stroke="#e2bb71" d="M12 39 33 6"/><path fill="#91b579" d="M17 31Q5 30 7 20Q17 20 17 31M17 31Q23 21 34 26Q26 35 17 31M22 22Q12 18 16 9Q24 13 22 22M24 19Q31 10 39 15Q35 23 24 19M29 13Q26 6 35 3Q39 10 29 13"/>';
+function seafood(c, b, g = false) {
+  return (
+    '<g transform="rotate(-38 22 22)"><path fill="' +
+    b +
+    '" d="M21 18 17 9Q26 9 29 16M23 29 18 34 16 28"/><path fill="' +
+    c +
+    '" d="M39 22Q30 6 11 20L3 14 5 22 3 30 11 24Q30 38 39 22Z"/><path fill="' +
+    b +
+    '" stroke="none" d="M12 23Q28 29 37 22Q29 35 12 23"/><path fill="none" d="M30 16Q25 22 30 28"/><circle fill="#202425" stroke="#f6df9a" cx="33" cy="21" r="2"/>' +
+    (g
+      ? '<path stroke="#73381e" d="M14 20 17 25M19 18 22 26M24 18 26 25"/>'
+      : '<path stroke="#fff8dc" d="m16 20 8-2"/>') +
+    "</g>"
+  );
+}
+const art = {
+  bag: '<path fill="none" stroke="#e9c07d" stroke-width="3" d="M13 18Q12 2 22 4Q32 2 31 18"/><path fill="#a14d2a" d="M8 16Q22 12 36 16L39 36Q22 43 5 36Z"/><path fill="#d88040" d="M7 12Q22 9 37 12L36 24 22 29 8 24Z"/><path fill="#82391f" d="M19 12H25V35H19Z"/><circle cx="22" cy="26" r="4" fill="#f5ca66"/>',
+  skills:
+    '<path fill="#d48b45" d="M4 36 33 7 36 10 8 40Z"/>' +
+    seafood("#96d9d8", "#4a929b") +
+    '<path fill="#e48b32" d="M32 40Q19 37 26 26L30 32Q35 28 32 21Q46 33 32 40"/><path fill="#ffdf72" stroke="none" d="M32 39Q28 36 34 30Q38 36 32 39"/>',
+  coin: '<g fill="#cc7e18"><ellipse cx="16" cy="31" rx="12" ry="6"/><ellipse cx="16" cy="26" rx="12" ry="6"/><ellipse cx="16" cy="21" rx="12" ry="6"/><ellipse fill="#fbd36c" cx="16" cy="16" rx="12" ry="6"/><circle cx="29" cy="25" r="12" fill="#f7b839"/><circle cx="29" cy="25" r="8" fill="#d08927"/><path fill="#fff1a0" d="m29 19 4 6-4 6-4-6Z"/></g>',
+  fish: seafood("#94d9dc", "#558baf"),
+  mullet: seafood("#ed8b59", "#f6ca6e"),
+  grilled: seafood("#e6ac58", "#a2532d", true),
+  roast:
+    seafood("#e18e45", "#ffce7e", true) +
+    '<g transform="translate(23 19) scale(.53)">' +
+    sprig +
+    "</g>",
+  thyme: sprig,
+  octopus:
+    '<path fill="none" stroke="#f18d82" stroke-width="4" d="M14 21Q10 32 4 28M18 22Q19 42 9 35M22 24Q21 42 29 37M26 23Q37 39 39 27M29 21Q41 26 39 17"/><path fill="#ca6365" d="M12 24Q3 5 22 4Q37 6 30 23Q24 30 12 24"/><path fill="none" stroke="#ffbba1" d="M13 14Q14 8 20 8"/><circle cx="17" cy="19" r="2" fill="#ffe8aa"/><circle cx="25" cy="19" r="2" fill="#ffe8aa"/>',
+  skewer:
+    '<path stroke-width="3" stroke="#edce7f" d="M5 39 39 5"/><g transform="rotate(45 22 22)" fill="#cf623a"><rect x="13" y="4" width="18" height="9" rx="4"/><rect x="12" y="15" width="20" height="9" rx="4"/><rect x="14" y="26" width="16" height="9" rx="4"/><path stroke="#ffc480" stroke-width="3" d="M18 8h7m-8 11h7m-6 11h5"/></g>',
+  pearl:
+    '<circle fill="#c88391" cx="21" cy="24" r="15"/><circle fill="#f9c8c1" cx="23" cy="21" r="12" stroke="none"/><circle cx="26" cy="17" r="5" fill="ivory" stroke="none"/><path fill="#fff7d8" d="M34 1 36 7 42 9 36 11 34 17 32 11 26 9 32 7Z"/>',
+  line: '<g fill="#c7813e"><path d="M4 29 27 5 33 11 10 35Z"/><path stroke="#ffdc95" stroke-width="3" d="m10 20 9 9m-6-12 9 9m-6-12 9 9m-6-12 9 9"/></g><path fill="none" stroke="#fbe7b5" d="M21 17Q36 2 36 25"/><path fill="none" stroke="#b3d5d9" stroke-width="3" d="M36 24Q39 46 25 37Q22 36 23 30L27 33"/>',
+  rod: '<path fill="#e5a757" d="M4 37Q19 10 36 4Q18 20 9 41Z"/><path stroke-width="3" d="m11 28 5 4m2-13 4 3"/><path stroke="#fff5c4" d="m36 5-3 21"/><ellipse fill="#dc562e" cx="33" cy="30" rx="4" ry="7"/>',
+  net: '<path fill="#508087" stroke="#fac97b" d="M23 6Q25 18 39 31Q30 42 4 35Q16 23 23 6Z"/><path stroke="#ffda97" fill="none" d="m17 19 13 17m-18-9 7 10m10-18L13 36m20-11L23 37M23 6Q13 10 17 4Q22 0 23 6Q34 16 38 9"/>',
+  bait: '<path fill="none" stroke="#6a3122" stroke-width="8" d="M8 13C2 35 37 1 33 18S6 28 14 35Q21 41 35 29"/><path fill="none" stroke="#ff9779" stroke-width="5" d="M8 13C2 35 37 1 33 18S6 28 14 35Q21 41 35 29"/>',
+};
+export function icon(id) {
+  return (
+    '<svg aria-hidden="true" viewBox="0 0 44 44" stroke="#482b23" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">' +
+    art[id] +
+    "</svg>"
+  );
+}

@@ -17,8 +17,8 @@ export function studio() {
   ctx.fillRect(0, 0, 768, 768);
   scene.background = new T.CanvasTexture(canvas);
   scene.background.colorSpace = T.SRGBColorSpace;
-  const key = new T.DirectionalLight("#fff0da", 2.718);
-  key.position.set(-3.2, 5.7, 5);
+  const key = new T.DirectionalLight("#fff0da", 2.95);
+  key.position.set(-3.8, 4.9, 5.6);
   key.castShadow = true;
   Object.assign(key.shadow.camera, {
     left: -2,
@@ -33,7 +33,7 @@ export function studio() {
   key.shadow.normalBias = 0.0045;
   const rim = new T.DirectionalLight("#ffd39e", 3.15);
   rim.position.set(3, 3, -4);
-  scene.add(key, rim, new T.HemisphereLight("#f8f5ff", "#f1b891", 1.476));
+  scene.add(key, rim, new T.HemisphereLight("#f8f5ff", "#f1b891", 1.69));
   const floor = new T.Mesh(
     new T.PlaneGeometry(16, 16),
     new T.ShadowMaterial({
@@ -46,14 +46,32 @@ export function studio() {
   floor.receiveShadow = true;
   scene.add(floor);
   let zoom = 1;
-  function render(renderer, height, target, dt) {
+  const mark = new T.Mesh(
+    new T.RingGeometry(0.439, 0.467, 64),
+    new T.MeshBasicMaterial({ color: 0xa8572e, side: T.DoubleSide }),
+  );
+  mark.rotation.x = -Math.PI / 2;
+  mark.scale.y = 1.36;
+  scene.add(mark);
+  const spacing = 1.42;
+  function pickBuild(x) {
+    const worldX =
+      camera.left + (x / innerWidth) * (camera.right - camera.left);
+    const index = 1 + Math.round(worldX / spacing);
+    if (index >= 0 && index <= 2) return index;
+  }
+  function render(renderer, height, target, dt, selected) {
+    mark.visible = selected !== undefined;
+    if (mark.visible) mark.position.set((selected - 1) * spacing, 0.009, 0);
     const w = innerWidth,
       h = innerHeight;
     const bounds = document.getElementById("editor").getBoundingClientRect();
     const width = bounds.width > w * 0.74 ? w : bounds.left;
     const top = document.getElementById("preview").getBoundingClientRect().top;
     zoom += (1 - Math.exp(-18 * dt)) * (target - zoom);
-    const scale = Math.min(top / (height + 0.263), width / 1.84) / zoom;
+    const scale =
+      Math.min(top / (height + 0.263), width / (mark.visible ? 4.46 : 1.84)) /
+      zoom;
     const lift = clamp(1 - zoom, 0, 0.74) * height * 0.522;
     const y = height * 0.5 + lift;
     camera.left = (-0.5 * width) / scale;
@@ -65,5 +83,5 @@ export function studio() {
     camera.updateProjectionMatrix();
     renderer.render(scene, camera);
   }
-  return { scene, render };
+  return { scene, render, spacing, pickBuild };
 }
