@@ -95,60 +95,153 @@ export const rounds = {
     ],
   },
 };
+const gap = ([x, z], [u, v]) => Math.hypot(u - x, v - z);
+const mix = ([x, z], [u, v], f) => [x + f * (u - x), z + f * (v - z)];
+
+// A route vertex is a clearance hint, not a destination. Round its
+// corner only if the entire replacement still fits through the gap.
+function street(nav, points) {
+  const nodes = [points[0]];
+  for (let i = 1; i < points.length - 1; i++) {
+    const a = points[i - 1],
+      b = points[i],
+      c = points[i + 1];
+    const ab = gap(a, b),
+      bc = gap(b, c),
+      r = Math.min(0.78, 0.41 * ab, 0.41 * bc);
+    if (r < 0.05) {
+      nodes.push(b);
+      continue;
+    }
+    const from = mix(b, a, r / ab),
+      to = mix(b, c, r / bc);
+    const arc = [from];
+    for (let k = 1; k <= 6; k++) {
+      const f = k / 6;
+      arc.push(mix(mix(from, b, f), mix(b, to, f), f));
+    }
+    if (
+      arc.every((p, j) => nav.clear(j ? arc[j - 1] : nodes.at(-1), p)) &&
+      nav.clear(to, c)
+    )
+      nodes.push(...arc);
+    else nodes.push(b);
+  }
+  nodes.push(points.at(-1));
+  const lengths = [0];
+  for (let i = 1; i < nodes.length; i++)
+    lengths.push(lengths[i - 1] + gap(nodes[i - 1], nodes[i]));
+  return {
+    length: lengths.at(-1),
+    at(d) {
+      for (let i = 1; i < nodes.length; i++)
+        if (lengths[i] > d)
+          return mix(
+            nodes[i - 1],
+            nodes[i],
+            (d - lengths[i - 1]) / (lengths[i] - lengths[i - 1]),
+          );
+      return nodes.at(-1);
+    },
+  };
+}
+
+// Commit to one side until the next work stop. Keeping the detour
+// local to this trip avoids steering back and forth as the player moves.
+function passBy(nav, start, walker, destination) {
+  const d = gap(start, walker);
+  if (d < 0.86 || d > 2.32 || gap(destination, walker) < 1.3) return;
+  const dx = (walker[0] - start[0]) / d,
+    dz = (walker[1] - start[1]) / d;
+  const cross =
+    (destination[0] - start[0]) * dz - (destination[1] - start[1]) * dx;
+  const side = cross < 0 ? -1 : 1;
+  for (const sign of [side, -side]) {
+    const flank = (f) => [
+      walker[0] + dx * f + sign * dz * 1.04,
+      walker[1] + dz * f - sign * dx * 1.04,
+    ];
+    const before = flank(-0.54),
+      after = flank(0.62);
+    if (
+      !nav.clear(start, before) ||
+      !nav.clear(before, after) ||
+      !nav.clear(after, destination)
+    )
+      continue;
+    const path = street(nav, [start.slice(), before, after, destination]);
+    let clear = true;
+    for (let i = 0; i <= path.length; i += 0.071)
+      if (gap(path.at(i), walker) < 0.88) {
+        clear = false;
+        break;
+      }
+    if (clear) return path;
+  }
+}
+
 export function circuit(nav, { stops, speed }) {
   const legs = stops.map(([x, z], i) => {
     const [u, v] = stops[(i + 1) % stops.length];
-    return nav.route([x, z], [u, v]);
+    return street(nav, [[x, z], ...nav.route([x, z], [u, v])]);
   });
   let index = 0,
-    cursor = 0,
+    distance = 0,
     wait = stops[0][2],
     pace = 0,
-    blocked = 0;
+    detour = null;
   return (person, dt, player, held) => {
-    const p = person.point;
-    let heading = stops[index][3],
-      moved = 0;
+    const p = person.point,
+      yaw = person.root.rotation.y;
     if (held) {
       pace = 0;
-      return [0, person.root.rotation.y];
+      return [0, yaw];
     }
-    if (wait > 0) wait -= dt;
-    else {
-      const goal = legs[index][cursor];
-      if (goal) {
-        const dx = goal[0] - p[0],
-          dz = goal[1] - p[1],
-          d = Math.hypot(dx, dz);
-        heading = Math.atan2(dx, dz);
-        const turn = shortestTurn(person.root.rotation.y, heading);
-        pace = Math.min(speed, pace + dt * 4.1, Math.sqrt(7 * d));
-        const step = Math.min(d, pace * dt * Math.max(0, Math.cos(turn)));
-        const u = p[0] + Math.sin(heading) * step,
-          v = p[1] + Math.cos(heading) * step;
-        const gap = Math.hypot(player.x - u, player.z - v);
-        if (
-          gap < 0.71 &&
-          gap < Math.hypot(player.x - p[0], player.z - p[1]) &&
-          blocked < 1.93
-        ) {
-          pace = 0;
-          blocked += dt;
-          return [0, heading];
-        }
-        p[0] = u;
-        p[1] = v;
-        moved = step;
-        if (gap > 1) blocked = 0;
-        if (d - step < 1e-6) cursor++;
-      }
-      if (cursor === legs[index].length) {
-        cursor = 0;
-        index = (index + 1) % stops.length;
-        pace = 0;
-        wait = stops[index][2];
+    let leg = detour ?? legs[index];
+    const me = [player.x, player.z],
+      proximity = gap(me, p);
+    if (
+      !detour &&
+      wait <= 0 &&
+      proximity < 2.32 &&
+      gap(me, leg.at(distance + proximity)) < 0.82
+    ) {
+      detour = passBy(nav, p, me, leg.at(leg.length));
+      if (detour) {
+        leg = detour;
+        distance = 0;
       }
     }
-    return [moved, heading];
+    const face = (d) => {
+      const [x, z] = leg.at(distance + d);
+      return Math.atan2(x - p[0], z - p[1]);
+    };
+    const heading = face(0.42);
+    // Look up from work before setting off. Give the shoulders a
+    // fraction of a second to follow, then push off the planted foot.
+    if (wait > 0) {
+      wait -= dt;
+      return [0, wait < 0.235 ? heading : stops[index][3]];
+    }
+    const remain = leg.length - distance;
+    const turn = shortestTurn(yaw, heading);
+    pace = Math.min(speed, pace + dt * 2.83, Math.sqrt(4.2 * remain));
+    const step = Math.min(remain, pace * dt * Math.max(0, Math.cos(turn)));
+    const next = leg.at(distance + step);
+    if (gap(me, next) < 0.805 && gap(me, next) < proximity) {
+      pace = 0;
+      return [0, Math.atan2(player.x - p[0], player.z - p[1])];
+    }
+
+    distance += step;
+    p[0] = next[0];
+    p[1] = next[1];
+    if (remain - step < 1e-6) {
+      detour = null;
+      distance = pace = 0;
+      index = (index + 1) % stops.length;
+      wait = stops[index][2];
+    }
+    return [step, heading];
   };
 }

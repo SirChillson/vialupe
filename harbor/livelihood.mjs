@@ -6,6 +6,12 @@ export const items = {
     stack: true,
     about: "Good at any counter in Portus Debitum.",
   },
+  torch: {
+    name: "Pitch torch",
+    slot: "offhand",
+    about:
+      "Pine heartwood bound in pitch-soaked linen. Equip it to light the way.",
+  },
   line: {
     name: "Flax handline",
     about:
@@ -136,7 +142,9 @@ const valid = (n) => Number.isSafeInteger(n) && n > 0 && n <= 1e8;
 export function createLife() {
   const bag = Array(capacity).fill(null);
   bag[0] = { id: "line", qty: 1 };
+  bag[1] = { id: "torch", qty: 1 };
   return {
+    equipment: { offhand: null },
     bag,
     xp: { Fishing: 0, Cooking: 0 },
     fed: 0,
@@ -147,7 +155,7 @@ export function createLife() {
     ground: [],
     breakfast: "new",
     credit: false,
-    shrine:false,
+    shrine: false,
   };
 }
 const stages = [
@@ -171,7 +179,7 @@ export function readLife(raw) {
   s.bag = raw.bag.map((v) => (good(v) ? { id: v.id, qty: v.qty } : null));
   for (const key of ["fed", "pending", "casts", "tick"])
     if (valid(raw[key])) s[key] = raw[key];
-  for (const key of ["credit","paid","shrine"]) s[key] = raw[key] === true;
+  for (const key of ["credit", "paid", "shrine"]) s[key] = raw[key] === true;
   for (const key of skills) if (valid(raw.xp?.[key])) s.xp[key] = raw.xp[key];
   if (stages.includes(raw.breakfast)) s.breakfast = raw.breakfast;
   if (Array.isArray(raw.ground))
@@ -184,6 +192,20 @@ export function readLife(raw) {
           v.point.every(Number.isFinite),
       )
       .slice(0, capacity);
+  const hand = raw.equipment?.offhand;
+  if (good(hand) && items[hand.id].slot === "offhand")
+    s.equipment.offhand = { id: hand.id, qty: 1 };
+  // One gift for pre-equipment saves, even with every bag slot full.
+  if (
+    !raw.equipment &&
+    !count(s, "torch") &&
+    !s.ground.some((v) => v.id === "torch")
+  ) {
+    const index = s.bag.indexOf(null);
+    const torch = { id: "torch", qty: 1 };
+    if (index < 0) s.equipment.offhand = torch;
+    else s.bag[index] = torch;
+  }
   return s;
 }
 // Work on a small copy. Capacity is checked after inputs are consumed, so the
@@ -305,6 +327,22 @@ export function act(s, c) {
           qty * p +
           " obols",
       };
+    }
+    case "equip": {
+      const key = items[slot?.id]?.slot;
+      if (!key) return { error: "You can’t equip that." };
+      [s.equipment[key], s.bag[index]] = [slot, s.equipment[key]];
+      settle(s);
+      return {};
+    }
+    case "unequip": {
+      const key = items[id]?.slot;
+      if (!key || s.equipment[key]?.id !== id)
+        return { error: "That isn’t equipped." };
+      const error = exchange(s, {}, { [id]: 1 });
+      if (error) return { error };
+      s.equipment[key] = null;
+      return {};
     }
     case "move": {
       if (!slot || !Number.isInteger(c.to) || c.to < 0 || c.to >= capacity)

@@ -74,7 +74,7 @@ test("a fresh character can afford better equipment and train both skills", () =
   assert.equal(count(s, "fish"), 8);
   assert.equal(rank(s.xp.Fishing), 2);
   for (let i = 0; i < 8; i++) run(s, "cook", "grilled");
-  run(s, "eat", null, { index: 1 });
+  run(s, "eat", null, { index: s.bag.findIndex((v) => v?.id === "grilled") });
   run(s, "sell", "grilled", { shop: "counter", qty: 7 });
   assert.equal(count(s, "coin"), 28);
   run(s, "buy", "rod", { shop: "fish" });
@@ -132,7 +132,7 @@ test("a full bag permits in-place cooking, defers earnings and never loses goods
   assert.equal(used(s), capacity);
   settle(s, 5);
   assert.equal(s.pending, 5);
-  run(s, "eat", null, { index: 1 });
+  run(s, "eat", null, { index: s.bag.findIndex((v) => v?.id === "grilled") });
   assert.equal(s.pending, 0);
   assert.equal(count(s, "coin"), 5);
   settle(s, 5);
@@ -159,7 +159,7 @@ test("merchant quotes vary, invalid requests cannot change state and bait stacks
   reject(s, { type: "drop", index: 0, point: [NaN, 1] });
   run(s, "buy", "bait", { shop: "fish", qty: 2 });
   run(s, "buy", "bait", { shop: "fish", qty: 3 });
-  assert.equal(used(s), 3);
+  assert.equal(used(s), 4);
   assert.equal(count(s, "bait"), 5);
   assert.ok(
     quote(s, "counter", "grilled", true) > quote(s, "fruit", "grilled", true),
@@ -168,9 +168,8 @@ test("merchant quotes vary, invalid requests cannot change state and bait stacks
 test("rearranged stacks and dropped gear persist, a replacement line is free", () => {
   let s = createLife();
   stock(s, "coin", 12);
-  run(s, "move", null, { index: 0, to: 1 });
-  for (let index = 0; index < 2; index++)
-    run(s, "drop", null, { index, point: [1, 2] });
+  run(s, "move", null, { index: 0, to: 2 });
+  for (const index of [0, 2, 1]) run(s, "drop", null, { index, point: [1, 2] });
   s = readLife(JSON.parse(JSON.stringify(s)));
   assert.equal(used(s), 0);
   reject(s, { type: "catch", id: "shallows" });
@@ -178,7 +177,8 @@ test("rearranged stacks and dropped gear persist, a replacement line is free", (
   run(s, "pickup", null, { index: 0 });
   assert.equal(count(s, "coin"), 12);
   assert.equal(s.ground[0].id, "line");
-  assert.equal(s.ground.length, 1);
+  assert.equal(s.ground.length, 2);
+  assert.equal(s.ground[1].id, "torch");
 });
 test("each breakfast outcome awards credit once, the stool requires the spring story", () => {
   for (const [ending, path] of Object.entries({
@@ -296,4 +296,28 @@ test("discarding equipment before the catch cannot earn XP", () => {
   assert.ok(clock.advance(7)[0].error);
   assert.equal(s.xp.Fishing, 0);
   assert.equal(clock.job, null);
+});
+
+test("a legacy save receives one torch, with no item loss even at capacity", () => {
+  const old = createLife();
+  delete old.equipment;
+  old.bag[1] = null;
+  let s = readLife(structuredClone(old));
+  assert.equal(count(s, "torch"), 1);
+  reject(s, { type: "equip", index: 0 });
+  run(s, "equip", null, { index: 1 });
+  s = readLife(s);
+  assert.equal(count(s, "torch"), 0);
+  assert.equal(s.equipment.offhand.id, "torch");
+  run(s, "unequip", "torch");
+  reject(s, { type: "unequip", id: "torch" });
+  assert.equal(count(readLife(s), "torch"), 1);
+  while (used(old) < capacity) stock(old, "fish");
+  s = readLife(old);
+  assert.deepEqual(s.bag, old.bag);
+  assert.equal(s.equipment.offhand.id, "torch");
+  reject(s, { type: "unequip", id: "torch" });
+  run(s, "drop", null, { index: 2, point: [1, 0] });
+  run(s, "unequip", "torch");
+  assert.equal(s.bag[2].id, "torch");
 });

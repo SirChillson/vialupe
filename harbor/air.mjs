@@ -52,7 +52,7 @@ function gull(scene) {
 }
 
 // Soft particles are drawn together. Smoke goes inland with the breeze.
-function smoke(scene) {
+function smoke(scene, night) {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = 64;
   const c = canvas.getContext("2d"),
@@ -100,6 +100,7 @@ function smoke(scene) {
   cloud.frustumCulled = false;
   scene.add(cloud);
   return (t) => {
+    mat.opacity = 1 - night.value * 0.73;
     for (const [j, [x, y, z]] of sources.entries())
       for (let i = 0; i < 12; i++) {
         const f = (i / 12 + t * 0.257) % 1;
@@ -115,8 +116,8 @@ function smoke(scene) {
   };
 }
 
-export function air(scene) {
-  const plume = smoke(scene);
+export function air(scene, night) {
+  const plume = smoke(scene, night);
   const gulls = Array.from({ length: 9 }, () => gull(scene));
   const random = dice(445),
     drift = new T.BufferGeometry(),
@@ -128,6 +129,12 @@ export function air(scene) {
     drift,
     new T.PointsMaterial({
       color: "#ffeb97",
+      onBeforeCompile(shader) {
+        shader.fragmentShader = shader.fragmentShader.replace(
+          "#include <color_fragment>",
+          "#include <color_fragment>\n diffuseColor.a*=1.-smoothstep(.065,.49,length(gl_PointCoord-.5));",
+        );
+      },
       size: 0.038,
       transparent: true,
       opacity: 0.68,
@@ -136,16 +143,28 @@ export function air(scene) {
   );
   scene.add(motes);
   const haze = new T.ShaderMaterial({
+    uniforms: { night },
     side: T.BackSide,
     depthWrite: false,
     vertexShader: `varying vec3 direction;
      void main(){direction=position;gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*position,1.);}`,
     fragmentShader: `varying vec3 direction;
+     uniform float night;
+     float star(vec2 p){
+       vec2 id=floor(p);
+       float seed=fract(sin(dot(id,vec2(12.9898,78.233)))*43758.54);
+       float d=length(fract(p)-.5);
+       return step(.975,seed)*(1.-smoothstep(.012,.107,d));
+     }
      void main(){
        vec3 n=normalize(direction);
        vec3 sky=mix(vec3(.67,.78,.74),vec3(.17,.5,.75),smoothstep(-.025,.46,n.y));
        float sun=pow(max(0.,dot(n,normalize(vec3(-.84,.33,.47)))),12.);
-       gl_FragColor=vec4(sky+sun*vec3(.32,.17,.058),1.);
+       float glow=max(0.,dot(n,normalize(vec3(-.92,.048,.38))));
+       float stars=star(n.xz*114.+n.y*97.)*smoothstep(-.02,.12,n.y);
+       vec3 blue=mix(vec3(.0144,.0284,.0802),vec3(.003,.008,.029),smoothstep(-.01,.31,n.y));
+       blue+=vec3(.34,.58,.94)*(.21*pow(glow,123.)+smoothstep(.9995,.99968,glow)+.72*stars);
+       gl_FragColor=vec4(mix(sky+sun*vec3(.32,.17,.058),blue,night),1.);
        #include <colorspace_fragment>
      }`,
   });
@@ -157,6 +176,8 @@ export function air(scene) {
     breezeTime.value = t;
     sky.position.copy(player);
     plume(t);
+    motes.material.opacity = 0.68 + 0.28 * night.value;
+    motes.material.size = 0.052 + 0.036 * night.value;
     const attr = drift.attributes.position;
     for (let i = 0; i < attr.count; i++) {
       const j = i * 3;
@@ -175,7 +196,7 @@ export function air(scene) {
       gulls[i](
         t + 4 * i,
         x,
-        4.51 + 0.61 * (i % 4) + 1.26 * cos(a * 2),
+        4.51 + night.value * 18 + 0.61 * (i % 4) + 1.26 * cos(a * 2),
         z,
         Math.atan2(-sin(a) * (9 + (i % 3)), cos(a) * 13),
         0.24 + 0.09 * sin(a * 3),

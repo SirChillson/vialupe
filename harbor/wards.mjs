@@ -1,4 +1,3 @@
-import * as T from "three";
 import {
   group,
   box,
@@ -37,33 +36,8 @@ export function planter(g, r) {
   }
   garden(group(g, 0, 0.159, 0), r * 0.86, r * 0.86);
 }
-export function flame(g, scale = 1) {
-  const f = group(g);
-  for (let i = 0; i < 7; i++) {
-    const p = group(f, 0, 0, 0, i * 2.4);
-    egg(
-      p,
-      i % 2 ? "#ff9c21" : "#ffce4d",
-      0.143,
-      0.23,
-      0.067,
-      0.116,
-      0.28 + 0.21 * random(),
-      0.095,
-    ).rotation.z = (i % 3) * 0.23;
-  }
-  batch(f);
-  f.children[0].material = new T.MeshBasicMaterial({ vertexColors: true });
-  return (t) =>
-    f.scale.set(
-      scale,
-      scale * (1 + 0.19 * sin(t * 9) + 0.11 * sin(t * 7)),
-      scale,
-    );
-}
 // Gates align with the paved axis on one side and the dirt approach on the other.
-export function wards(scene, blocks, { crate, pot }) {
-  const steps = [];
+export function wards(scene, blocks, { crate, pot, lights }) {
   function section(x, z, paint, yaw = 0) {
     const root = group(scene, x, 0, z, yaw);
     paint(root);
@@ -123,6 +97,11 @@ export function wards(scene, blocks, { crate, pot }) {
       r = east ? 2.95 : 2.14,
       h = east ? 5.04 : 3.03,
       w = east ? 1.54 : 0.83;
+    if (east) {
+      for (const k of [-1, 1])
+        lights.lantern(x + w / 2, 2.47, z + k * r, pi / 2);
+    } else
+      lights.lantern(x - r, 2.03, z + (Math.sign(z) * w) / 2, z < 0 ? pi : 0);
     section(
       x,
       z,
@@ -362,7 +341,7 @@ export function wards(scene, blocks, { crate, pot }) {
     [38.64, -10.6, 0.89, 2],
     [43.14, -10.72, 0.71, 1.81],
   );
-  steps.push(flame(group(scene, 41, 0.17, -10.27), 1.17));
+  lights.flame(group(scene, 41, 0.08, -10.21), 0.91, 0.63, 5.8, 5);
   section(44.3, -5.67, (g) => {
     box(g, shade, 0, 0.43, 0, 1.79, 0.86, 2.3);
     box(g, iron, 0, 0.922, 0, 1.86, 0.132, 2.39);
@@ -375,33 +354,90 @@ export function wards(scene, blocks, { crate, pot }) {
         random() * 1.52 - 0.78,
         0.141,
       );
-    for (const k of [-1, 1]) {
-      box(g, beam, 0.768, 1.56, k * 1.23, 0.17, 3.12, 0.17);
-      rod(g, beam, [0.78, 3.1, k * 1.23], [-1.46, 2.61, k * 1.23], 0.1);
+    // The coals are open to the sky. A firebrick back and cheeks
+    // shield the wall, and the tuyere enters at the depth of the fuel.
+    for (let j = 0; j < 7; j++) {
+      for (let k = -2; k <= 2; k++)
+        box(
+          g,
+          (j + k) % 3 ? "#944731" : "#b46442",
+          0.77,
+          0.981 + j * 0.187,
+          k * 0.472,
+          0.273,
+          0.176,
+          0.456,
+        );
+      for (const side of [-1, 1])
+        for (let i = 0; i < 3 - j * 0.5; i++)
+          box(
+            g,
+            j % 2 ? "#8a4533" : "#c1734a",
+            0.412 - i * 0.423,
+            0.99 + j * 0.184,
+            side * 1.071,
+            0.408,
+            0.169,
+            0.221,
+          );
     }
-    for (let j = 0; j < 11; j++)
-      box(
-        g,
-        j % 3 ? rust : "#f4c994",
-        -0.36,
-        2.93,
-        (j - 5) * 0.269,
-        2.57,
-        0.111,
-        0.266,
-      ).rotation.z = 0.219;
+    for (let i = 0; i < 6; i++)
+      box(g, "#c29261", 0.761, 2.238, (i - 2.5) * 0.425, 0.38, 0.138, 0.416);
+    rod(g, iron, [0.93, 1.12, 0], [0.39, 1.12, 0], 0.142, 0.092, 10);
+    for (const k of [-1, 1])
+      for (let j = 0; j < 4; j++)
+        box(
+          g,
+          j % 2 ? sand : shade,
+          -0.901,
+          0.132 + j * 0.208,
+          k * 0.54,
+          0.061,
+          0.184,
+          1.061,
+        );
     cylinder(g, beam, -1.68, 0.426, 0.8, 0.389, 0.852, 0.354, 9);
     box(g, iron, -1.68, 0.961, 0.8, 0.47, 0.21, 0.49);
     box(g, iron, -1.68, 1.11, 0.8, 0.52, 0.15, 0.88);
     rod(g, iron, [-1.68, 1.1, 0.38], [-1.68, 1.12, -0.14], 0.105, 0.027);
-    crate(g, -1.42, 0, -0.92);
+    // Iron quench tub, drawn close to the anvil.
+    cylinder(g, iron, -1.56, 0.341, -0.92, 0.324, 0.68, 0.427, 12);
+    for (const h of [0.123, 0.574, 0.672])
+      cylinder(
+        g,
+        "#85766a",
+        -1.56,
+        h,
+        -0.92,
+        0.354 + h * 0.14,
+        0.043,
+        0.359 + h * 0.14,
+        12,
+      );
+    cylinder(g, "#377374", -1.56, 0.695, -0.92, 0.391, 0.016, 0.399, 12);
+    for (const k of [-1, 1])
+      rod(
+        g,
+        iron,
+        [-1.42, 0.708, -0.89],
+        [-1.68, 0.988, -0.93 + k * 0.09],
+        0.021,
+      );
   });
   blocks.push(
     [44.3, -5.67, 1.25, 1.61],
     [42.67, -4.87, 0.64],
     [42.88, -6.59, 0.69, 0.7],
   );
-  steps.push(flame(group(scene, 44.16, 1.06, -5.67), 1.34));
+  lights.flame(group(scene, 44.09, 1.071, -5.67), 1.07, 0.786, 8.6, 6.4);
+  for (const side of [-1, 1])
+    lights.flame(
+      group(scene, 44.06, 1.073, -5.67 + side * 0.517),
+      0.55,
+      0.472,
+      0,
+      0,
+    );
   // A loading yard on the north quay. Bolt ends and a suspended hook face the water.
   section(-4, -29, (g) => {
     cylinder(g, shade, 0, 0.23, 0, 0.985, 0.46, 0.9, 10);
@@ -417,5 +453,4 @@ export function wards(scene, blocks, { crate, pot }) {
     for (const k of [-1, 1]) coil(g, 0.28, 0.06, k * 1.26, 0.32);
   });
   blocks.push([-4, -29, 1.21]);
-  return (t) => steps.forEach((f) => f(t));
 }

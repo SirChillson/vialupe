@@ -111,7 +111,7 @@ function shoals(scene, register) {
     );
   };
 }
-function hearth(scene, register, blocks) {
+function hearth(scene, register, blocks, lights) {
   const x = -2.94,
     z = -1.07,
     g = group(scene, x, 0, z);
@@ -169,15 +169,7 @@ function hearth(scene, register, blocks) {
     box(g, "#58433b", 0, 0.506, a * 0.307, 0.786, 0.035, 0.031);
   batch(g);
   shadow(g, 0, 0.017, 0, 1.7);
-  const flames = Array.from({ length: 7 }, (_, i) => {
-    const sprite = new T.Mesh(
-      new T.ConeGeometry(0.077, 0.32, 5),
-      new T.MeshBasicMaterial({ color: i % 2 ? 0xffce48 : 0xff7723 }),
-    );
-    sprite.position.set(0.234 * sin(4 * i), 0.546, 0.194 * cos(4 * i));
-    g.add(sprite);
-    return sprite;
-  });
+  lights.flame(group(g, 0, 0.397, 0), 0.453, 0.502, 2.73, 4);
   register(
     "hearth",
     g,
@@ -190,12 +182,6 @@ function hearth(scene, register, blocks) {
     ["cook"],
   );
   blocks.push([x, z, 0.53]);
-  return (t) =>
-    flames.forEach((f, i) => {
-      f.scale.y = 0.73 + 0.34 * sin(t * 7 + i * 12) + 0.22 * cos(t * 13 + i);
-      f.position.y = 0.39 + 0.152 * f.scale.y;
-      f.rotation.z = 0.19 * cos(t * 7 + i);
-    });
 }
 function breakfast(scene, register) {
   const g = group(scene, -1.83, 0, 3.44);
@@ -366,10 +352,10 @@ function tools(scene) {
     }
   };
 }
-export function worksites(scene, register, targets, blocks) {
+export function worksites(scene, register, targets, blocks, lights) {
   const water = shoals(scene, register),
-    fire = hearth(scene, register, blocks),
     props = tools(scene);
+  hearth(scene, register, blocks, lights);
   const supply = breakfast(scene, register),
     piles = drops(scene, register);
   for (const shop of ["fruit", "fish"])
@@ -389,7 +375,7 @@ export function worksites(scene, register, targets, blocks) {
     },
     update(t, s, player, job, f) {
       water(t, s.tick);
-      fire(t);
+
       props(player, job, t, f);
     },
   };

@@ -18,7 +18,6 @@ import {
 import { column, olive, cypress, barrel, coil } from "./craft.mjs";
 import { verge, reserved } from "./landscape.mjs";
 import { terrainY, river, streamEdge, rows } from "./town.mjs";
-import { flame } from "./wards.mjs";
 
 const oak = "#75452d",
   wood = "#ad7040",
@@ -150,6 +149,22 @@ function tent(g, stripe) {
         0.054,
         0.573,
       ).rotation.z = -k * 0.843;
+    for (let j = -3; j <= 3; j++) {
+      rod(
+        g,
+        j % 3 ? stripe : cut,
+        [0, 2.064, j * 0.568],
+        [k * 1.879, -0.021, j * 0.568],
+        0.026,
+        0.037,
+        5,
+      );
+    }
+    for (const side of [-1, 1]) {
+      const stake = group(g, 2.079 * side, 0.044, k * 2);
+      cylinder(stake, oak, 0, 0, 0, 0.047, 0.38, 0.046, 6);
+      cylinder(stake, cut, 0, 0.097, 0, 0.063, 0.092, 0.061, 6);
+    }
     box(g, oak, 0, 0.923, k * 1.78, 0.082, 2.44, 0.105);
     for (const side of [-1, 1])
       rod(g, cut, [0, 2.09, k * 1.72], [2.25 * side, -0.12, k * 2.02], 0.027);
@@ -163,8 +178,9 @@ function tent(g, stripe) {
   box(g, "#775c45", 0, 0.035, 0, 3.82, 0.217, 3.58);
   barrel(g, -0.68, 1.69, 0.8);
 }
+const millAxis = 6.12;
 function beacon(g, mill) {
-  const top = mill ? 3.97 : 8.67,
+  const top = mill ? 6.84 : 8.67,
     bottom = mill ? 2.1 : 2.67;
   profile(
     g,
@@ -224,7 +240,7 @@ function beacon(g, mill) {
       box(wall, ivory, 0, top - 0.521, bottom * 0.738, 0.62, 0.095, 0.38);
     }
   }
-  const entry = group(g, 0, 0, 0, pi / 14);
+  const entry = group(g, 0, 0, 0, mill ? -pi / 14 : pi / 14);
   for (const side of [-1, 1]) {
     for (let j = 0; j < 4; j++)
       box(
@@ -255,9 +271,101 @@ function beacon(g, mill) {
     box(entry, lime, k * 0.732, 1.09, bottom * 0.958, 0.173, 2.35, 0.255);
   box(entry, wood, 0, 2.27, bottom * 0.952, 1.89, 0.186, 0.33);
   if (mill) {
-    cylinder(g, rust, 0, 4.71, 0, 1.98, 1.42, 0.12, 14);
-    egg(g, brass, 0, 5.46, 0, 0.137);
-    rod(g, oak, [0, 3.56, 1.35], [0, 3.56, 2.37], 0.157);
+    // The gearing sits in a timber collar. Keep even the lowest spar
+    // above the lintel and outboard of the conical roof.
+    for (const [y, r, h, color] of [
+      [0.27, 2.17, 0.31, rock],
+      [2.49, 1.976, 0.087, lime],
+      [4.39, 1.81, 0.124, wood],
+      [6.52, 1.62, 0.29, oak],
+      [6.81, 1.79, 0.21, wood],
+    ])
+      cylinder(g, color, 0, y, 0, r, h, r, 14);
+    for (let k = 0; k < 14; k++) {
+      const p = group(g, 0, 0, 0, (k * tau) / 14 + pi / 14);
+      box(p, wood, 0, 6.53, 1.61, 0.123, 0.59, 0.33);
+      if (k % 3 === 0) {
+        const frame = group(p, 0, 3.66, 1.769);
+        frame.rotation.x = -0.09;
+        box(frame, "#44352c", 0, 0, 0, 0.534, 0.938, 0.084);
+        for (const sign of [-1, 1]) {
+          box(frame, ivory, sign * 0.309, 0, 0, 0.101, 1.117, 0.13);
+          box(frame, oak, sign * 0.105, 0, 0.065, 0.051, 0.958, 0.071);
+          box(frame, lime, 0, sign * 0.49, 0.078, 0.79, 0.112, 0.26);
+        }
+      }
+      for (let j = 0; j < 3; j++)
+        box(
+          p,
+          k % 3 ? rock : "#99795c",
+          (j - 1) * 0.298,
+          0.55,
+          2.027,
+          0.288,
+          0.189,
+          0.097,
+        );
+    }
+    for (let j = 0; j < 6; j++) {
+      const r = 2.027 - j * 0.311;
+      cylinder(
+        g,
+        j % 2 ? "#b85134" : "#c95e3a",
+        0,
+        7.093 + j * 0.245,
+        0,
+        r,
+        0.286,
+        r - 0.342,
+        28,
+      );
+      for (let i = 0; i < 28; i++) {
+        const p = group(g, 0, 0, 0, (i * tau) / 28);
+        rod(
+          p,
+          "#e58959",
+          [0, 6.958 + j * 0.245, r],
+          [0, 7.192 + j * 0.245, r - 0.29],
+          0.032,
+          0.026,
+          5,
+        );
+      }
+    }
+    egg(g, brass, 0, 8.56, 0, 0.137, 0.23, 0.137);
+    rod(g, oak, [0, millAxis, 1.26], [0, millAxis, 2.61], 0.196, 0.16, 10);
+    for (const z of [1.72, 2.17])
+      rod(
+        g,
+        brass,
+        [0, millAxis, z],
+        [0, millAxis, z + 0.09],
+        0.218,
+        0.218,
+        12,
+      );
+    for (let j = 0; j < 6; j++)
+      box(
+        entry,
+        j % 2 ? wood : oak,
+        0,
+        1.39 + j * 0.121,
+        2.192,
+        0.164,
+        0.094,
+        0.056,
+      );
+    for (let j = 0; j < 3; j++)
+      box(
+        entry,
+        lime,
+        0,
+        0.067 + j * 0.116,
+        2.212,
+        1.94 - j * 0.138,
+        0.128,
+        0.74 - j * 0.189,
+      );
   } else {
     cylinder(g, lime, 0, 8.81, 0, 2.37, 0.26, 2.37, 14);
     cylinder(g, blue, 0, 9.05, 0, 2.29, 0.21, 2.29, 14);
@@ -289,6 +397,61 @@ function span(g, stone) {
       else cylinder(p, "#594539", 0, 0.003, k * 1.6, 0.026, 0.015, 0.026, 5);
     }
   }
+  // Downstream faces of the cutwaters and a dressed arch ring are
+  // visible from the bank and in the reflection under the crossing.
+  if (stone) {
+    for (const side of [-1, 1]) {
+      for (let j = 0; j < 4; j++) {
+        box(
+          g,
+          j % 2 ? rock : lime,
+          side * 3.58,
+          -0.212 - j * 0.388,
+          0,
+          1.33,
+          0.374,
+          3.94,
+        );
+      }
+      for (let k = -9; k <= 9; k++) {
+        const a = (k * pi) / 19;
+        const p = group(
+          g,
+          3.05 * sin(a),
+          -0.917 + 0.651 * cos(a),
+          1.693 * side,
+        );
+        box(
+          p,
+          k % 3 ? lime : "#d4aa7f",
+          0,
+          0,
+          0,
+          0.49 * cos(a) + 0.043,
+          0.478,
+          0.38,
+        ).rotation.z = -0.22 * sin(a);
+      }
+    }
+  } else {
+    for (let i = -11; i <= 11; i++) {
+      const plank = group(g, 0.4 * i, 0.002, 0);
+      for (let j = 0; j < 3; j++) {
+        const x = sin(i * 16 + j * 2.17) * 0.142,
+          z = sin(i * 12 + j) * 1.23;
+        box(
+          plank,
+          j === 1 ? "#865332" : "#bf804c",
+          x,
+          0,
+          z,
+          0.013,
+          0.005,
+          0.39 + 0.19 * cos(i * j),
+        ).rotation.y = 0.025 * sin(j + i);
+      }
+    }
+  }
   for (const k of [-1, 1]) {
     box(g, stone ? rock : oak, 0, -0.282, k * 1.47, 9.11, 0.237, 0.284);
     for (let i = -2; i <= 2; i++) {
@@ -300,6 +463,13 @@ function span(g, stone) {
         cylinder(p, oak, 0, -0.438, 0, 0.13, 2.66, 0.131, 8);
         for (let j = 0; j < 3; j++)
           cylinder(p, cut, 0, 0.661 + j * 0.053, 0, 0.15, 0.046, 0.148, 8);
+        cylinder(p, cut, 0, 0.897, 0, 0.112, 0.023, 0.111, 8);
+        cylinder(p, oak, 0, 0.91, 0, 0.058, 0.008, 0.055, 8);
+        cylinder(p, "#583724", 0, -0.361, 0, 0.139, 0.181, 0.143, 8);
+        if (i < 2)
+          rod(p, oak, [0, -0.753, 0], [1.074, -0.158, 0], 0.075, 0.071, 6);
+        if (i > -2)
+          rod(p, oak, [0, -0.753, 0], [-1.074, -0.158, 0], 0.075, 0.071, 6);
         if (i < 2)
           line(
             p,
@@ -313,11 +483,25 @@ function span(g, stone) {
           );
       }
     }
-    if (stone) box(g, lime, 0, 0.614, k * 1.88, 8.59, 0.19, 0.266);
+    if (stone)
+      for (let i = -4; i <= 4; i++) {
+        box(
+          g,
+          i % 3 ? lime : "#f6d5ae",
+          i * 0.961,
+          0.614,
+          k * 1.88,
+          0.946,
+          0.199,
+          0.27,
+        );
+        if (Math.abs(i) % 2 === 1)
+          box(g, rock, i * 0.961, 0.761, k * 1.88, 0.096, 0.092, 0.235);
+      }
   }
 }
 
-export function countryside(scene, blocks, register, { pot, crate }) {
+export function countryside(scene, blocks, register, { pot, crate, lights }) {
   const random = dice(227),
     landmarks = [],
     updates = [],
@@ -339,6 +523,12 @@ export function countryside(scene, blocks, register, { pot, crate }) {
   for (const [i, z] of river.crossings.entries()) {
     const p = group(scene, river.x, 0, z);
     span(p, !i);
+    // The west approach has a lamp, backed by the last rail post.
+    const end = -4.32;
+    cylinder(p, oak, end, 1.63, -1.87, 0.095, 1.65, 0.087, 8);
+    for (const y of [1.01, 1.93, 2.32])
+      cylinder(p, brass, end, y, -1.87, 0.108, 0.06, 0.108, 8);
+    lights.lantern(river.x + end, 1.985, z - 1.79);
     batch(p);
     for (const k of [-1, 1]) blocks.push([75, z + k * 1.894, 4.78, 0.344]);
   }
@@ -351,7 +541,7 @@ export function countryside(scene, blocks, register, { pot, crate }) {
     "The stone on the seaward side has worn as smooth as soap.",
     "#c75c3e",
   );
-  updates.push(flame(group(light, 0, 9.9, 0), 2.67));
+  lights.flame(group(light, 0, 9.846, 0), 1.712, 1.38, 24, 11);
   // A half-planked ship on stocks. The yard faces the crane and slipway.
   asset(
     13,
@@ -435,21 +625,53 @@ export function countryside(scene, blocks, register, { pot, crate }) {
     "#b47b48",
     pi,
   );
-  const wheel = group(mill, 0, 3.56, 2.32);
+  const bracket = pi + (3 * pi) / 14;
+  lights.lantern(
+    39 + 1.931 * sin(bracket),
+    mill.position.y + 2.07,
+    47 + 1.931 * cos(bracket),
+    bracket,
+  );
+  const wheel = group(mill, 0, millAxis, 2.51);
+  wheel.name = "Mill sails";
   for (let i = 0; i < 8; i++) {
     const p = group(wheel);
     p.rotation.z = (i * pi) / 4;
-    box(p, oak, 0, 1.54, 0, 0.058, 3.17, 0.058);
-    faces(p, ivory, [
-      [0, 0.57, 0],
-      [0, 3.12, 0],
-      [0.877, 3.03, -0.145],
-    ]);
-    rod(p, cut, [0, 0.57, 0], [0.88, 3.03, -0.145], 0.023);
+    rod(p, oak, [0, 0.025, 0], [0, 3.36, 0], 0.071, 0.039, 7);
+    for (const y of [0.58, 2.97, 3.14])
+      rod(p, cut, [0, y, 0], [0, y + 0.046, 0], 0.067, 0.064, 8);
+    // Billowed linen panels stitched to the spar, with a reinforced foot.
+    const cloth = (u, v) => [
+      u * v * 1.013,
+      0.69 + 2.46 * v - u * v * 0.105,
+      0.022 - 0.135 * u + 0.17 * v * sin(pi * u),
+    ];
+    for (let j = 0; j < 8; j++)
+      for (let k = 0; k < 5; k++) {
+        const u = k / 5,
+          v = j / 8,
+          a = cloth(u, v),
+          b = cloth(u + 0.2, v),
+          c = cloth(u + 0.2, v + 0.125),
+          d = cloth(u, v + 0.125);
+        faces(p, j === 7 ? (i % 2 ? rust : blue) : k % 2 ? "#f1cb8c" : ivory, [
+          a,
+          b,
+          c,
+          c,
+          d,
+          a,
+        ]);
+      }
+    rod(p, cut, cloth(0, 0), cloth(1, 1), 0.022);
+    rod(p, cut, cloth(1, 1), [2.31, 2.31, 0], 0.019);
+    rod(p, cut, [0, 3.32, 0], [2.35, 2.35, 0], 0.015);
   }
-  egg(wheel, wood, 0, 0, 0, 0.23);
+  rod(wheel, wood, [0, 0, -0.13], [0, 0, 0.146], 0.35, 0.279, 12);
+  rod(wheel, brass, [0, 0, 0.15], [0, 0, 0.193], 0.259, 0.23, 12);
+  egg(wheel, oak, 0, 0, 0.197, 0.129, 0.129, 0.081);
   batch(wheel);
-  updates.push((t) => (wheel.rotation.z = -0.44 * t));
+  updates.push((t) => (wheel.rotation.z = -0.394 * t + 0.103 * sin(t * 0.7)));
   for (const [x, z, d] of rows)
     asset(
       x,
@@ -532,21 +754,47 @@ export function countryside(scene, blocks, register, { pot, crate }) {
         0.217,
         0.23,
       );
-    for (let i = 0; i < 6; i++)
-      box(
-        group(g, 0, 0.11, 0, i * 0.594),
-        oak,
-        0,
-        0.028 * i,
-        0,
-        1.14,
-        0.131,
-        0.153,
+    cylinder(g, "#493029", 0, 0.055, 0, 0.694, 0.123, 0.66, 14);
+    for (let i = 0; i < 7; i++) {
+      const log = group(g, 0, 0.157 + 0.026 * i, 0, i * 2.41);
+      rod(
+        log,
+        i % 2 ? "#41281f" : "#693826",
+        [0, 0, -0.591],
+        [0, 0, 0.571],
+        0.107,
+        0.092,
+        8,
       );
+      for (const side of [-1, 1]) {
+        rod(
+          log,
+          "#ae643a",
+          [0, 0, side * 0.554],
+          [0, 0, side * 0.599],
+          0.082,
+          0.081,
+          8,
+        );
+        rod(
+          log,
+          "#744128",
+          [0, 0, side * 0.598],
+          [0, 0, side * 0.603],
+          0.05,
+          0.046,
+          8,
+        );
+      }
+    }
   });
   blocks.push([95, 35.81, 1.11]);
-  updates.push(
-    flame(group(scene, 95, terrainY(95, 35.81) + 0.19, 35.81), 1.48),
+  lights.flame(
+    group(scene, 95, terrainY(95, 35.81) + 0.223, 35.81),
+    1.21,
+    1.04,
+    11.9,
+    7.82,
   );
   // Ancient enclosure on the far bank. Ragged heights preserve sight lines
   // into the clearing and the broken lintel frames the road from the west.

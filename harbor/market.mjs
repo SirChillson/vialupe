@@ -176,7 +176,7 @@ function bellArch(scene, blocks, register) {
 
   return bells;
 }
-function shrine(scene, blocks, register) {
+function shrine(scene, blocks, register, lights) {
   const g = group(scene, gateX - 0.32, 0, gateZ - 2.42);
   blocks.push([...atArch(-0.32, -2.42), 0.87, 0.6]);
   for (const [y, w, h, c] of [
@@ -240,7 +240,7 @@ function shrine(scene, blocks, register) {
       0.044,
       0.014,
     );
-  const flames = [];
+
   for (const a of [-1, 1]) {
     egg(g, stone, a * 0.247, 1.94, 0, 0.055, 0.18, 0.064).rotation.z =
       -a * 0.62;
@@ -249,14 +249,14 @@ function shrine(scene, blocks, register) {
   }
   batch(g);
   for (const a of [-1, 1]) {
-    const flame = group(g, a * 0.52, 1.31, 0.09);
-    egg(flame, "#ff9d25", 0, 0.081, 0, 0.066, 0.168, 0.065);
-    egg(flame, "#fff39b", 0, 0.047, 0.043, 0.047, 0.11, 0.046);
-    batch(flame);
-    flame.children[0].material = new T.MeshBasicMaterial({
-      vertexColors: true,
-    });
-    flames.push(flame);
+    lights.flame(
+      group(g, a * 0.52, 1.29, 0.09),
+      0.226,
+      0.155,
+      1.14,
+      2.92,
+      true,
+    );
   }
   register(
     "hermes",
@@ -272,7 +272,6 @@ function shrine(scene, blocks, register) {
     ["inspect"],
     { landing: atArch(-1.49, -1.92) },
   );
-  return flames;
 }
 function counter(scene, blocks, register) {
   const g = group(scene, wineBar[0], 0, wineBar[1], pi);
@@ -339,9 +338,9 @@ function counter(scene, blocks, register) {
     ["inspect"],
   );
 }
-export function market(scene, blocks, register, targets) {
+export function market(scene, blocks, register, targets, lights) {
   const bells = bellArch(scene, blocks, register);
-  const flames = shrine(scene, blocks, register);
+  shrine(scene, blocks, register, lights);
   counter(scene, blocks, register);
   const boy = citizen(scene, {
     build: 0,
@@ -478,8 +477,6 @@ export function market(scene, blocks, register, targets) {
     boy.sockets.head.rotation.x = -0.19;
   }
   function animate(t, dt, bits) {
-    for (const fire of flames)
-      fire.scale.y = 1 + 0.11 * sin(t * 13 + fire.position.x);
     bells.forEach(({ pendulum, wrap, cord }, i) => {
       const loose = !!(bits & (1 << i));
       wrap.visible = !loose;

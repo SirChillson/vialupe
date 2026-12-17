@@ -132,3 +132,38 @@ test("residents reach their work stops and wait while addressed", () => {
     assert.equal(visited.size, stops.length, id + " stuck");
   }
 });
+
+test("the entire mill rotor clears the roof, entry and lintel at any angle", () => {
+  const rotor = world.targets
+    .get("site-39-47")
+    .root.getObjectByName("Mill sails");
+  const pos = rotor.children[0].geometry.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const sweep = Math.hypot(pos.getX(i), pos.getY(i));
+    assert.ok(rotor.position.y - sweep > 2.55);
+    assert.ok(rotor.position.z + pos.getZ(i) > 2.25);
+  }
+});
+
+test("a resident passes a stationary player and returns to the original route", () => {
+  const plan = rounds.Melas;
+  const actor = {
+    point: plan.stops[0].slice(0, 2),
+    root: { rotation: { y: 1.48 } },
+  };
+  const walk = circuit(nav, plan);
+  const player = { x: 75, z: -28 };
+  let closest = Infinity;
+  for (let i = 0; i < 920; i++) {
+    const [step, yaw] = walk(actor, 1 / 60, player, false);
+    assert.ok(step <= plan.speed / 60 + 1e-6);
+    assert.ok(nav.free(...actor.point));
+    actor.root.rotation.y += shortestTurn(actor.root.rotation.y, yaw) * 0.11;
+    closest = Math.min(
+      closest,
+      Math.hypot(actor.point[0] - player.x, actor.point[1] - player.z),
+    );
+  }
+  assert.ok(closest > 0.8);
+  assert.ok(actor.point[0] > 82);
+});

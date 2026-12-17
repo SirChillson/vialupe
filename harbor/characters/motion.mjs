@@ -91,6 +91,7 @@ export function animator(
     eyes.scale.y =
       eyeSize *
       (1 - 0.97 * arc(blink, 1.72, 1.8) * (1 - arc(blink, 1.81, 1.939)));
+    const { look = 0, turn = 0, manner = 0 } = state;
     const speed = dt > 0 ? distance / dt : 0;
     const response = 1 - Math.exp(-dt * (speed > 0.01 ? 14 : 11));
     blend += (unit(speed / 0.84) - blend) * response;
@@ -105,7 +106,8 @@ export function animator(
       (distance +
         (speed * Math.log(stride / previousStride)) / STRIDE_RESPONSE) /
       targetStride;
-    phase = (phase + cycles / fit.height) % 1;
+    const pivot = Math.abs(turn) * (1 - blend);
+    phase = (phase + cycles / fit.height + pivot * dt * 1.24) % 1;
     const m = blend,
       r = run * m,
       idle = 1 - m,
@@ -134,7 +136,7 @@ export function animator(
       const p = (phase + (a === 1 ? 0.5 : 0)) % 1,
         foot = footTarget(p, run, stride);
       const fore = mix(0.032 * a, foot.z, m) + sin(tilt) * leg.hip.position.x;
-      const up = mix(H, foot.y, m);
+      const up = mix(H, foot.y, m) + 0.081 * pivot * Math.max(0, a * weight);
       const lateral =
         -sway + a * (idle * (0.045 + fit.arm * 0.058) - m * 0.014);
       const down = height - up;
@@ -165,6 +167,16 @@ export function animator(
       tilt * 0.945 + 0.076 * idle * sin(t * 0.8) - 0.094 * idle,
       0.201 * idle + 0.017 * weight * m,
     );
+    if (state.manner !== undefined) {
+      const shift = sin(t * 1.27 + manner * 3) * idle;
+      torso.rotation.x += 0.026 * manner * m;
+      torso.rotation.y += 0.25 * look - 0.032 * weight * m;
+      torso.rotation.z -= 0.103 * turn * m + 0.027 * shift;
+      head.rotation.y +=
+        0.77 * look + 0.117 * sin(t * 1.35 + manner) * m + 0.13 * shift;
+      head.rotation.x += 0.029 * sin(2 * cycle + 0.7) * m + 0.047 * shift;
+      head.rotation.z += 0.049 * turn - 0.12 * idle + 0.025 * manner;
+    }
     tail(t, m, r, cycle, weight);
     for (const { a, joint, fore, wrist } of arms) {
       const pass = a * cos(cycle - 0.3);
@@ -189,6 +201,13 @@ export function animator(
         a * 0.318,
         -a * (0.057 + 0.018 * breath),
       );
+      if (state.manner !== undefined) {
+        joint.rotation.x -=
+          m * (0.048 * manner * pass + 0.046 * a * sin(cycle - 0.43));
+        joint.rotation.z += a * (0.043 * weight * m + 0.036 * manner);
+        fore.rotation.x += m * (0.105 * manner + 0.114 * a * sin(cycle - 0.67));
+        wrist.rotation.z += 0.12 * weight * m;
+      }
       if (a === -1 && raise > 0.001) {
         joint.rotation.z = mix(joint.rotation.z, -1.1, raise);
         joint.rotation.x = mix(joint.rotation.x, -0.42, raise);

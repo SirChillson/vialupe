@@ -255,7 +255,7 @@ export function cypress(g, h) {
   s.finish();
 }
 
-export function joinery(g, w, h, d, index) {
+export function joinery(g, w, h, d, index, lights) {
   const paint = pickHue([blue, "#406866", "#82412c", "#4b6c75"]);
   for (let side = 0; side < 4; side++) {
     const width = side % 2 ? d : w;
@@ -266,6 +266,7 @@ export function joinery(g, w, h, d, index) {
       const x = side ? ((j + 0.5) * width) / count - width / 2 : w * 0.225;
       if (!side && (j || index % 4 === 0 || w < 4.7)) continue;
       const p = group(wall, x, h > 4.8 ? 3.55 : 2.32, 0.015);
+      if ((index + j * 2 + side) % 3 !== 1) lights.windowAt(p);
       box(p, "#392923", 0, 0, 0, 1.03, 1.22, 0.07);
       for (const k of [-1, 1]) {
         box(p, lime, k * 0.555, 0, 0.024, 0.098, 1.3, 0.159);
@@ -431,6 +432,12 @@ export function barrel(g, x, z, scale = 1) {
     ]);
   }
   cylinder(p, timber, 0, 0.52, 0, 0.354, 1.024, 0.354, 14);
+  cylinder(p, "#794629", 0.16, 1.058, 0, 0.055, 0.026, 0.053, 8);
+  for (let j = 0; j < 7; j++) {
+    const seam = group(p, 0, 0, 0, ((j + 0.25) * tau) / 7);
+    for (const y of [0.31, 0.77])
+      box(seam, "#a07c55", 0, y, 0.414, 0.037, 0.034, 0.018);
+  }
   for (const h of [0.093, 0.31, 0.77, 0.967])
     cylinder(
       p,

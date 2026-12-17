@@ -1,3 +1,4 @@
+import { illumination } from "./illumination.mjs";
 import { air } from "./air.mjs";
 import { rounds, circuit } from "./routines.mjs";
 import { countryside } from "./country.mjs";
@@ -223,8 +224,8 @@ function stall(g, fruit) {
       }
   }
 }
-function house(g, w, h, d, index = 0) {
-  joinery(g, w, h, d, index);
+function house(g, w, h, d, index, lights) {
+  joinery(g, w, h, d, index, lights);
   const base = ["#a84930", "#486c6a", "#bd7841", "#994c37"][index % 4];
   box(
     g,
@@ -278,7 +279,26 @@ function house(g, w, h, d, index = 0) {
   for (let k of [-1, 1]) {
     box(door, cream, k * 0.999, 1.62, 0.147, 0.254, 2.94, 0.33);
     box(door, oak, 0, 1.64 + 0.822 * k, 0.133, 1.78, 0.123, 0.055);
+    for (const a of [-1, 1]) {
+      const hinge = group(door, k * 0.759, 1.64 + a * 0.822, 0.167);
+      box(hinge, "#473a30", 0, 0, 0, 0.314, 0.149, 0.023);
+      for (const side of [-1, 1])
+        egg(hinge, "#c69b5c", side * 0.091, 0, 0.012, 0.028);
+    }
+    box(door, "#64402a", k * 0.197, 1.533, 0.145, 0.136, 0.231, 0.053);
     egg(door, gold, k * 0.197, 1.552, 0.162, 0.082);
+    line(
+      door,
+      gold,
+      Array.from({ length: 11 }, (_, i) => [
+        k * 0.197 + 0.082 * sin((i * tau) / 10),
+        1.451 + 0.091 * cos((i * tau) / 10),
+        0.218,
+      ]),
+      0.016,
+      0.016,
+      5,
+    );
   }
   box(door, cream, 0, 3.06, 0.142, 2.429, 0.32, 0.42);
   for (let i = 0; i < 3; i++)
@@ -409,7 +429,8 @@ export function port(scene) {
     backdrop = group(scene),
     blocks = [],
     talk = [];
-  const wet = ocean(scene),
+  const lights = illumination(scene);
+  const wet = ocean(scene, lights.night),
     boat = ship(scene, -9.85, -1.5, -pi / 2);
   const rig = rigSkiff(boat);
   const longship = ship(scene, -10.7, -7.56, -0.43, 1.58, true);
@@ -453,7 +474,7 @@ export function port(scene) {
 
   const street = pave(scene);
 
-  const townLife = wards(scene, blocks, { crate, pot });
+  wards(scene, blocks, { crate, pot, lights });
   grain(street.material);
   box(
     fixed,
@@ -533,10 +554,16 @@ export function port(scene) {
       x,
       z,
       (turn * pi) / 2,
-      (g) => house(g, w, h, d, index),
+      (g) => house(g, w, h, d, index, lights),
       (across ? d : w) / 2 + 0.25,
       (across ? w : d) / 2 + 0.25,
     );
+    if (index !== 0 && index !== 8) {
+      const hook = u.localToWorld(
+        V(-Math.min(w * 0.195, w / 2 - 1.36) + 1.038, 2.51, d / 2 + 0.31),
+      );
+      lights.lantern(hook.x, hook.y, hook.z, u.rotation.y);
+    }
     if (index % 4 === 0) frieze(u, w * 0.201, 2.34, d / 2 + 0.019, w * 0.415);
     // Steps are set out from the local façade, including rotated houses.
     const step = u.localToWorld(
@@ -575,6 +602,10 @@ export function port(scene) {
   for (const x of [4.65, 7.98]) {
     part("column", x, -4.73, 0, (g) => column(g, 0, 0), 0.7);
   }
+  for (const x of [4.65, 7.98]) lights.lantern(x, 2.32, -4.464);
+  cylinder(fixed, oak, -6.25, 1.49, -4.72, 0.095, 2.04, 0.089);
+  cylinder(fixed, honey, -6.25, 2.52, -4.72, 0.13, 0.08);
+  lights.lantern(-6.25, 2.02, -4.72, pi);
   for (const z of [-4.39, -8.73])
     for (const k of [-1, 1])
       part("banner", court[0] + k * 2.53, z, 0, (g) => standard(g, -k), 0.449);
@@ -868,7 +899,7 @@ export function port(scene) {
     outfit: 4,
   });
 
-  const ritual = market(scene, blocks, register, targets);
+  const ritual = market(scene, blocks, register, targets, lights);
   const kitten = group(scene, -2.4, 0, 3.326, 0.383);
   egg(kitten, "#c06427", 0, 0.196, 0, 0.114, 0.115, 0.262, true);
   for (const a of [-1, 1]) {
@@ -957,10 +988,10 @@ export function port(scene) {
     }),
   );
   blocks.push([-2.4, 3.326, 0.36]);
-  const sites = worksites(scene, register, targets, blocks);
-  const rural = countryside(scene, blocks, register, { pot, crate });
-  const sky = air(scene);
-  const land = landscape(scene, rural.shade);
+  const sites = worksites(scene, register, targets, blocks, lights);
+  const rural = countryside(scene, blocks, register, { pot, crate, lights });
+  const sky = air(scene, lights.night);
+  const land = landscape(scene, rural.shade, lights.night);
   land.ground.push(street);
   const outfits = {
     Phaon: {
@@ -1044,6 +1075,7 @@ export function port(scene) {
 
   return {
     sites,
+    lights,
     ground: land.ground,
     landmarks: rural.landmarks,
     boat,
@@ -1053,8 +1085,8 @@ export function port(scene) {
     ritual,
     nav,
     animate(t, dt, speed, aboard, focus, player) {
-      land.update(t);
-      townLife(t);
+      land.update(t, player);
+
       rural.update(t);
       sky(t, player);
       rig(t, dt, aboard);
@@ -1076,8 +1108,30 @@ export function port(scene) {
 
         if (held && near < 2.7)
           heading = Math.atan2(player.x - pos.x, player.z - pos.z);
-        n.root.rotation.y +=
-          shortestTurn(n.root.rotation.y, heading) * (1 - Math.exp(-10 * dt));
+        const turn = shortestTurn(n.root.rotation.y, heading);
+        if (n.step) {
+          const turnRate = Math.max(-4.12, Math.min(4.12, turn * 7));
+          n.root.rotation.y +=
+            Math.sign(turn) * Math.min(Math.abs(turn), Math.abs(turnRate) * dt);
+          // Gaze leads the shoulders. Glance at a passer-by when there
+          // isn't a corner or conversation demanding attention.
+          const glance = shortestTurn(
+            heading,
+            Math.atan2(player.x - pos.x, player.z - pos.z),
+          );
+          const attention =
+            !held && near < 3.2 && Math.abs(glance) < 1.32 ? 0.56 * glance : 0;
+          const m = n.motion;
+          m.look =
+            (m.look || 0) +
+            (Math.max(-0.72, Math.min(0.72, turn * 0.72 + attention)) -
+              (m.look || 0)) *
+              (1 - Math.exp(-9 * dt));
+          m.turn =
+            (m.turn || 0) +
+            (turnRate / 4.12 - (m.turn || 0)) * (1 - Math.exp(-7 * dt));
+          m.manner = sin(n.x * 4.76 + n.z * 0.59);
+        } else n.root.rotation.y += turn * (1 - Math.exp(-10 * dt));
         // Even distant walkers must finish turns to advance their route.
         // Only skip expensive joint work beyond the active neighbourhood.
         if (near > 40 && !held) continue;

@@ -13,7 +13,10 @@ This is an independent movement and interaction prototype. It shares the self-ho
 - `citizen.mjs` builds each avatar from the same joint hierarchy. The animation takes elapsed seconds and distance traveled per rendered frame. The client passes the change in cumulative distance along the route, including corners, to animate each frame.
 - `shapes.mjs` builds and batches vertex-colored geometry. Batch the static parts of each joint before attaching articulated children.
 - `tide.mjs` owns the water surface, reflections, boats and wake. Keep the JS wave coefficients in sync with the shader. Boat motion samples the heights at the bow, stern and sides. Sailing is limited to the demonstration bay.
+- `illumination.mjs` supplies flames, oil lanterns and windows. Register moving emitters **after** batching their host. Six nearby lights share a budget and the torch has its own light. The water and sky use the same night blend.
 - `src/test/` contains the page and responsive controls. Edit source files and rebuild instead of hand-editing `_site/test`.
+
+Use the moon beside the chart to check night lighting. Click the pitch torch in the bag to equip it, then click it in Equipment to put it away. Saves preserve equipment and start each visit in daylight. Existing profiles get one torch, equipped if the bag is full.
 
 For a visual check, rotate each frame and build during idle, walking and running. Save and reload, try a different appearance and cancel. Walk around the fountain, talk to the fish seller, board the skiff, sail into the bay and return. Check portrait and landscape framing as well as the desktop view.
 

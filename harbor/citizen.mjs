@@ -51,6 +51,13 @@ export function citizen(
     root,
     motion,
     animate,
+    carryTorch(t) {
+      const { joint, fore, wrist } = arms[1];
+      joint.rotation.set(-0.37 + 0.025 * Math.sin(t * 3.12), -0.23, 0.44);
+      fore.rotation.set(-1.72 + 0.032 * Math.cos(t * 2.71), 0.07, 0.05);
+      wrist.rotation.set(0.29, 0, 0.02);
+      return wrist.localToWorld(V(0, -0.105, 0.024));
+    },
     reachForward(amount) {
       for (const { a, joint, fore, wrist } of arms) {
         joint.rotation.x = -0.5 * amount;

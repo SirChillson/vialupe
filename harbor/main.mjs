@@ -38,7 +38,8 @@ const scene = new T.Scene(),
   camera = new T.PerspectiveCamera(36, 1, 0.24, 69);
 scene.background = new T.Color("#cce5eb");
 scene.fog = new T.Fog("#d6e3db", 16, 64);
-scene.add(new T.HemisphereLight("#e0ebff", "#e6c0b5", 1.425));
+const skyLight = new T.HemisphereLight("#e0ebff", "#e6c0b5", 1.425);
+scene.add(skyLight);
 const sun = new T.DirectionalLight("#ffe5ba", 2.827);
 // Keep a constant texel density in every neighbourhood. Snap the light
 // in its own right/up basis to avoid crawling shadows during a long walk.
@@ -72,6 +73,33 @@ scene.add(sun);
 const display = studio();
 const world = port(scene),
   { boat, nav } = world;
+const nightSwitch = $("night");
+function setNight(active) {
+  world.lights.setNight(active);
+  nightSwitch.setAttribute("aria-pressed", String(active));
+  nightSwitch.title = active ? "Switch to day" : "Switch to night";
+}
+nightSwitch.onclick = () =>
+  setNight(nightSwitch.getAttribute("aria-pressed") !== "true");
+const sunlight = new T.Color("#ffe6c2"),
+  moonlight = new T.Color("#9bbcff");
+const daySky = new T.Color("#e0ebff"),
+  nightSky = new T.Color("#849ddd");
+const dayGround = new T.Color("#e6c0b5"),
+  nightGround = new T.Color("#70648f");
+const sunHaze = new T.Color("#d6e3db"),
+  nightHaze = new T.Color("#202f50");
+function lightCycle() {
+  const n = world.lights.night.value;
+  skyLight.color.copy(daySky).lerp(nightSky, n);
+  skyLight.groundColor.copy(dayGround).lerp(nightGround, n);
+  skyLight.intensity = 1.404 - 0.791 * n;
+  sun.color.copy(sunlight).lerp(moonlight, n);
+  sun.intensity = 2.78 - 2.094 * n;
+  scene.fog.color.copy(sunHaze).lerp(nightHaze, n);
+  scene.background.copy(scene.fog.color);
+  scene.fog.far = 64 - 16 * n;
+}
 const account = profile({
   getItem: (k) => localStorage.getItem(k),
   setItem: (k, v) => localStorage.setItem(k, v),
@@ -819,6 +847,14 @@ function frame(now) {
     );
     shop.update(time);
     const shot = story.update(time, dt, sailing || boarding || returning);
+    world.lights.update(
+      time,
+      dt,
+      position,
+      player,
+      account.life.equipment.offhand?.id === "torch",
+    );
+    lightCycle();
     view.update(dt, position, sailing, shot);
     story.project();
     overlays(position);

@@ -130,18 +130,35 @@ export function grain(material) {
     s.uniforms.sand = { value: tex };
     s.uniforms.weather = breezeTime;
     s.vertexShader =
-      "varying vec3 local; varying vec3 worldAt;\n" +
+      "varying vec3 local; varying vec3 worldAt; varying vec3 facet;\n" +
       s.vertexShader.replace(
         "#include <begin_vertex>",
-        "#include <begin_vertex>\n local=position; worldAt=(modelMatrix*vec4(position,1.)).xyz;",
+        "#include <begin_vertex>\n local=position; facet=normal; worldAt=(modelMatrix*vec4(position,1.)).xyz;",
       );
     s.fragmentShader =
-      "varying vec3 local; varying vec3 worldAt; uniform sampler2D sand; uniform float weather;\n" +
+      "varying vec3 local; varying vec3 worldAt; varying vec3 facet; uniform sampler2D sand; uniform float weather;\n" +
       s.fragmentShader.replace(
         "#include <color_fragment>",
         `#include <color_fragment>
  vec2 q=local.xz+local.y*vec2(.64,1.);
  float freckles=texture2D(sand,q*.431).r*.13+texture2D(sand,q*.086).r*.095+texture2D(sand,q*.014).r*.082;
+ // Project into the dominant face of the batched part. Warm timber
+ // gets long grain, limewash gets larger mottled patches and wear.
+ vec3 n=abs(facet);
+ vec2 face=n.y>.7 ? local.xz : vec2(n.x>n.z ? local.z : local.x,local.y);
+ vec3 dye=diffuseColor.rgb;
+ float wood=smoothstep(.014,.071,dye.r-dye.g)*(1.-smoothstep(.405,.59,dye.r))*
+            (1.-smoothstep(.074,.164,dye.b));
+ float warp=texture2D(sand,face*vec2(.019,.006)).r;
+ float grain=texture2D(sand,face*vec2(.196,.011)+vec2(warp*.008,0.)).r;
+ float knots=smoothstep(.62,.88,grain)*.21;
+ float plaster=texture2D(sand,face*.009+vec2(.001*warp)).r;
+ float flecks=texture2D(sand,face*.059).r;
+ float worn=smoothstep(.63,.89,plaster*.58+warp*.25+flecks*.17);
+ vec3 clay=mix(vec3(1.041),vec3(.859,.794,.697),worn);
+ diffuseColor.rgb*=mix(clay,vec3(1.07-.14*grain-knots+.12*(warp-.41)),wood);
+ float dust=(1.-smoothstep(-.2,.55+plaster*.32,worldAt.y))*(1.-n.y);
+ diffuseColor.rgb*=1.-vec3(.18,.22,.24)*dust;
  vec2 p=worldAt.xz-vec2(.62,.26)*weather;
  float cover=.5+.24*sin(p.x*.21+.61*sin(p.y*.18))+.18*sin(p.y*.289+p.x*.13)+.15*sin(p.x*.376+p.y*.23);
  diffuseColor.rgb*=(.862+freckles)*(1.-vec3(.139,.109,.067)*smoothstep(.51,.93,cover));`,

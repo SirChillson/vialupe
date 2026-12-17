@@ -778,3 +778,12 @@ body:has(#ritual:not([hidden])) #chat,
     left: calc((100vw - var(--rack)) / 2);
   }
 }
+
+#chart #night {
+  right: 0;
+  bottom: 0;
+}
+#night[aria-pressed="true"] .moon,
+#night[aria-pressed="false"] .sun {
+  display: none;
+}

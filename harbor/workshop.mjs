@@ -279,6 +279,7 @@ export function workshop({
       const choices = () => {
         const entries = [];
         if (merchant) return [...(sell ? offers(id, true) : []), examine(id)];
+        if (item.slot) entries.push({ label: "Equip", run: use("equip") });
         if (!away()) {
           if (meal) entries.push({ label: "Eat", run: use("eat") });
           entries.push(...fishing(id));
@@ -310,7 +311,7 @@ export function workshop({
           tip(hint, box.left, box.top);
         });
       } else {
-        const first = meal || raw ? choices()[0] : null;
+        const first = item.slot || meal || raw ? choices()[0] : null;
         action(
           btn,
           title,
@@ -334,6 +335,21 @@ export function workshop({
       add(piece, "span", "label", options[key][look[key] ?? initial[key]]);
     }
     const tools = add(worn, "div", "tools");
+    for (const piece of Object.values(s.equipment)) {
+      if (!piece) continue;
+      const { id } = piece,
+        name = items[id].name;
+      const link = add(tools, "button", "slot");
+      picture(link, id);
+      const remove = () => result({ type: "unequip", id });
+      action(
+        link,
+        name,
+        "Remove · " + name,
+        () => [{ label: "Remove", run: remove }, examine(id)],
+        remove,
+      );
+    }
     for (const tool of ["line", "rod", "net"]) {
       if (!count(s, tool)) continue;
       const link = add(tools, "button", "slot");

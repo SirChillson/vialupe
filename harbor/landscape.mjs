@@ -1,3 +1,4 @@
+import { riverSurface } from "./tide.mjs";
 import * as T from "three";
 import { mesh, dice, cos, sin, tau, clamp } from "./shapes.mjs";
 import { grain } from "./decoration.mjs";
@@ -256,6 +257,13 @@ function meadow(scene, clock) {
       const u = x + r * cos(a),
         v = z + r * sin(a),
         y = terrainY(u, v) - 0.021;
+      // Check individual blades, including tips swaying over the
+      // rail. A tuft centred on the bank can still reach a deck.
+      if (
+        Math.abs(u - river.x) < 4.93 &&
+        river.crossings.some((c) => Math.abs(v - c) < 2.31)
+      )
+        continue;
       const dx = w * cos(a),
         dz = w * sin(a),
         color = colors[hue];
@@ -338,47 +346,12 @@ function meadow(scene, clock) {
     g.castShadow = false;
   }
 }
-function current(scene, clock) {
-  const material = new T.MeshStandardMaterial({
-    color: "#2a8988",
-    roughness: 0.31,
-  });
-  material.onBeforeCompile = (s) => {
-    s.uniforms.time = clock;
-    s.fragmentShader =
-      "uniform float time;\n" +
-      s.fragmentShader.replace(
-        "#include <color_fragment>",
-        `#include <color_fragment>
-     vec2 p=vUv*vec2(10.,152.);
-     float u=p.y+time*.78;
-     float width=abs(p.x-5.-.45*sin((76.-p.y)*.36)-.32*cos((76.-p.y)*.68));
-     float warp=sin(p.x*.8+u*1.3)+.4*sin(3.1*p.x+1.41*u)+.16*sin(5.3*p.x-4.*u);
-     float glint=sin(u*16.+3.7*warp)+.67*sin(31.6*u+4.1*warp+2.8*p.x)+.68*sin(p.x*3.97+u*7.6);
-     diffuseColor.rgb=mix(vec3(.009,.107,.142),vec3(.061,.421,.358),smoothstep(0.,3.,width+warp*.36));
-     diffuseColor.rgb*=1.+.088*glint;
-     diffuseColor.rgb+=vec3(.36,.54,.47)*(smoothstep(2.03,2.33,glint)+smoothstep(2.46,2.75,width+.058*glint));
-   `,
-      );
-  };
-  material.defines = { USE_UV: "" };
-  const m = mesh(
-    scene,
-    new T.PlaneGeometry(10, 152),
-    material,
-    river.x,
-    -0.53,
-    0,
-  );
-  m.rotation.x = -Math.PI / 2;
-  m.castShadow = false;
-  return m;
-}
-export function landscape(scene, shade) {
+export function landscape(scene, shade, night) {
   const clock = { value: 0 };
   const ground = hills(scene, shade);
   meadow(scene, clock);
-  ground.push(current(scene, clock));
+  const stream = riverSurface(scene, night);
+  ground.push(stream);
   for (const z of river.crossings) {
     const deck = mesh(
       scene,
@@ -392,5 +365,16 @@ export function landscape(scene, shade) {
     deck.castShadow = false;
     ground.push(deck);
   }
-  return { ground, update: (t) => (clock.value = t) };
+  return {
+    ground,
+    update(t, player) {
+      clock.value = t;
+      // Only run one reflection pass, even when looking across the entire valley.
+      stream.material.uniforms.reflection.value = Math.min(
+        1,
+        Math.max(0, (player.x - 41) / 10),
+      );
+      stream.material.uniforms.clock.value = t;
+    },
+  };
 }
