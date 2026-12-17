@@ -1,6 +1,111 @@
 // Lines are addressed by key, so choices can converge without duplicating prose.
 // Each opening and reply fits a single short exchange on a phone.
 export const residents = {
+  Phaon: {
+    role: "Wine porter",
+    examine: "There’s a dark ring on his shoulder where the wine jar sits.",
+    opening: "If Damaris asks, I went straight there.",
+    replies: [
+      [
+        "Straight where?",
+        "Fountain. She wants a jug of water. The two men finishing off her best red have decided to stay for dinner.",
+      ],
+      [
+        "Which way out of town?",
+        "East past the training yard. At the vines go left for the stone bridge or right for the wooden one. Either way, you’ll be soaking your feet in the river by noon.",
+      ],
+    ],
+  },
+  Cleo: {
+    role: "Potter",
+    examine: "A single blue fingernail has escaped the clay.",
+    opening: "Will you look at the mouth on that one?",
+    replies: [
+      [
+        "The man at the gate?",
+        "The jar. Though now you mention it, he’s got the same little chip.",
+      ],
+      [
+        "What are they for?",
+        "Ashes. Following a particularly good harvest you can sell twice as many for wine, if you keep your mouth shut.",
+      ],
+    ],
+  },
+  Simo: {
+    role: "Wrestling tutor",
+    examine: "One ear has been folded over for some years.",
+    opening: "Take those sandals off if you’re going on the sand.",
+    replies: [
+      [
+        "Can anyone wrestle here?",
+        "Anyone. Even the magistrate’s allowed a go. He likes to be called the Lion of Corinth. He likes it less when you pick him up.",
+      ],
+      [
+        "Where do I find a real fight?",
+        "Across the river, if you believe the stories. Or put your sandals back on and step onto my sand.",
+      ],
+    ],
+  },
+  Lydos: {
+    role: "Shipwright",
+    examine: "A thin curl of pine hangs from his beard.",
+    opening: "How tall are you? Stand still a moment.",
+    replies: [
+      [
+        "What for?",
+        "I need to know if a man can stand up under the deck. That’s good. How long could you keep your head like that?",
+      ],
+      [
+        "Where’s the timber from?",
+        "The grove east of here. They float the best trunks down the river. We get the ones that swim back.",
+      ],
+    ],
+  },
+  Thessa: {
+    role: "Vine dresser",
+    examine: "Her fingers are stained purple right up to the second knuckle.",
+    opening: "You’re a bit early. Another week and they’ll be sweet.",
+    replies: [
+      [
+        "The grapes?",
+        "My sons. I’ve sent them to their grandmother’s. She’s got a stick.",
+      ],
+      [
+        "Where’s the mill?",
+        "Through the wheat, south of the city. Mind the sails. The miller ducks in his own kitchen out of habit.",
+      ],
+    ],
+  },
+  Melas: {
+    role: "Bridge keeper",
+    examine: "His sandals are still wet from the river.",
+    opening: "Did you come down from the old sanctuary?",
+    replies: [
+      [
+        "Why do you ask?",
+        "There’s a stone up there with my name on it. My wife put it up after the war. We both feel it’d be tempting fate to take it down.",
+      ],
+      [
+        "How do I get there?",
+        "Cross the stone bridge and take the left fork. You’ll see the pillars up among the pines.",
+      ],
+    ],
+  },
+  Tima: {
+    role: "Miller’s daughter",
+    examine: "She leaves a white handprint on everything she touches.",
+    opening: "If you see a black hen with a white tail, she’s mine.",
+    replies: [
+      [
+        "Does she come when you call?",
+        "No. But she comes when you sit down to eat.",
+      ],
+      [
+        "How far’s the sea?",
+        "Keep the mill behind you and follow the road through the olives. You’ll smell the sea before you get there.",
+      ],
+    ],
+  },
   Thaleia: {
     role: "Fishmonger",
     examine:
@@ -98,7 +203,10 @@ export const residents = {
       "There’s a dry patch on the rim of the fountain exactly the shape of her elbow.",
     opening: "One obol for a wish. Two if you want her to keep it to herself.",
     replies: [
-      ["Which way to Hermes?", "Follow the blue banners north. You’ll hear the bells before you see the god."],
+      [
+        "Which way to Hermes?",
+        "Follow the blue banners north. You’ll hear the bells before you see the god.",
+      ],
       [
         "Who’s listening?",
         "The spring has a nymph. The dolphin’s just the mouthpiece. Watch his little face when someone asks for a bigger one.",
@@ -157,11 +265,30 @@ export const residents = {
   },
 };
 export const fixtures = {
-  banner:{name:"Winged standard",examine:"Gold wings on blue linen. A line of them runs from the fountain to the shrine of Hermes."},
-  column:{name:"Customs colonnade",examine:"A row of little cuts marks the height of the official’s children."},
-  temple:{name:"Court of Hermes",examine:"Coins are wedged between the paving stones. A bent spoon lies beside them."},
-  cypress:{name:"Cypress",examine:"The branches smell of resin and hot dust."},
-  barrel:{name:"Wine cask",examine:"The bung has a dozen little holes. Someone’s been sampling it with a reed."},
+  banner: {
+    name: "Winged standard",
+    examine:
+      "Gold wings on blue linen. A line of them runs from the fountain to the shrine of Hermes.",
+  },
+  column: {
+    name: "Customs colonnade",
+    examine:
+      "A row of little cuts marks the height of the official’s children.",
+  },
+  temple: {
+    name: "Court of Hermes",
+    examine:
+      "Coins are wedged between the paving stones. A bent spoon lies beside them.",
+  },
+  cypress: {
+    name: "Cypress",
+    examine: "The branches smell of resin and hot dust.",
+  },
+  barrel: {
+    name: "Wine cask",
+    examine:
+      "The bung has a dozen little holes. Someone’s been sampling it with a reed.",
+  },
   fountain: {
     name: "Dolphin fountain",
     verb: "Listen to",

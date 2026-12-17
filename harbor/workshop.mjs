@@ -63,6 +63,7 @@ export function workshop({
     gear: $("equipment"),
   };
   const compact = window.matchMedia("(max-width: 720px), (max-height: 500px)");
+  for (const v of s.ground) v.point = world.nav.nearest(v.point) ?? [0, 0.29];
   world.sites.sync(s);
 
   function close() {
@@ -388,7 +389,7 @@ export function workshop({
       picture(el, pic);
       add(el, "span", "label", name);
     }
-    if(s.shrine)destination("arch","inspect","Bell arch","places");
+    if (s.shrine) destination("arch", "inspect", "Bell arch", "places");
     destination("hearth", "cook", "Quayside grill", "grilled");
     for (const [id, w] of Object.entries(waters))
       destination(id, "fish", w.name, w.catch);

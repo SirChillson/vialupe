@@ -104,38 +104,51 @@ export function line(g, c, path, r, s = r, n = 7) {
 // Collapse static hierarchies, keeping movable joints separate. Local-space
 // transforms keep the same mesh suitable for a dock or a moving vessel.
 export function batch(g) {
-  const p = [],
-    colors = [],
-    norm = [],
-    v = V(),
+  // Bake directly into the final buffers. Large stands of trees and
+  // tiled roofs no longer require three expanding JS arrays plus a copy.
+  let count = 0;
+  const parts = [];
+  g.traverse((o) => {
+    if (!o.isMesh) return;
+    parts.push(o);
+    count += o.geometry.attributes.position.count;
+  });
+  const p = new Float32Array(count * 3),
+    norm = new Float32Array(count * 3),
+    colors = new Float32Array(count * 3);
+  const v = V(),
     mx = new T.Matrix4(),
     nm = new T.Matrix3();
   g.updateWorldMatrix(true, true);
   const inv = g.matrixWorld.clone().invert();
-  g.traverse((o) => {
-    if (!o.isMesh) return;
+  let offset = 0;
+  for (const o of parts) {
     mx.multiplyMatrices(inv, o.matrixWorld);
     nm.getNormalMatrix(mx);
     const { position, normal, color } = o.geometry.attributes,
       c = o.userData.pigment;
     for (let i = 0; i < position.count; i++) {
       v.fromBufferAttribute(position, i).applyMatrix4(mx);
-      p.push(v.x, v.y, v.z);
-      v.fromBufferAttribute(normal, i).applyNormalMatrix(nm);
-      norm.push(v.x, v.y, v.z);
-      if (color) colors.push(color.getX(i), color.getY(i), color.getZ(i));
-      else colors.push(c.r, c.g, c.b);
+      v.toArray(p, offset);
+      v.fromBufferAttribute(normal, i)
+        .applyNormalMatrix(nm)
+        .toArray(norm, offset);
+      if (color) v.fromBufferAttribute(color, i).toArray(colors, offset);
+      else c.toArray(colors, offset);
+      offset += 3;
     }
-  });
-  const geo = new T.BufferGeometry();
-  for (const [key, data] of Object.entries({
-    position: p,
-    normal: norm,
-    color: colors,
-  }))
-    geo.setAttribute(key, new T.Float32BufferAttribute(data, 3));
+  }
   g.clear();
-  if (p.length) mesh(g, geo, skin);
+  if (count) {
+    const geo = new T.BufferGeometry();
+    for (const [key, data] of Object.entries({
+      position: p,
+      normal: norm,
+      color: colors,
+    }))
+      geo.setAttribute(key, new T.BufferAttribute(data, 3));
+    mesh(g, geo, skin);
+  }
   return g;
 }
 let contact;

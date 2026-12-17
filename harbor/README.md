@@ -7,7 +7,7 @@ This is an independent movement and interaction prototype. It shares the self-ho
 - `main.mjs` connects the renderer, controls, dialogue, wardrobe and skiff.
 - `travel.mjs` owns shore movement and confirms interactions on a 600 ms clock. `navigation.mjs` handles static clearance and routing.
 - `pointer.mjs` distinguishes taps, menus and camera gestures. `picker.mjs` converts a screen hit to an ordered list of actions. The first entry is the default.
-- `view.mjs` controls the camera and local cutaways. `chart.mjs` paints the chart from registered locations and maps input back to world coordinates.
+- `view.mjs` controls free orbit and keeps the lens above nearby roofs and terrain. `chart.mjs` paints the chart from registered locations and maps input back to world coordinates.
 - `stories.mjs` contains conversation and examine text.
 - `port.mjs` places scenery, local residents and obstacles. Coordinates are metres on the XZ plane with Y up. A three-element obstacle describes a circle and a four-element obstacle describes a rectangle with half-extents. Include clearance in both.
 - `citizen.mjs` builds each avatar from the same joint hierarchy. The animation takes elapsed seconds and distance traveled per rendered frame. The client passes the change in cumulative distance along the route, including corners, to animate each frame.
@@ -16,6 +16,28 @@ This is an independent movement and interaction prototype. It shares the self-ho
 - `src/test/` contains the page and responsive controls. Edit source files and rebuild instead of hand-editing `_site/test`.
 
 For a visual check, rotate each frame and build during idle, walking and running. Save and reload, try a different appearance and cancel. Walk around the fountain, talk to the fish seller, board the skiff, sail into the bay and return. Check portrait and landscape framing as well as the desktop view.
+
+## Building inside the valley
+
+The old quay is the origin. Follow the paired dolphins to the fountain, turn north along the standards for Hermes or go straight through the workshops to the eastern gate. Both coastal lanes meet the inland roads outside the walls. The two river crossings form a long circuit through the eastern wilderness. The stone bridge serves timber and the old sanctuary. The plank bridge links the vineyards and the camp.
+
+Use the named clearings in `grounds` in `town.mjs` before expanding the boundary. Each entry is a center and a clear radius in metres. The following uses are suggestions for future content.
+
+| Area | Space for future play |
+| --- | --- |
+| Quay and shipyard | Fishing, cargo and ship repair |
+| Workshops and palaestra | Metalwork, pottery and combat practice |
+| Pharos and the north road | Coastal encounters and lookout quests |
+| Timber yard and pine grove | Woodcutting and foraging |
+| Grain mill, vineyard and olive estate | Harvesting, pressing, milling and deliveries |
+| Riverbank, copper pit, ruined sanctuary and camp | Mining, wilderness encounters and combat |
+
+- Add gameplay targets with stable IDs and explicit approach points. Put collisions in the block list before constructing the pathfinder. The clearance checks in `world.test.mjs` use the actual scene. Update an activity floor deliberately when its content starts occupying it.
+- `wards.mjs` builds city structures, `country.mjs` builds rural landmarks and `verges.mjs` places smaller details. Paths and crossings in `town.mjs` feed the ground, navigation and minimap. Use `floorY(x,z)` for anything that should follow the walkable surface, including the bridges. Use `terrainY` for the land beneath them.
+- Keep trees and clutter outside road corridors. Use a lined planter in the city. Preserve room at either end of the bridge decks. `landscape.mjs` bakes surface colour and contact shadows once, groups grass spatially and animates it on the GPU.
+- To add a walker, give a resident a route in `routines.mjs`. Each stop holds X, Z, pause in seconds and facing in radians. The resident starts at the first stop. Precomputed legs use the same navigator as the player. Conversation focus pauses movement. Keep scripted quest actors under the direction of `market.mjs`.
+
+Run `node --test harbor/world.test.mjs` to check routes, reserved clearances, river crossings, NPC stops and interaction landings. In the browser, also walk to the south fishing spot, across both bridges and back via the gate. Check low and steep camera angles. Buildings remain solid when they come between the player and the lens.
 
 ## Harbor controls
 
@@ -27,7 +49,7 @@ The circular chart still uses the top-down view. A future isometric chart should
 
 ## The First Thing You Hear
 
-Select Bion or the gold objective on the harbor screen. The west arch, shrine and wine counter are registered world objects. A journey only opens an interaction on confirmed arrival. Bion offers the job, the player ties the bells, then a skippable scene waits for an explicit decision. No timer chooses a reply. Open the scroll tab to replay after the epilogue. Replaying clears this quest’s progress and the conversation log. The bag, XP, appearance and Breakfast for One persist. A paid ending can credit the purse only once.
+Select Bion or the gold objective on the harbor screen. The northern bell arch, shrine and wine counter are registered world objects. A journey only opens an interaction on confirmed arrival. Bion offers the job, the player ties the bells, then a skippable scene waits for an explicit decision. No timer chooses a reply. Open the scroll tab to replay after the epilogue. Replaying clears this quest’s progress and the conversation log. The bag, XP, appearance and Breakfast for One persist. A paid ending can credit the purse only once.
 
 - `oracle.mjs` contains the passages, branching replies and pure state transitions. Add a passage key with lines and choices. Spoken replies use the player's current appearance. Use an action for stage directions and attach an event only to an actual commitment. A new persistent stage needs a restore path, objective, entry passage and legal transitions. Fees derive from the ending so there is no second payment on a revisit.
 - `director.mjs` presents passages, the journal and interactive challenges. The controller owns transient camera cues and unsent tablet edits. Closing a scene discards these, preserving accepted progress. The simulation is local. A server would need to own the session, validate the offered choices and world proximity, and persist the transition and payout together.
@@ -45,7 +67,7 @@ Select the ripples by the inner pier to use the free line. Follow the gold fish 
 
 ## Adding an interaction
 
-1. Give a new speaker a stable key in `residents` and a public name, role, opening line, examine line and question/answer pairs. Place them using `local` in `port.mjs`. The portrait uses the same model as the world. New fixtures can use `part` or `tag`. Batch their meshes separately from the street to keep picking and cutaways local.
+1. Give a new speaker a stable key in `residents` and a public name, role, opening line, examine line and question/answer pairs. Place them using `local` in `port.mjs`. The portrait uses the same model as the world. New fixtures can use `part` or `tag`. Batch their meshes separately from the street to let the picker distinguish objects.
 2. For scenery, supply `examine` for instant feedback. Add `verb` and `lines` for an inspection after walking over. Set a `landing` for a specific side of a counter, or use `reach` for a circular approach. The default radius is 0.94 m. The distance includes the prop radius.
 3. For a new action, register its verb, add an option in the picker and handle the committed event. Keep gameplay changes in the simulation. A new walk or action replaces the previous route and its pending event. Examine is informational and can be used while walking.
 
@@ -61,7 +83,7 @@ The editor, world player and residents all call the same factory. In a placement
 
 ```js
 const baker = citizen(scene, { build: 2, face: 1, style: 2, outfit: 3, shoes: 2 })
-baker.root.position.set(x, 0, z)
+baker.root.position.set(x, floorY(x,z), z)
 baker.sockets.rightHand.add(bread)
 baker.animate(timeSeconds, deltaSeconds, distanceMetres, running, waving)
 ```

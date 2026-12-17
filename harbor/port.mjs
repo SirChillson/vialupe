@@ -1,11 +1,37 @@
-import {quay,buildings,olives,cypresses,spring as court,orchard,atBar} from "./town.mjs";
-import {pave} from "./paving.mjs";
-import {column,standard,sanctuary,garden,barrel,blossom as flowers,olive as tree,cypress,joinery,canopy,coil} from "./craft.mjs";
+import { air } from "./air.mjs";
+import { rounds, circuit } from "./routines.mjs";
+import { countryside } from "./country.mjs";
+import { landscape } from "./landscape.mjs";
+import { wards, planter } from "./wards.mjs";
+import { floorY } from "./town.mjs";
+import {
+  quay,
+  buildings,
+  olives,
+  cypresses,
+  spring as court,
+  orchard,
+  atBar,
+} from "./town.mjs";
+import { pave } from "./paving.mjs";
+import {
+  column,
+  standard,
+  sanctuary,
+  barrel,
+  blossom as flowers,
+  olive as tree,
+  cypress,
+  joinery,
+  canopy,
+  coil,
+} from "./craft.mjs";
 import { worksites } from "./worksites.mjs";
 import { market } from "./market.mjs";
 import * as T from "three";
 import {
-  group,V,
+  group,
+  V,
   box,
   egg,
   profile,
@@ -67,9 +93,9 @@ function pot(g, x, y, z, r) {
     [2.32, 0.61, 0.137],
   ])
     cylinder(u, slate, 0, h, 0, w, d, w, 13);
-  for(let j=0;j<13;j++){
-    const q=group(u,0,1.4,0,j*tau/13);
-    box(q,"#edb96f",0,0,1.004,.091,.091,.018).rotation.z=pi/4;
+  for (let j = 0; j < 13; j++) {
+    const q = group(u, 0, 1.4, 0, (j * tau) / 13);
+    box(q, "#edb96f", 0, 0, 1.004, 0.091, 0.091, 0.018).rotation.z = pi / 4;
   }
   cylinder(u, dark, 0, 2.391, 0, 0.48, 0.01);
   for (const a of [-1, 1])
@@ -107,8 +133,16 @@ function crate(g, x, y, z, r = 0.86) {
       box(f, honey, i * 0.448 * r, 0, 0.528 * r, 0.084 * r, r, 0.05);
       box(f, honey, 0, 0.448 * r * i, 0.53 * r, 0.84 * r, 0.104 * r, 0.05);
     }
-    for(const k of [-1,1])for(const l of [-1,1])
-      egg(f,"#533a29",k*.448*r,l*.399*r,.528*r+.026,.025);
+    for (const k of [-1, 1])
+      for (const l of [-1, 1])
+        egg(
+          f,
+          "#533a29",
+          k * 0.448 * r,
+          l * 0.399 * r,
+          0.528 * r + 0.026,
+          0.025,
+        );
     box(f, honey, 0, 0, 0.547 * r, 0.09 * r, r * 1.08, 0.048).rotation.z = 0.78;
   }
 }
@@ -129,11 +163,11 @@ function stall(g, fruit) {
       0.036,
     );
   for (let a of [-1, 1]) box(g, honey, 0, 0.885, 0.667 * a, 3.01, 0.156, 0.056);
-  canopy(g,fruit?"#cc8235":red);
-  for(const a of [-1,1]){
-    box(g,oak,1.29*a,.436,.733,.108,.83,.083);
-    for(const y of [.156,.725])egg(g,gold,1.29*a,y,.789,.027);
-    rod(g,oak,[a*1.43,1.86,.654],[a*.997,2.43,.661],.043);
+  canopy(g, fruit ? "#cc8235" : red);
+  for (const a of [-1, 1]) {
+    box(g, oak, 1.29 * a, 0.436, 0.733, 0.108, 0.83, 0.083);
+    for (const y of [0.156, 0.725]) egg(g, gold, 1.29 * a, y, 0.789, 0.027);
+    rod(g, oak, [a * 1.43, 1.86, 0.654], [a * 0.997, 2.43, 0.661], 0.043);
   }
   rod(g, wood, [-1.86, 2.72, 0], [1.86, 2.72, 0], 0.063);
   for (let i = -1; i <= 1; i++) {
@@ -173,9 +207,14 @@ function stall(g, fruit) {
           true,
         );
         egg(f, slate, -0.237, 0.071, 0.012, 0.027);
-        egg(f,"#dcebd0",-.24,.067,.013,.041,.011,.041);
-        rod(f,"#d1e6d7",[-.162,.078,.049],[.156,.066,.028],.01);
-        for(const a of [-1,1])faces(f,"#435e6e",[[-.12,.064,.041*a],[.014,.044,.161*a],[.038,.019,.063*a]]);
+        egg(f, "#dcebd0", -0.24, 0.067, 0.013, 0.041, 0.011, 0.041);
+        rod(f, "#d1e6d7", [-0.162, 0.078, 0.049], [0.156, 0.066, 0.028], 0.01);
+        for (const a of [-1, 1])
+          faces(f, "#435e6e", [
+            [-0.12, 0.064, 0.041 * a],
+            [0.014, 0.044, 0.161 * a],
+            [0.038, 0.019, 0.063 * a],
+          ]);
         faces(f, "#68939d", [
           [0.146, 0, 0],
           [0.403, 0.012, -0.141],
@@ -184,11 +223,20 @@ function stall(g, fruit) {
       }
   }
 }
-function house(g,w,h,d,index=0){
-  joinery(g,w,h,d,index);
-  const base=["#a84930","#486c6a","#bd7841","#994c37"][index%4];
-  box(g,choice(["#f5d49f","#f3dcb8","#e9be92","#efca9d"]), 0, h / 2, 0, w, h, d);
-  box(g,base, 0, 0.57, 0, w + 0.048, 1.14, d + 0.047);
+function house(g, w, h, d, index = 0) {
+  joinery(g, w, h, d, index);
+  const base = ["#a84930", "#486c6a", "#bd7841", "#994c37"][index % 4];
+  box(
+    g,
+    choice(["#f5d49f", "#f3dcb8", "#e9be92", "#efca9d"]),
+    0,
+    h / 2,
+    0,
+    w,
+    h,
+    d,
+  );
+  box(g, base, 0, 0.57, 0, w + 0.048, 1.14, d + 0.047);
   for (const y of [0.17, 1.11, 1.24, h - 0.1])
     box(
       g,
@@ -201,7 +249,7 @@ function house(g,w,h,d,index=0){
       d + 0.145,
     );
   for (const k of [-1, 1]) {
-    for (let j = 0; j < Math.floor(h/.482); j++)
+    for (let j = 0; j < Math.floor(h / 0.482); j++)
       box(
         g,
         j % 2 ? cream : sand,
@@ -213,7 +261,7 @@ function house(g,w,h,d,index=0){
         0.23,
       );
   }
-  const mid = -Math.min(w*.195,w/2-1.36);
+  const mid = -Math.min(w * 0.195, w / 2 - 1.36);
   const door = group(g, mid, 0, d / 2);
   box(door, dark, 0, 1.5, 0.026, 1.95, 2.95, 0.089);
   for (let j = -4; j <= 4; j++)
@@ -244,25 +292,25 @@ function house(g,w,h,d,index=0){
       0.17,
       1.141 - 0.33 * i,
     );
-  if(index===0){
-  rod(door, oak, [1.18, 2.84, 0.09], [1.18, 2.84, 1.15], 0.049);
-  line(
-    door,
-    gold,
-    [
-      [1.18, 2.84, 1.1],
-      [1.18, 2.14, 1.1],
-      [1.18, 2.14, 0.34],
-      [1.18, 2.84, 0.34],
-    ],
-    0.028,
-  );
-  for (let k of [-1, 1]) {
-    const z = 0.722 + 0.38 * k;
-    for (let s of [-1, 1])
-      rod(door, gold, [1.18, 2.13, z], [1.18, 1.772, z + s * 0.138], 0.014);
-    cylinder(door, gold, 1.18, 1.761, z, 0.105, 0.05, 0.176);
-  }
+  if (index === 0) {
+    rod(door, oak, [1.18, 2.84, 0.09], [1.18, 2.84, 1.15], 0.049);
+    line(
+      door,
+      gold,
+      [
+        [1.18, 2.84, 1.1],
+        [1.18, 2.14, 1.1],
+        [1.18, 2.14, 0.34],
+        [1.18, 2.84, 0.34],
+      ],
+      0.028,
+    );
+    for (let k of [-1, 1]) {
+      const z = 0.722 + 0.38 * k;
+      for (let s of [-1, 1])
+        rod(door, gold, [1.18, 2.13, z], [1.18, 1.772, z + s * 0.138], 0.014);
+      cylinder(door, gold, 1.18, 1.761, z, 0.105, 0.05, 0.176);
+    }
   }
   for (const a of [-1, 1]) {
     const ridge = d * 0.22;
@@ -296,10 +344,19 @@ function house(g,w,h,d,index=0){
         0.134,
         7,
       ).rotation.x = pi / 2;
-    for(let j=0;j<n;j++){
-      const x=(j+.5)*(w+.52)/n-w/2-.26;
-      for(let k=-2;k<=2;k++)
-        box(roof,choice(["#c45835","#b64c2d","#c5623d"]),x,.094,length*.195*k,.245,.038,.193*length);
+    for (let j = 0; j < n; j++) {
+      const x = ((j + 0.5) * (w + 0.52)) / n - w / 2 - 0.26;
+      for (let k = -2; k <= 2; k++)
+        box(
+          roof,
+          choice(["#c45835", "#b64c2d", "#c5623d"]),
+          x,
+          0.094,
+          length * 0.195 * k,
+          0.245,
+          0.038,
+          0.193 * length,
+        );
     }
     for (let j = 1; j < 6; j++)
       box(
@@ -341,18 +398,17 @@ function fountain(g) {
   for (let i = 0; i < 22; i++) {
     const t = group(g, 0, 0, 0, (i * tau) / 22);
     box(t, i % 2 ? "#f7d69c" : "#f8dfb7", 0, 0.69, 1.412, 0.411, 0.138, 0.241);
-    box(t,"#306461",0,.459,1.403,.209,.209,.037).rotation.z=pi/4;
-    egg(t,"#db9e5c",0,.458,1.432,.072,.072,.027);
-    const r=.48+rnd()*.72;
-    cylinder(t,"#ffe094",0,.769,r,.039,.009,.039,7);
+    box(t, "#306461", 0, 0.459, 1.403, 0.209, 0.209, 0.037).rotation.z = pi / 4;
+    egg(t, "#db9e5c", 0, 0.458, 1.432, 0.072, 0.072, 0.027);
+    const r = 0.48 + rnd() * 0.72;
+    cylinder(t, "#ffe094", 0, 0.769, r, 0.039, 0.009, 0.039, 7);
   }
 }
 export function port(scene) {
   const fixed = group(scene),
     backdrop = group(scene),
     blocks = [],
-    talk = [],
-    occluders = [];
+    talk = [];
   const wet = ocean(scene),
     boat = ship(scene, -9.85, -1.5, -pi / 2);
   const rig = rigSkiff(boat);
@@ -385,23 +441,43 @@ export function port(scene) {
     const g = group(scene, x, 0, z, yaw);
     paint(g);
     batch(g);
-    const bounds = new T.Box3().setFromObject(g);
-    const target = tag(kind, g, { w, d, yaw, bounds });
-    occluders.push(target);
+    const bounds = kind === "house" ? new T.Box3().setFromObject(g) : undefined;
+    tag(kind, g, { w, d, yaw, bounds });
     if (w) {
       blocks.push([x, z, w, d]);
       ao(x, z, w * 3, (d || w) * 3);
     }
     return g;
   }
-  const {west,east,north,south}=quay;
-  const street=pave(scene);
+  const { west, east, north, south } = quay;
+
+  const street = pave(scene);
+
+  const townLife = wards(scene, blocks, { crate, pot });
   grain(street.material);
-  box(fixed,"#ac8863",(west+east)/2,-.816,(north+south)/2,east-west,1.582,south-north);
+  box(
+    fixed,
+    "#ac8863",
+    (west + east) / 2,
+    -0.816,
+    (north + south) / 2,
+    east - west,
+    1.582,
+    south - north,
+  );
   for (let i = north; i < south; i++) {
-    box(fixed,cream,-5.474,-.145,i+.5,.372,.318,.98);
-    for(let j=0;j<3;j++)
-      box(fixed,j?"#977757":"#c59969",-5.493,-.526-j*.48,i+.494,.272,.461,.973);
+    box(fixed, cream, -5.474, -0.145, i + 0.5, 0.372, 0.318, 0.98);
+    for (let j = 0; j < 3; j++)
+      box(
+        fixed,
+        j ? "#977757" : "#c59969",
+        -5.493,
+        -0.526 - j * 0.48,
+        i + 0.494,
+        0.272,
+        0.461,
+        0.973,
+      );
   }
   for (let i = 0; i < 13; i++)
     box(
@@ -414,81 +490,186 @@ export function port(scene) {
       0.182,
       2.26,
     );
-  for(let i=1;i<13;i++)for(const side of [-1,1]){
-    const x=-5.671-i*.348;
-    cylinder(fixed,"#504138",x,.001,-3.6+side*.817,.025,.011,.025,6);
-    box(fixed,"#905931",x+.09,.002,-3.6+side*.46,.011,.005,.26+rnd()*.63);
-  }
-  coil(fixed,-6.94,.022,-4.32,.217);
+  for (let i = 1; i < 13; i++)
+    for (const side of [-1, 1]) {
+      const x = -5.671 - i * 0.348;
+      cylinder(
+        fixed,
+        "#504138",
+        x,
+        0.001,
+        -3.6 + side * 0.817,
+        0.025,
+        0.011,
+        0.025,
+        6,
+      );
+      box(
+        fixed,
+        "#905931",
+        x + 0.09,
+        0.002,
+        -3.6 + side * 0.46,
+        0.011,
+        0.005,
+        0.26 + rnd() * 0.63,
+      );
+    }
+  coil(fixed, -6.94, 0.022, -4.32, 0.217);
   for (let x of [-6.25, -8.234, -9.862])
     for (let z of [-4.72, -2.48]) {
       cylinder(fixed, oak, x, -0.619, z, 0.153, 2.24);
-      cylinder(fixed,"#b98550",x,.506,z,.133,.015,.133,10);
-      cylinder(fixed,wood,x,.523,z,.065,.019,.065,8);
+      cylinder(fixed, "#b98550", x, 0.506, z, 0.133, 0.015, 0.133, 10);
+      cylinder(fixed, wood, x, 0.523, z, 0.065, 0.019, 0.065, 8);
       for (let k = 0; k < 4; k++)
         cylinder(fixed, "#d7aa6b", x, 0.245 + 0.045 * k, z, 0.163, 0.037);
       blocks.push([x, z, 0.335]);
     }
-  tag("mosaic",mosaic(scene,2.189,1.484));
-  for(const [index,[x,z,w,h,d,turn]] of buildings.entries()){
-    const across=Math.abs(turn)===1;
-    const u=part("house",x,z,turn*pi/2,(g)=>house(g,w,h,d,index),
-      (across?d:w)/2+.25,(across?w:d)/2+.25);
-    if(index%4===0)frieze(u,w*.201,2.34,d/2+.019,w*.415);
+  tag("mosaic", mosaic(scene, 2.189, 1.484));
+  for (const [index, [x, z, w, h, d, turn]] of buildings.entries()) {
+    const across = Math.abs(turn) === 1;
+    const u = part(
+      "house",
+      x,
+      z,
+      (turn * pi) / 2,
+      (g) => house(g, w, h, d, index),
+      (across ? d : w) / 2 + 0.25,
+      (across ? w : d) / 2 + 0.25,
+    );
+    if (index % 4 === 0) frieze(u, w * 0.201, 2.34, d / 2 + 0.019, w * 0.415);
     // Steps are set out from the local façade, including rotated houses.
-    const step=u.localToWorld(V(-Math.min(w*.195,w/2-1.36),0,d/2+.53));
-    blocks.push([step.x,step.z,across?.82:1.84,across?1.84:.82]);
+    const step = u.localToWorld(
+      V(-Math.min(w * 0.195, w / 2 - 1.36), 0, d / 2 + 0.53),
+    );
+    blocks.push([step.x, step.z, across ? 0.82 : 1.84, across ? 1.84 : 0.82]);
   }
-  part("fish",-3.978,1.411,1.22,g=>stall(g,false),1.364,1.956);
-  part("fruit",...orchard,-2.98,g=>stall(g,true),1.96,1.26);
-  for(const [x,z,r] of olives)part("tree",x,z,0,g=>tree(g,0,0,r),.651);
-  for(const [x,z] of cypresses)part("cypress",x,z,0,g=>cypress(g,4.2+rnd()*1.9),.46);
+  part("fish", -3.978, 1.411, 1.22, (g) => stall(g, false), 1.364, 1.956);
+  part("fruit", ...orchard, -2.98, (g) => stall(g, true), 1.96, 1.26);
+  for (const [x, z, r] of olives)
+    part(
+      "tree",
+      x,
+      z,
+      0,
+      (g) => {
+        planter(g, 0.69);
+        tree(group(g, 0, 0.143, 0), 0, 0, r);
+      },
+      0.99,
+    );
+  for (const [x, z] of cypresses)
+    part(
+      "cypress",
+      x,
+      z,
+      0,
+      (g) => {
+        planter(g, 0.445);
+        cypress(group(g, 0, 0.14, 0), 4.2 + rnd() * 1.9);
+      },
+      0.714,
+    );
   // An open colonnade frames the customs house. Blue standards lead off
   // the inland square and repeat the wings on Hermes's keystone.
-  for(const x of [4.65,7.98]){
-    part("column",x,-4.73,0,g=>column(g,0,0),.7);
+  for (const x of [4.65, 7.98]) {
+    part("column", x, -4.73, 0, (g) => column(g, 0, 0), 0.7);
   }
-  for(const z of [-4.39,-8.73,-12.1])for(const k of [-1,1])
-    part("banner",court[0]+k*2.53,z,0,g=>standard(g,-k),.449);
-  part("temple",court[0],-19.36,0,sanctuary,4,.68);
-  for(const [x,z] of [[-1.04,-15.1],[-2.9,-12],[-1.1,12.4],[-2.39,17.4],[29.1,16.7],[14.5,-21.1],[28.24,-20.54]])
-    garden(group(fixed,x,0,z),2.22,1.72);
-  for(const [x,z,r,bloom] of [
-    [-4.874,3.54,.4,true],[-3.51,3.33,.277],[-4.76,-.772,.31],
-    [.364,-5.54,.38,true],[.945,-5.49,.249],[4.9,-5.31,.322],
-    [7.61,-5.32,.399,true],[8.72,-6.29,.367],[10.88,-17.19,.31,true],
-    [5.78,3.13,.395,true],[5.03,3.12,.282],[7.48,3.03,.276],
-    [9.85,6.72,.45,true],[.111,7.67,.43,true],[-.58,7.75,.29],
-    [11.01,-15.38,.363,true],[17.97,-15.43,.41,true],
-    [20.182,-1.674,.45,true],[21.01,-1.76,.28],[16.94,5.16,.366,true],
-    [23.63,12.18,.464,true],[24.44,12.28,.359],[17.77,14.02,.314],
-    [26.18,6.2,.4,true],[26.175,6.91,.234],[24.48,1.06,.48],
-    [26.43,-6.63,.315,true],[16.41,16.17,.412,true],[8.127,14.32,.424],
-    [4.1,12.32,.399,true],[1.395,12.41,.314],[16.71,-18.42,.34],
-  ]){
-   part(bloom?"flowers":"pot",x,z,0,g=>{
-     pot(g,0,0,0,r);
-     if(bloom)flowers(g,0,r*2.31,0,r*2.91);
-   },r+.19);
+  for (const z of [-4.39, -8.73])
+    for (const k of [-1, 1])
+      part("banner", court[0] + k * 2.53, z, 0, (g) => standard(g, -k), 0.449);
+  part("temple", court[0], -19.36, 0, sanctuary, 4, 0.68);
+  for (const [x, z, r, bloom] of [
+    [-4.874, 3.54, 0.4, true],
+    [-3.51, 3.33, 0.277],
+    [-4.76, -0.772, 0.31],
+    [0.364, -5.54, 0.38, true],
+    [0.945, -5.49, 0.249],
+    [4.9, -5.31, 0.322],
+    [7.61, -5.32, 0.399, true],
+    [10.88, -17.19, 0.31, true],
+    [5.78, 3.13, 0.395, true],
+    [5.03, 3.12, 0.282],
+    [7.48, 3.03, 0.276],
+    [9.85, 6.72, 0.45, true],
+    [0.111, 7.67, 0.43, true],
+    [-0.58, 7.75, 0.29],
+
+    [20.182, -1.674, 0.45, true],
+    [21.01, -1.76, 0.28],
+    [23.63, 12.18, 0.464, true],
+    [17.77, 14.02, 0.314],
+    [26.92, 6.2, 0.4, true],
+    [26.97, 6.91, 0.234],
+    [26.43, -6.63, 0.315, true],
+    [16.41, 16.17, 0.412, true],
+    [8.127, 14.32, 0.424],
+    [4.1, 13.31, 0.399, true],
+    [1.395, 12.41, 0.314],
+    [16.71, -18.42, 0.34],
+  ]) {
+    part(
+      bloom ? "flowers" : "pot",
+      x,
+      z,
+      0,
+      (g) => {
+        pot(g, 0, 0, 0, r);
+        if (bloom) flowers(g, 0, r * 2.31, 0, r * 2.91);
+      },
+      r + 0.19,
+    );
   }
-  for(const [x,z,count] of [
-    [-4.232,-6.282,2],[-3.138,-6.383,1],[-4.675,-5.34,1],[-4.581,-1.624,1],
-    [-3.55,4.629,2],[6.17,-5.28,1],[7.21,-10.83,2],[6.19,-10.94,1],
-    [18.98,9.316,1],[18.94,8.29,1],[26.34,-2.8,2],[14.33,14.12,1]
-  ])part("crate",x,z,0,g=>{
-    for(let i=0;i<count;i++)crate(g,0,i*.876,0);
-    if(count===1)coil(g,0,.893,0,.215);
-  },.714,.714);
-  for(const [x,z] of [[-2.12,-6.335],[-2.59,-5.44],[-3.9,5.69],[6.011,-11.92],[7.385,-11.95],[18.93,12.74],[18.89,13.61],[23.14,13.28],[2.57,12.223],[25.92,-1.45]])
-    part("barrel",x,z,0,g=>barrel(g,0,0),.66);
-  const [fx,fz]=court;
+  for (const [x, z, count] of [
+    [-4.232, -6.282, 2],
+    [-3.138, -6.383, 1],
+    [-4.675, -5.34, 1],
+    [-4.581, -1.624, 1],
+    [-3.55, 4.629, 2],
+    [6.17, -5.28, 1],
+    [7.21, -10.83, 2],
+    [6.19, -10.94, 1],
+    [18.98, 9.316, 1],
+    [18.94, 8.29, 1],
+    [27.01, -2.8, 2],
+    [14.33, 14.12, 1],
+  ])
+    part(
+      "crate",
+      x,
+      z,
+      0,
+      (g) => {
+        for (let i = 0; i < count; i++) crate(g, 0, i * 0.876, 0);
+        if (count === 1) coil(g, 0, 0.893, 0, 0.215);
+      },
+      0.714,
+      0.714,
+    );
+  for (const [x, z] of [
+    [-2.12, -6.335],
+    [-2.59, -5.44],
+    [-3.9, 5.69],
+    [18.93, 12.74],
+    [18.89, 13.61],
+    [23.14, 13.28],
+    [2.57, 12.223],
+  ])
+    part("barrel", x, z, 0, (g) => barrel(g, 0, 0), 0.66);
+  const [fx, fz] = court;
 
   const spring = group(scene, fx, 0, fz);
   fountain(spring);
   blocks.push([fx, fz, 1.799]);
   ao(fx, fz, 5.15);
-  for (const [y,r] of [[.301,1.431],[.585,1.437],[1.152,.35],[1.478,.44],[1.604,.719]])
-    cylinder(spring,"#bb8043",0,y,0,r,.044,r,24);
+  for (const [y, r] of [
+    [0.301, 1.431],
+    [0.585, 1.437],
+    [1.152, 0.35],
+    [1.478, 0.44],
+    [1.604, 0.719],
+  ])
+    cylinder(spring, "#bb8043", 0, y, 0, r, 0.044, r, 24);
   const drops = [];
   const finial = group(spring, 0, 1.688, 0, -0.831);
   // Bronze dolphin balanced on its tail.
@@ -557,26 +738,27 @@ export function port(scene) {
     }
   }
   batch(spring);
-  const water = tag("fountain", spring, {
-    bounds: new T.Box3().setFromObject(spring),
-  });
-  occluders.push(water);
-  // Distant headlands beyond the navigable bay
-  for (let i = 0; i < 72; i++) {
-    const t = (i * tau) / 72,
-      r = 49 + rnd() * 7;
-    const x = r * cos(t),
-      z = r * sin(t),
-      h = 3 + rnd() * 9;
-    egg(backdrop, choice(["#778166", "#b4a173", "#868454"]), x, -1, z, 8, h, 9);
+  tag("fountain", spring);
+  // Only the western horizon is sea. All inland silhouettes are real terrain.
+  for (let i = 0; i < 29; i++) {
+    const z = -76 + i * 5.6;
+    egg(
+      backdrop,
+      choice(["#878962", "#96866e", "#728068"]),
+      -42 - rnd() * 8,
+      -2,
+      z,
+      7 + rnd() * 7,
+      4 + rnd() * 9,
+      8,
+      true,
+    );
   }
   for (const [x, z] of [
     [-28, -17],
     [-31, 23],
-    [37, -20],
-    [38, 17],
-    [-7, 29],
-    [4, -30],
+    [-21, -48],
+    [-25, 51],
   ]) {
     egg(backdrop, "#b0976f", x, -1.6, z, 7.39, 3.26, 6, true);
     for (let i = 0; i < 9; i++)
@@ -584,7 +766,7 @@ export function port(scene) {
         backdrop,
         choice(["#65723e", "#4a5b3b", "#576631"]),
         x + rnd() * 6 - 3,
-        1.83,
+        1.1,
         z + rnd() * 5 - 2.5,
         0.41,
         2 + rnd() * 2,
@@ -592,37 +774,12 @@ export function port(scene) {
         true,
       );
   }
-  // The neighbouring insulae rise past the playable streets.
-  for(const side of [-1,1])for(let j=0;j<7;j++){
-    const x=-1.61+5.88*j,z=side===1?23.34:-25.3;
-    skyline(x,z);
-    if(side===1)skyline(36.36,j*6-19.55);
-  }
-  function skyline(x,z){
-    const h=3.4+3.42*rnd();
-    box(backdrop,choice([cream,sand,"#d39b79"]),x,h*.5,z,5.68,h,5.77);
-    for(const a of [-1,1]){
-      box(backdrop,terra,x,h+.39,z+a*1.5,5.85,.225,3.23).rotation.x=a*.31;
-      for(let k=-1;k<2;k++){
-        box(backdrop,"#694a32",x+1.35*k,h-1.3,z+2.89*a,.62,1,.12);
-        box(backdrop,"#694a32",x+2.86*a,h-1.3,z+1.35*k,.12,1,.62);
-      }
-    }
-  }
-  for(let i=0;i<3;i++){
-    const along=i===2,n=along?south-north:east-west;
-    for(let j=0;j<n;j++){
-      const x=along?east-.036:west+j+.5,z=along?north+j+.5:(i?south-.04:north+.04);
-      box(fixed,"#c1976c",x,.31,z,along?.24:.99,.65,along?.99:.24);
-      box(fixed,cream,x,.665,z,along?.31:.989,.113,along?.989:.31);
-    }
-  }
   batch(backdrop);
   batch(fixed);
   grain(fixed.children[0].material);
-  function local(x, z, yaw, name, config, walk = 0) {
+  function local(x, z, yaw, name, config) {
     const npc = citizen(scene, { outfit: 1, ...config });
-    npc.root.position.set(x, 0, z);
+    npc.root.position.set(x, floorY(x, z), z);
     npc.root.rotation.y = yaw;
     const obj = register(name, npc.root, residents[name], ["talk"], {
       ...npc,
@@ -630,11 +787,9 @@ export function port(scene) {
       x,
       z,
       yaw,
-      walk,
-      phase: rnd() * 6,
     });
     talk.push(obj);
-    if (!walk && !["Nikos", "Bion", "Ione", "Damaris"].includes(name))
+    if (!rounds[name] && !["Nikos", "Bion", "Ione", "Damaris"].includes(name))
       blocks.push([x, z, 0.414]);
     return obj;
   }
@@ -692,23 +847,17 @@ export function port(scene) {
     outfit: 4,
     shoes: 2,
   });
-  local(
-    -0.834,
-    -3.6,
-    1.55,
-    "Bion",
-    { beard: 2, hair: 2, build: 0, cloth: 2 },
-    0,
-  );
-  local(
-    1.82,
-    8.97,
-    1.55,
-    "Kore",
-    { style: 3, hair: 1, skin: 3, form: 1, cloth: 6, face: 1, shoes: 2 },
-    1.85,
-  );
-  local(...atBar(.04,.81),pi, "Damaris", {
+  local(-0.834, -3.6, 1.55, "Bion", { beard: 2, hair: 2, build: 0, cloth: 2 });
+  local(1.82, 8.97, 1.55, "Kore", {
+    style: 3,
+    hair: 1,
+    skin: 3,
+    form: 1,
+    cloth: 6,
+    face: 1,
+    shoes: 2,
+  });
+  local(...atBar(0.04, 0.81), pi, "Damaris", {
     form: 1,
     build: 2,
     style: 4,
@@ -719,7 +868,7 @@ export function port(scene) {
     outfit: 4,
   });
 
-  const ritual = market(scene, blocks, occluders, register, targets);
+  const ritual = market(scene, blocks, register, targets);
   const kitten = group(scene, -2.4, 0, 3.326, 0.383);
   egg(kitten, "#c06427", 0, 0.196, 0, 0.114, 0.115, 0.262, true);
   for (const a of [-1, 1]) {
@@ -809,6 +958,82 @@ export function port(scene) {
   );
   blocks.push([-2.4, 3.326, 0.36]);
   const sites = worksites(scene, register, targets, blocks);
+  const rural = countryside(scene, blocks, register, { pot, crate });
+  const sky = air(scene);
+  const land = landscape(scene, rural.shade);
+  land.ground.push(street);
+  const outfits = {
+    Phaon: {
+      form: 0,
+      build: 0,
+      skin: 2,
+      hair: 1,
+      scarf: 2,
+      cloth: 1,
+      outfit: 1,
+    },
+    Cleo: {
+      form: 1,
+      build: 1,
+      skin: 3,
+      style: 5,
+      hair: 1,
+      cloth: 2,
+      outfit: 3,
+    },
+    Simo: {
+      build: 2,
+      skin: 2,
+      beard: 3,
+      style: 1,
+      scarf: 0,
+      cloth: 0,
+      outfit: 2,
+    },
+    Lydos: {
+      build: 2,
+      skin: 1,
+      hair: 4,
+      beard: 2,
+      style: 3,
+      cloth: 5,
+      outfit: 4,
+    },
+    Thessa: {
+      form: 1,
+      build: 0,
+      skin: 1,
+      hair: 2,
+      style: 4,
+      cloth: 4,
+      outfit: 3,
+    },
+    Melas: {
+      build: 1,
+      skin: 3,
+      beard: 2,
+      style: 2,
+      cloth: 3,
+      scarf: 1,
+      outfit: 2,
+    },
+    Tima: {
+      form: 1,
+      build: 1,
+      skin: 1,
+      hair: 3,
+      style: 5,
+      cloth: 6,
+      outfit: 1,
+    },
+  };
+  for (const [name, look] of Object.entries(outfits)) {
+    const [x, z, , yaw] = rounds[name].stops[0];
+    local(x, z, yaw, name, look);
+  }
+  const nav = pathfinder(blocks);
+  for (const person of talk)
+    if (rounds[person.id]) person.step = circuit(nav, rounds[person.id]);
   const cat = targets.get("cat");
   cat.z = 3.326;
   cat.animate = (t) => {
@@ -819,43 +1044,48 @@ export function port(scene) {
 
   return {
     sites,
+    ground: land.ground,
+    landmarks: rural.landmarks,
     boat,
     talk,
     targets,
-    occluders,
+
     ritual,
-    nav: pathfinder(blocks),
+    nav,
     animate(t, dt, speed, aboard, focus, player) {
+      land.update(t);
+      townLife(t);
+      rural.update(t);
+      sky(t, player);
       rig(t, dt, aboard);
       for (const b of [boat, ...sails]) floatBoat(b, t);
-      wet(t, boat, speed);
+      wet(t, boat, speed, player);
       for (const [i, m] of drops.entries())
         m.position.y = 0.743 + 0.134 * Math.abs(sin(t * 4.48 + i));
       for (const n of talk) {
         if (n.directed) continue;
-        const pos = n.root.position,
-          prev = pos.x;
+        const pos = n.root.position;
         const held = n.id === focus;
         const near = Math.hypot(player.x - pos.x, player.z - pos.z);
-        let heading = n === cat && sites.fed ? 1.376 : n.yaw;
-        if (n.walk) {
-          if (!held) {
-            const x = n.x + n.walk * sin((n.phase + dt) * 0.543);
-            const gap = Math.hypot(player.x - x, player.z - pos.z);
-            if (gap > 0.63 || gap > near || !n.started) {
-              n.phase += dt;
-              pos.x = x;
-              n.started = true;
-            }
-          }
-          n.point[0] = pos.x;
-          heading = (pi / 2) * Math.tanh(12 * cos(n.phase * 0.543));
+        let heading = n === cat && sites.fed ? 1.376 : n.yaw,
+          moved = 0;
+        if (n.step) {
+          [moved, heading] = n.step(n, dt, player, held);
+          pos.set(n.point[0], floorY(...n.point), n.point[1]);
         }
+
         if (held && near < 2.7)
           heading = Math.atan2(player.x - pos.x, player.z - pos.z);
         n.root.rotation.y +=
           shortestTurn(n.root.rotation.y, heading) * (1 - Math.exp(-10 * dt));
-        n.animate?.(t + n.z, dt, Math.abs(prev - pos.x), false, n.greet > t);
+        // Even distant walkers must finish turns to advance their route.
+        // Only skip expensive joint work beyond the active neighbourhood.
+        if (near > 40 && !held) continue;
+        n.animate?.(t + n.z, dt, moved, false, n.greet > t);
+        if (n.id === "Nikos" && n.point[1] < -14 && !held) {
+          n.reachForward(0.85);
+          n.sockets.head.rotation.x = 0.21 + 0.044 * sin(t * 2);
+        }
       }
     },
   };

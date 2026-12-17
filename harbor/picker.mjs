@@ -3,7 +3,7 @@ import { V } from "./shapes.mjs";
 import { level } from "./tide.mjs";
 import { onLand } from "./navigation.mjs";
 
-export function makePicker(world, anchor, camera, view) {
+export function makePicker(world, anchor, camera) {
   const ray = new T.Raycaster(),
     floor = new T.Plane(V(0, 1, 0), 0);
   const roots = [...world.targets.values()].map((t) => t.root);
@@ -22,7 +22,7 @@ export function makePicker(world, anchor, camera, view) {
       if (!o) continue;
       if (o === anchor) return { id: "self" };
       const t = world.targets.get(o.userData.targetId);
-      if (t.root.visible && !view.hidden(t, x, y)) return t;
+      if (t.root.visible) return t;
     }
   }
   function pointAt(x, y, sailing) {
@@ -30,6 +30,10 @@ export function makePicker(world, anchor, camera, view) {
       { x: (x / innerWidth) * 2 - 1, y: 1 - (y / innerHeight) * 2 },
       camera,
     );
+    if (!sailing) {
+      const surface = ray.intersectObjects(world.ground, false)[0]?.point;
+      if (surface) return [surface.x, surface.z];
+    }
     floor.constant = sailing ? -level : 0;
     const p = ray.ray.intersectPlane(floor, V());
     return p ? [p.x, p.z] : null;
@@ -48,7 +52,11 @@ export function makePicker(world, anchor, camera, view) {
     if (!t || t.kind === "mosaic") {
       let best = touch ? 23 : 10;
       for (const n of world.talk) {
-        const p = V(n.point[0], n.height * 0.53, n.point[1]).project(camera);
+        const p = V(
+          n.point[0],
+          n.root.position.y + n.height * 0.53,
+          n.point[1],
+        ).project(camera);
         const u = ((p.x + 1) * innerWidth) / 2,
           v = ((1 - p.y) * innerHeight) / 2;
         const d = Math.hypot(u - x, v - y);

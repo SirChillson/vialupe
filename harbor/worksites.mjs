@@ -1,3 +1,4 @@
+import { floorY } from "./town.mjs";
 import * as T from "three";
 import { wave } from "./tide.mjs";
 import {
@@ -115,11 +116,20 @@ function hearth(scene, register, blocks) {
     z = -1.07,
     g = group(scene, x, 0, z);
   cylinder(g, "#87634f", 0, 0.19, 0, 0.395, 0.38, 0.47, 14);
-  for(let i=0;i<12;i++){
-    const t=i*tau/12;
-    box(g,i%2?"#b48663":"#c29879",sin(t)*.421,.201,cos(t)*.421,.207,.254,.073).rotation.y=t;
+  for (let i = 0; i < 12; i++) {
+    const t = (i * tau) / 12;
+    box(
+      g,
+      i % 2 ? "#b48663" : "#c29879",
+      sin(t) * 0.421,
+      0.201,
+      cos(t) * 0.421,
+      0.207,
+      0.254,
+      0.073,
+    ).rotation.y = t;
   }
-  cylinder(g,"#543b32",0,.104,0,.463,.038,.463,12);
+  cylinder(g, "#543b32", 0, 0.104, 0, 0.463, 0.038, 0.463, 12);
   cylinder(g, "#502e21", 0, 0.383, 0, 0.415, 0.035);
   for (let i = 0; i < 16; i++) {
     const a = (tau * i) / 16;
@@ -263,7 +273,11 @@ function drops(scene, register) {
       p.name = item.name + (v.qty > 1 ? " × " + v.qty : "");
       p.examine = item.about;
       p.point = v.point.slice();
-      p.root.position.set(p.point[0], 0.05 * (i % 4), p.point[1]);
+      p.root.position.set(
+        p.point[0],
+        floorY(...p.point) + 0.05 * (i % 4),
+        p.point[1],
+      );
     });
 }
 function tools(scene) {

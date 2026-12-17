@@ -1,3 +1,4 @@
+import { floorY } from "./town.mjs";
 import { chat } from "./chat.mjs";
 import { waters } from "./livelihood.mjs";
 import { profile } from "./profile.mjs";
@@ -34,24 +35,24 @@ try {
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = T.PCFSoftShadowMap;
 const scene = new T.Scene(),
-  camera = new T.PerspectiveCamera(36, 1, 0.24, 105);
+  camera = new T.PerspectiveCamera(36, 1, 0.24, 69);
 scene.background = new T.Color("#cce5eb");
-scene.fog = new T.Fog("#d2e2dd", 13, 50);
+scene.fog = new T.Fog("#d6e3db", 16, 64);
 scene.add(new T.HemisphereLight("#e0ebff", "#e6c0b5", 1.425));
 const sun = new T.DirectionalLight("#ffe5ba", 2.827);
 // Keep a constant texel density in every neighbourhood. Snap the light
 // in its own right/up basis to avoid crawling shadows during a long walk.
-const daylight=V(-10,16,6).normalize();
-const lightRight=V(0,1,0).cross(daylight).normalize();
-const lightUp=daylight.clone().cross(lightRight);
-function lightAt(position){
-  const cell=34/resolution;
-  const target=sun.target.position.copy(position);
-  for(const axis of [lightRight,lightUp]){
-    const pos=target.dot(axis);
-    target.addScaledVector(axis,Math.round(pos/cell)*cell-pos);
+const daylight = V(-10, 16, 6).normalize();
+const lightRight = V(0, 1, 0).cross(daylight).normalize();
+const lightUp = daylight.clone().cross(lightRight);
+function lightAt(position) {
+  const cell = 34 / resolution;
+  const target = sun.target.position.copy(position);
+  for (const axis of [lightRight, lightUp]) {
+    const pos = target.dot(axis);
+    target.addScaledVector(axis, Math.round(pos / cell) * cell - pos);
   }
-  sun.position.copy(target).addScaledVector(daylight,31);
+  sun.position.copy(target).addScaledVector(daylight, 31);
 }
 scene.add(sun.target);
 sun.castShadow = true;
@@ -101,10 +102,10 @@ let viewAngle = 0.095,
   poseTime = 0,
   inspectZoom = 1;
 const travel = createTravel(nav, world.targets);
-const view = makeView(camera, renderer, world);
+const view = makeView(camera, world);
 const chart = makeChart($("map"), world);
 
-const hit = makePicker(world, anchor, camera, view);
+const hit = makePicker(world, anchor, camera);
 const mark = group(scene);
 const gold = new T.MeshBasicMaterial({ color: "#fff2a0", side: T.DoubleSide });
 const bronze = new T.MeshBasicMaterial({
@@ -131,7 +132,12 @@ let markedAt = 0;
 function destination(end) {
   mark.visible = !!end;
   markedAt = time;
-  if (end) mark.position.set(end[0], sailing ? level + 0.133 : 0.036, end[1]);
+  if (end)
+    mark.position.set(
+      end[0],
+      sailing ? level + 0.133 : floorY(...end) + 0.036,
+      end[1],
+    );
 }
 function resize() {
   renderer.setPixelRatio(
@@ -680,7 +686,7 @@ function advance(dt, ms) {
     const before = travel.view.metres;
     const events = travel.advance(ms);
     const s = travel.view;
-    anchor.position.set(s.point[0], 0, s.point[1]);
+    anchor.position.set(s.point[0], floorY(...s.point), s.point[1]);
     anchor.rotation.y +=
       shortestTurn(anchor.rotation.y, s.heading) * (1 - Math.exp(-17 * dt));
     player.animate(time, dt, s.metres - before, s.running);
@@ -761,7 +767,7 @@ function overlays(player) {
   marker.hidden = true;
   if (target?.height && !sailing && dialog.hidden && !story.locked) {
     const pos = target.root.position.clone();
-    pos.y = target.height + 0.18;
+    pos.y += target.height + 0.18;
     pos.project(camera);
     if (pos.z < 1) {
       marker.hidden = false;

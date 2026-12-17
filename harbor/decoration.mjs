@@ -115,6 +115,7 @@ export function mosaic(g, x, z) {
   o.castShadow = false;
   return o;
 }
+export const breezeTime = { value: 0 };
 export function grain(material) {
   const random = dice(),
     data = new Uint8Array(256 * 256);
@@ -127,20 +128,23 @@ export function grain(material) {
   tex.needsUpdate = true;
   material.onBeforeCompile = (s) => {
     s.uniforms.sand = { value: tex };
+    s.uniforms.weather = breezeTime;
     s.vertexShader =
-      "varying vec3 local;\n" +
+      "varying vec3 local; varying vec3 worldAt;\n" +
       s.vertexShader.replace(
         "#include <begin_vertex>",
-        "#include <begin_vertex>\n local=position;",
+        "#include <begin_vertex>\n local=position; worldAt=(modelMatrix*vec4(position,1.)).xyz;",
       );
     s.fragmentShader =
-      "varying vec3 local; uniform sampler2D sand;\n" +
+      "varying vec3 local; varying vec3 worldAt; uniform sampler2D sand; uniform float weather;\n" +
       s.fragmentShader.replace(
         "#include <color_fragment>",
         `#include <color_fragment>
  vec2 q=local.xz+local.y*vec2(.64,1.);
  float freckles=texture2D(sand,q*.431).r*.13+texture2D(sand,q*.086).r*.095+texture2D(sand,q*.014).r*.082;
- diffuseColor.rgb*=.85+freckles;`,
+ vec2 p=worldAt.xz-vec2(.62,.26)*weather;
+ float cover=.5+.24*sin(p.x*.21+.61*sin(p.y*.18))+.18*sin(p.y*.289+p.x*.13)+.15*sin(p.x*.376+p.y*.23);
+ diffuseColor.rgb*=(.862+freckles)*(1.-vec3(.139,.109,.067)*smoothstep(.51,.93,cover));`,
       );
   };
 }

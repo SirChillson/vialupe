@@ -1,0 +1,134 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { Scene } from "three";
+import { port } from "./port.mjs";
+import { rounds, circuit } from "./routines.mjs";
+import {
+  grounds,
+  trails,
+  roads,
+  river,
+  floorY,
+  quay,
+  spring,
+} from "./town.mjs";
+import { shortestTurn } from "./navigation.mjs";
+
+// Use the shipped scene and collision registrations. Canvas paint is the
+// only browser dependency of the geometry builders and is tested in WebGL.
+function loadHarbor() {
+  class Path {
+    moveTo() {}
+    lineTo() {}
+    closePath() {}
+  }
+  const noop = () => {};
+  const context = {
+    createRadialGradient: () => ({ addColorStop: noop }),
+    getTransform: () => ({ inverse: noop }),
+    createPattern: () => ({ setTransform: noop }),
+  };
+  for (const name of "arc beginPath clip drawImage ellipse fill fillRect lineTo moveTo resetTransform restore rotate save scale setLineDash stroke translate".split(
+    " ",
+  ))
+    context[name] = noop;
+  globalThis.Path2D = Path;
+  globalThis.document = {
+    createElement: () => ({ getContext: () => context }),
+  };
+  try {
+    return port(new Scene());
+  } finally {
+    delete globalThis.Path2D;
+    delete globalThis.document;
+  }
+}
+const world = loadHarbor(),
+  nav = world.nav;
+function reachable(a, b) {
+  assert.ok(nav.free(...b), "Blocked endpoint " + b);
+  const path = nav.route(a, b);
+  let last = a;
+  for (const p of path) {
+    assert.ok(
+      nav.clear(last, p),
+      "Segment cuts through scenery " + last + " to " + p,
+    );
+    last = p;
+  }
+  assert.ok(
+    Math.hypot(last[0] - b[0], last[1] - b[1]) < 0.18,
+    "Route ended at " + last + " instead of " + b,
+  );
+}
+test("all activity floors stay clear and have a route from the dock", () => {
+  for (const [name, [x, z, r]] of Object.entries(grounds)) {
+    reachable([0, 0.29], [x, z]);
+    for (let u = -r; u <= r; u += 0.25)
+      for (let v = -r; v <= r; v += 0.25) {
+        if (u * u + v * v <= r * r)
+          assert.ok(
+            nav.free(x + u, z + v),
+            name + " blocked at " + [x + u, z + v],
+          );
+      }
+  }
+  for (const target of world.targets.values())
+    if (target.landing) reachable([0, 0.29], target.landing);
+});
+test("the avenues meet at the fountain and tracks do not run through scenery", () => {
+  for (const road of [...roads, ...trails]) {
+    for (let i = 1; i < road.length; i++) {
+      const [x, z] = road[i - 1],
+        [u, v] = road[i],
+        n = Math.ceil(Math.hypot(u - x, v - z) * 7);
+      for (let j = 0; j <= n; j++) {
+        const a = x + ((u - x) * j) / n,
+          b = z + ((v - z) * j) / n;
+        if (
+          a < quay.west + 0.27 ||
+          Math.hypot(a - spring[0], b - spring[1]) < 1.8
+        )
+          continue;
+        assert.ok(nav.free(a, b), "Blocked road at " + [a, b]);
+      }
+    }
+  }
+});
+test("long clicks cross on a deck, never through open water", () => {
+  assert.ok(!nav.free(75, 0));
+  assert.ok(!nav.clear([66, 0], [84, 0]));
+  for (const z of river.crossings) {
+    assert.ok(nav.clear([70, z], [80, z]));
+    for (let x = 71; x <= 79; x += 0.5) assert.equal(floorY(x, z), 0);
+  }
+  reachable([66, 0], [98, 11]);
+  reachable([98, 11], [0, 0.29]);
+});
+test("residents reach their work stops and wait while addressed", () => {
+  for (const [id, plan] of Object.entries(rounds)) {
+    const stops = plan.stops.map(([x, z]) => [x, z]);
+    for (const [i, p] of stops.entries())
+      reachable(p, stops[(i + 1) % stops.length]);
+    const actor = {
+      point: stops[0].slice(),
+      root: { rotation: { y: plan.stops[0][3] } },
+    };
+    const advance = circuit(nav, plan),
+      player = { x: -7, z: -4 };
+    const visited = new Set();
+    for (let i = 0; i < 1800; i++) {
+      const before = actor.point.slice(),
+        held = i >= 55 && i < 88;
+      const [moved, yaw] = advance(actor, 0.1, player, held);
+      if (held) assert.deepEqual(actor.point, before);
+      assert.ok(moved <= plan.speed * 0.1 + 1e-6);
+      assert.ok(nav.free(...actor.point), id + " clipped scenery");
+      actor.root.rotation.y += shortestTurn(actor.root.rotation.y, yaw) * 0.63;
+      for (const [j, [x, z]] of stops.entries())
+        if (Math.hypot(x - actor.point[0], z - actor.point[1]) < 0.05)
+          visited.add(j);
+    }
+    assert.equal(visited.size, stops.length, id + " stuck");
+  }
+});
