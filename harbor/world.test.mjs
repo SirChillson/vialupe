@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { Scene } from "three";
+import { items, createLife, readLife, act, count } from "./livelihood.mjs";
+import { dropPoint } from "./pickups.mjs";
 import { port } from "./port.mjs";
 import { rounds, circuit } from "./routines.mjs";
 import {
@@ -166,4 +168,62 @@ test("a resident passes a stationary player and returns to the original route", 
   }
   assert.ok(closest > 0.8);
   assert.ok(actor.point[0] > 82);
+});
+
+test("every item renders, survives a reload, and can be retrieved without moving other drops", () => {
+  const life = createLife();
+  const ids = Object.keys(items);
+  life.bag.fill(null);
+  const origin = [0, 0.29];
+  for (const [index, id] of ids.entries()) {
+    life.bag[index] = { id, qty: items[id].stack ? 17 : 1 };
+    const point = dropPoint(nav, origin, life.ground);
+    assert.ok(nav.clear(origin, point));
+    assert.ok(
+      life.ground.every(
+        (v) => Math.hypot(point[0] - v.point[0], point[1] - v.point[1]) > 0.46,
+      ),
+    );
+    assert.ifError(act(life, { type: "drop", index, point }).error);
+  }
+  const loaded = readLife(JSON.parse(JSON.stringify(life)));
+  world.sites.sync(loaded);
+  const meshes = new Set();
+  const roots = ids.map((id, i) => {
+    const target = world.targets.get("drop" + i);
+    assert.ok(target.name.startsWith(items[id].name));
+    assert.ok(target.root.visible);
+    assert.deepEqual(target.point, life.ground[i].point);
+    const mesh = target.root.children[0].children[0];
+    assert.ok(mesh.geometry.attributes.position.count > 0);
+    assert.ok(mesh.geometry.attributes.position.array.every(Number.isFinite));
+    meshes.add(mesh.geometry);
+    return target.root;
+  });
+  assert.equal(meshes.size, ids.length);
+  for (const [i, id] of ids.entries()) {
+    assert.deepEqual(world.targets.get("drop0").point, life.ground[i].point);
+    assert.ifError(act(loaded, { type: "pickup", index: 0 }).error);
+    assert.equal(count(loaded, id), items[id].stack ? 17 : 1);
+    world.sites.sync(loaded);
+  }
+  for (const root of roots) {
+    assert.ok(!root.visible);
+    assert.equal(root.children.length, 0);
+  }
+});
+
+test("multiple drops on a pier or bridge stay on the same walkable surface", () => {
+  for (const origin of [
+    [-8, -3.6],
+    [75, 26],
+    [75, -28],
+  ]) {
+    const ground = [];
+    for (let i = 0; i < 12; i++) {
+      const point = dropPoint(nav, origin, ground);
+      assert.ok(nav.free(...point) && nav.clear(origin, point));
+      ground.push({ point });
+    }
+  }
 });

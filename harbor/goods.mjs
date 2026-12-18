@@ -1,77 +1,544 @@
-// Small enamel illustrations, drawn in the same 44-unit space as the dock.
-const sprig =
-  '<path stroke="#e2bb71" d="M12 39 33 6"/><path fill="#91b579" d="M17 31Q5 30 7 20Q17 20 17 31M17 31Q23 21 34 26Q26 35 17 31M22 22Q12 18 16 9Q24 13 22 22M24 19Q31 10 39 15Q35 23 24 19M29 13Q26 6 35 3Q39 10 29 13"/>';
-function seafood(c, b, g = false) {
+import { pigments, coinTier } from "./item-art.mjs";
+
+// Draw on a 64-unit field. Keep a dark outside contour, broken glints
+// along the upper left edge and broad shadow planes at the bottom right.
+// All paths are authored here, independent of save data and item names.
+const ink = "#24161b",
+  dark = "#582822",
+  sun = "#fff7ce";
+const paint = (c) => (pigments[c] || c === "pearl" ? "url(#@" + c + ")" : c);
+const shape = (d, c, edge = ink, w = 2.5) =>
+  '<path d="' +
+  d +
+  '" fill="' +
+  paint(c) +
+  '" stroke="' +
+  edge +
+  '" stroke-width="' +
+  w +
+  '"/>';
+const facet = (d, c) => shape(d, c, "none");
+const line = (d, c, w = 1.7) => shape(d, "none", c, w);
+const oval = (x, y, rx, ry, c, edge = "none", w = 2) =>
+  '<ellipse cx="' +
+  x +
+  '" cy="' +
+  y +
+  '" rx="' +
+  rx +
+  '" ry="' +
+  ry +
+  '" fill="' +
+  paint(c) +
+  '" stroke="' +
+  edge +
+  '" stroke-width="' +
+  w +
+  '"/>';
+const dot = (x, y, r, c, edge, w) => oval(x, y, r, r, c, edge, w);
+const at = (transform, art) =>
+  '<g transform="' + transform + '">' + art + "</g>";
+const repeat = (n, draw) =>
+  Array.from({ length: n }, (_, i) => draw(i)).join("");
+const glint = (x, y, r) =>
+  at(
+    "translate(" + x + " " + y + ") scale(" + r + ")",
+    facet("M0 -1 .21 -.24 .86 0 .21 .21 0 1 -.2 .21 -.86 0 -.2 -.24Z", sun),
+  );
+
+function mint(tier) {
+  const edge = repeat([0, 2, 4, 6][tier], (i) =>
+    at(
+      "translate(0 " + i * -5 + ")",
+      shape("M5 43V49C6 58 41 58 41 49V43Z", "bronze") +
+        line("M10 48v3m4-2v3m5-2v3m6-2v2", "#ffcd59", 2) +
+        oval(23, 43, 18, 6, "brass", dark, 1.6) +
+        line("M9 43Q17 36 36 41", sun),
+    ),
+  );
+  const face =
+    dot(0, 1, 20, "bronze", ink, 2.6) +
+    dot(-1, -1, 19, "brass", dark, 1.4) +
+    dot(-1, -1, 14.8, "bronze", "#ffe585", 1.6) +
+    dot(-2, -2, 13.6, "brass", "#9a501b", 1.4) +
+    // The dolphin also appears in the quay mosaic.
+    shape(
+      "M-13 2Q-10 -6 -4 -7L-5 -11Q1 -11 3 -7Q8 -6 9 0L12 -3 11 4 6 7 7 2Q3 -2 1 0L-3 5 -4 1 -9 1 -13 3Z",
+      "#ffec91",
+      "#a6561e",
+      1.7,
+    ) +
+    dot(-7, -3, 1.15, "#864318") +
+    line("M-11 7Q-4 10 3 8", "#b46524", 1.8) +
+    line("M-18 -4Q-15 -16 -5 -18", sun, 2.1) +
+    glint(-13, -13, 5);
   return (
-    '<g transform="rotate(-38 22 22)"><path fill="' +
-    b +
-    '" d="M21 18 17 9Q26 9 29 16M23 29 18 34 16 28"/><path fill="' +
-    c +
-    '" d="M39 22Q30 6 11 20L3 14 5 22 3 30 11 24Q30 38 39 22Z"/><path fill="' +
-    b +
-    '" stroke="none" d="M12 23Q28 29 37 22Q29 35 12 23"/><path fill="none" d="M30 16Q25 22 30 28"/><circle fill="#202425" stroke="#f6df9a" cx="33" cy="21" r="2"/>' +
-    (g
-      ? '<path stroke="#73381e" d="M14 20 17 25M19 18 22 26M24 18 26 25"/>'
-      : '<path stroke="#fff8dc" d="m16 20 8-2"/>') +
-    "</g>"
+    edge +
+    at(
+      tier
+        ? "translate(41 37) rotate(-18) scale(.91)"
+        : "translate(32 32) rotate(-16) scale(1.31)",
+      face,
+    )
   );
 }
-const art = {
-  bag: `<path d="M14 13V9Q15 3 22 3Q30 3 30 13" stroke="#28180e" stroke-width="6" fill="none"/>
-  <path d="M14 13V9Q15 3 22 3Q30 3 30 13" fill="none" stroke="#bd8852" stroke-width="3"/>
-  <path fill="#6d341d" d="M6 14Q18 6 37 13L40 34 36 39Q19 43 5 37Z"/>
-  <path fill="#a9572f" d="M8 15 34 13 35 37Q23 40 8 36Z"/>
-  <path fill="#c68346" d="M6 12Q19 8 36 12L35 23Q22 29 6 23Z"/>
-  <path stroke="#f0b96c" fill="none" d="M9 14Q20 11 33 14"/>
-  <path fill="#66361b" d="M18 12H24V33H18Z"/>
-  <rect x="16" y="21" width="10" height="8" rx="2" fill="#f3bf61"/><path stroke="#753f24" d="M19 25h4"/> `,
-  gear: `<path fill="#ba8950" d="M10 5 16 3Q22 14 28 3L34 5Q32 16 40 17L34 27 36 37 23 41 8 37 10 26 4 17Q12 15 10 5Z"/>
-  <path d="M16 6Q22 15 28 6L31 7Q26 16 22 16T13 7Z" fill="#633c29"/>
-  <path fill="#e7b777" d="M8 18 13 11 22 16 31 11 36 18Q33 25 22 21 12 25 8 18"/>
-  <path fill="#815238" d="M11 23 22 26 33 23 32 32 22 35 12 32Z"/>
-  <path d="M22 16V21M13 26 22 28 31 26M13 30 22 32 31 30M11 35 22 38 33 35" fill="none" stroke="#eecc88"/>`,
-  skills: `<path fill="#9d562f" d="M5 22H14V37H5Z"/><path fill="#70988d" d="M17 14H26V37H17Z"/><path fill="#d4a359" d="M29 6H38V37H29Z"/>
-  <path fill="none" stroke="#ffdc9a" d="M7 34V24H12M19 34V16H24M31 34V8H36"/><path stroke="#b98c56" stroke-width="2" d="M3 39H41"/>`,
-  journalOpen: `<path fill="#9b6641" d="M7 5H36Q42 6 40 14H9Q2 14 7 5Z"/>
-  <path fill="#ebcd94" d="M7 5H37Q31 5 33 16L35 31Q36 39 29 39H7Q14 36 11 22L10 11Q10 6 7 5Z"/>
-  <path fill="#bd9358" d="M6 39Q2 38 4 31H26Q24 38 30 39Z"/>
-  <path d="M15 13H28M16 17H28M16 21H24" stroke="#976039"/>
-  <path fill="#a33b25" d="M26 28 24 41 30 36 35 40 33 28Z"/><circle cx="30" cy="27" r="6" fill="#b84329"/><path stroke="#ef9456" d="M29 24l3 3-3 2"/>`,
-  places: `<path fill="#d9b67b" d="M3 10 15 5 28 10 40 5 41 34 29 39 16 34 4 39Z"/>
-  <path fill="#50817c" stroke="none" d="M4 23L12 18 17 19 24 28 31 26 40 15 40 33 29 38 16 33 5 37Z"/>
-  <path fill="none" stroke="#654321" d="M15 6 16 33M28 11 29 38"/>
-  <path d="M7 15L22 19 35 10" stroke="#9b4128" stroke-dasharray="2 3" fill="none" stroke-width="2"/><path d="M19 14 26 22M26 14 19 22" stroke="#9b3423" stroke-width="3"/>`,
-  info: `<circle cx="22" cy="22" r="18" fill="#99693b"/><circle cx="22" cy="22" r="15" fill="#354f4c" stroke="#efd9a4"/><path d="M15 17C15 7 30 7 29 16Q29 19 24 22Q21 23 21 26" stroke="#f2d299" stroke-width="4" fill="none"/><circle cx="21" cy="32" r="2.6" fill="#ffe1a7" stroke="none"/>`,
-  sandals: `<path fill="#8e4529" d="M8 8H24L22 22 40 32Q41 39 29 39H6L5 31Z"/>
-  <path fill="#e4b575" d="M5 34 39 33 37 38 5 39Z"/><path stroke="#deb27c" stroke-width="3" d="M9 12H23M9 18H22M9 23 19 32M22 23 10 32M32 29 30 33"/>`,
-  coin: '<g fill="#cc7e18"><ellipse cx="16" cy="31" rx="12" ry="6"/><ellipse cx="16" cy="26" rx="12" ry="6"/><ellipse cx="16" cy="21" rx="12" ry="6"/><ellipse fill="#fbd36c" cx="16" cy="16" rx="12" ry="6"/><circle cx="29" cy="25" r="12" fill="#f7b839"/><circle cx="29" cy="25" r="8" fill="#d08927"/><path fill="#fff1a0" d="m29 19 4 6-4 6-4-6Z"/></g>',
-  Cooking: `<path d="M20 40Q2 40 6 22L11 28Q9 17 23 3Q21 14 29 17L31 10Q44 33 28 39Z" fill="#d45027"/><path d="M20 39Q9 31 19 20L20 26Q27 25 25 18Q38 35 24 39" fill="#ffcb59" stroke="#9a4118"/><path fill="#ffedab" stroke="none" d="M21 39Q17 34 24 29Q23 33 26 34L24 39Z"/>`,
-  Fishing: seafood("#94d9dc", "#4888ae"),
-  fish: seafood("#94d9dc", "#558baf"),
-  mullet: seafood("#ed8b59", "#f6ca6e"),
-  grilled: seafood("#e6ac58", "#a2532d", true),
-  roast:
-    seafood("#e18e45", "#ffce7e", true) +
-    '<g transform="translate(23 19) scale(.53)">' +
-    sprig +
-    "</g>",
-  thyme: sprig,
-  octopus:
-    '<path fill="none" stroke="#f18d82" stroke-width="4" d="M14 21Q10 32 4 28M18 22Q19 42 9 35M22 24Q21 42 29 37M26 23Q37 39 39 27M29 21Q41 26 39 17"/><path fill="#ca6365" d="M12 24Q3 5 22 4Q37 6 30 23Q24 30 12 24"/><path fill="none" stroke="#ffbba1" d="M13 14Q14 8 20 8"/><circle cx="17" cy="19" r="2" fill="#ffe8aa"/><circle cx="25" cy="19" r="2" fill="#ffe8aa"/>',
-  skewer:
-    '<path stroke-width="3" stroke="#edce7f" d="M5 39 39 5"/><g transform="rotate(45 22 22)" fill="#cf623a"><rect x="13" y="4" width="18" height="9" rx="4"/><rect x="12" y="15" width="20" height="9" rx="4"/><rect x="14" y="26" width="16" height="9" rx="4"/><path stroke="#ffc480" stroke-width="3" d="M18 8h7m-8 11h7m-6 11h5"/></g>',
-  pearl:
-    '<circle fill="#c88391" cx="21" cy="24" r="15"/><circle fill="#f9c8c1" cx="23" cy="21" r="12" stroke="none"/><circle cx="26" cy="17" r="5" fill="ivory" stroke="none"/><path fill="#fff7d8" d="M34 1 36 7 42 9 36 11 34 17 32 11 26 9 32 7Z"/>',
-  torch: `<g transform="rotate(32 22 22)"><path fill="#ad6030" d="M19 19h6l-1 23h-4Z"/><path fill="#f4b661" d="m19 25 6-2v3l-6 2zm1 12 4-2v2l-4 2z"/><path fill="#fa6426" d="M17 20C8 13 21 7 17 0q9 3 8 11l4-5q5 10-3 14Z"/><path fill="#ffde5d" stroke="none" d="M20 20q-6-3 0-12 0 5 3 6l4-4q2 7-3 10Z"/><path fill="#784330" d="M15 17h14l-4 6h-6Z"/><path stroke="#eca942" d="M16 19h12m-10 2h8"/></g>`,
-  line: '<g fill="#c7813e"><path d="M4 29 27 5 33 11 10 35Z"/><path stroke="#ffdc95" stroke-width="3" d="m10 20 9 9m-6-12 9 9m-6-12 9 9m-6-12 9 9"/></g><path fill="none" stroke="#fbe7b5" d="M21 17Q36 2 36 25"/><path fill="none" stroke="#b3d5d9" stroke-width="3" d="M36 24Q39 46 25 37Q22 36 23 30L27 33"/>',
-  rod: '<path fill="#e5a757" d="M4 37Q19 10 36 4Q18 20 9 41Z"/><path stroke-width="3" d="m11 28 5 4m2-13 4 3"/><path stroke="#fff5c4" d="m36 5-3 21"/><ellipse fill="#dc562e" cx="33" cy="30" rx="4" ry="7"/>',
-  net: '<path fill="#508087" stroke="#fac97b" d="M23 6Q25 18 39 31Q30 42 4 35Q16 23 23 6Z"/><path stroke="#ffda97" fill="none" d="m17 19 13 17m-18-9 7 10m10-18L13 36m20-11L23 37M23 6Q13 10 17 4Q22 0 23 6Q34 16 38 9"/>',
-  bait: '<path fill="none" stroke="#6a3122" stroke-width="8" d="M8 13C2 35 37 1 33 18S6 28 14 35Q21 41 35 29"/><path fill="none" stroke="#ff9779" stroke-width="5" d="M8 13C2 35 37 1 33 18S6 28 14 35Q21 41 35 29"/>',
-};
-export function icon(id) {
-  return (
-    '<svg aria-hidden="true" viewBox="0 0 44 44" stroke="#482b23" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">' +
-    art[id] +
-    "</svg>"
+const blaze =
+  shape(
+    "M7 36C2 23 15 20 11 11Q17 12 18 18C24 11 23 9 22 3C36 10 35 21 32 24Q40 20 40 16C48 33 39 44 26 45Q14 47 7 36Z",
+    "#e7431d",
+  ) +
+  facet(
+    "M10 34Q10 28 15 24L17 28C18 21 29 18 26 10Q35 19 27 30Q34 29 39 24Q39 42 24 44Q12 44 10 34Z",
+    "#ff9722",
+  ) +
+  facet("M16 38Q15 32 24 24Q23 30 27 32L32 29Q33 42 24 44Z", "#ffdf44") +
+  facet("M19 40 24 33 27 41 24 44Z", sun) +
+  dot(37, 9, 2, "#ffb33b") +
+  dot(7, 19, 1.5, "#fff387");
+const torch = at(
+  "rotate(40 32 32)",
+  shape("M27 19 38 19 36 62 32 66 27 63Z", "ash") +
+    line("M30 37 30 61", "#eda354", 2) +
+    repeat(4, (i) =>
+      at(
+        "translate(0 " + 4 * i + ")",
+        shape("M26 40 38 37 38 41 26 44Z", i % 2 ? "bronze" : "ash", ink, 1.35),
+      ),
+    ) +
+    shape("M25 56 38 53 38 58 26 61Z", "brass", dark, 1.6) +
+    shape("M20 15 44 15 40 30 36 35 27 35 23 31Z", "ash") +
+    at("translate(18 -9) scale(.61 .7)", blaze) +
+    shape("M20 17Q30 21 44 17L43 23Q32 26 21 23Z", "bronze", ink, 2) +
+    shape("M23 26Q31 29 41 26L40 31 24 31Z", "brass", ink, 2) +
+    line("M25 20 32 21M27 28 32 29", sun),
+);
+const handline =
+  line("M19 33C33 10 55 12 54 36", ink, 5) +
+  line("M19 33C33 10 55 12 54 36", "#ffdd90", 2.4) +
+  at(
+    "translate(26 26) rotate(37)",
+    shape(
+      "M-15 -23 -7 -25 -6 -20 7 -20 9 -25 16 -24 15 -14 11 -11 11 11 15 14 16 24 8 24 6 20 -6 20 -7 25 -15 24 -16 14 -11 11 -11 -12 -15 -14Z",
+      "ash",
+    ) +
+      line("M-12 -20V-16L-9 -14 M-12 20V15L-6 10", "#ffcb75", 2.4) +
+      repeat(6, (i) =>
+        at(
+          "translate(0 " + (i * 4.4 - 11) + ")",
+          shape(
+            "M-14 -1Q-16 -6 -8 -5L11 -2Q16 -1 13 4L-11 1Z",
+            "flax",
+            "#834621",
+            1.3,
+          ) + line("M-11 -3 -3 -2", sun, 1.4),
+        ),
+      ) +
+      line("M-7 12 5 -12", "#9c622e", 4) +
+      line("M-7 11 5 -12", "#ffe4a4", 2.3),
+  ) +
+  shape(
+    "M51 37H57V46C56 65 31 63 32 46L34 39 43 48 37 48Q42 59 50 49Z",
+    "iron",
+    ink,
+    2.2,
+  ) +
+  line("M54 41Q56 56 43 57", "#eefaf7", 1.9) +
+  dot(54, 35, 4.5, "brass", ink, 2) +
+  dot(54, 35, 1.8, ink);
+
+const rod =
+  line("M54 8 49 42", ink, 4) +
+  line("M54 8 49 42", "#ffe3a3", 1.9) +
+  shape("M5 54Q19 17 53 5L56 8Q26 24 13 60Z", "brass") +
+  line("M20 32Q34 14 53 7", sun, 1.8) +
+  line("M23 27 28 31M35 16 38 20M45 10 47 13", dark, 3.4) +
+  shape("M4 54 15 36 23 41 13 61 5 59Z", "ash") +
+  line("M7 50 15 54M13 39 21 44M11 44 16 47", "#ffcb60", 2.6) +
+  at(
+    "rotate(10 49 44)",
+    line("M49 29V59", ink, 5) +
+      line("M49 29V59", "#edbc59", 2) +
+      oval(49, 44, 7, 11, "wine", ink, 2.5) +
+      facet("M42 43Q43 33 49 33Q55 33 56 43Z", "flax") +
+      line("M43 45H55", sun, 2) +
+      dot(46, 39, 2, "white"),
   );
+
+const net =
+  shape("M30 14C26 19 16 35 5 42Q9 56 38 57L58 47C47 41 42 27 37 15Z", "jade") +
+  facet("M12 45 29 40 35 22 45 44 56 46 43 54 28 56Z", "#1d515f") +
+  line(
+    "M16 33 37 55M24 24 49 49M35 20 50 40M44 30 20 51M38 23 11 43M51 39 34 56",
+    "#ffdb8c",
+    2.2,
+  ) +
+  line("M7 42Q30 60 57 45", ink, 7) +
+  line("M7 42Q30 60 57 45", "#de933e", 3.6) +
+  [
+    [8, 44],
+    [19, 51],
+    [33, 54],
+    [47, 53],
+    [56, 47],
+  ]
+    .map(
+      ([x, y]) =>
+        dot(x, y, 4.8, "iron", ink, 2) + dot(x - 1, y - 1.5, 1.6, sun),
+    )
+    .join("") +
+  line("M32 15C17 -7 8 24 32 15C40 5 60 7 54 17Q52 21 47 18", ink, 6) +
+  line("M32 15C17 -7 8 24 32 15C40 5 60 7 54 17Q52 21 47 18", "#ffd27a", 3) +
+  shape("M26 13 39 12 40 19 26 21Z", "wine", ink, 2) +
+  line("M28 15 36 14", "#ff9163");
+
+const thyme = at(
+  "rotate(36 32 32)",
+  line("M28 62 33 10M38 60 24 28M32 55 48 23M32 46 11 25", ink, 5) +
+    line("M28 62 33 10M38 60 24 28M32 55 48 23M32 46 11 25", "#baa64d", 2.9) +
+    [
+      [30, 42, -60],
+      [34, 46, 54],
+      [36, 35, 18],
+      [23, 35, -42],
+      [27, 29, -4],
+      [41, 33, 56],
+      [18, 30, -76],
+      [32, 23, -41],
+      [33, 19, 40],
+      [45, 25, -4],
+    ]
+      .map(([x, y, r]) =>
+        at(
+          "translate(" + x + " " + y + ") rotate(" + r + ")",
+          shape("M0 1Q-11 -8 0 -19Q11 -10 0 1Z", "pine", "#1b3527", 1.9) +
+            line("M-1 -5 0 -15", "#c9eb8c", 1.7),
+        ),
+      )
+      .join("") +
+    [
+      [31, 6],
+      [15, 18],
+      [44, 15],
+    ]
+      .map(([x, y]) =>
+        at(
+          "translate(" + x + " " + y + ")",
+          dot(0, 0, 4, "plum", ink, 1.3) +
+            dot(-3, 5, 4, "plum", ink, 1.3) +
+            dot(3, 4, 3, "#f7aada", ink, 1.1) +
+            dot(-1, 2, 1.7, sun),
+        ),
+      )
+      .join("") +
+    shape("M24 47 39 44 38 51 26 54Z", "bronze", dark, 1.9) +
+    line("M26 49 35 47", sun, 1.8),
+);
+function worm(d) {
+  return (
+    line(d, ink, 10) +
+    line(d, "#b83c3e", 7) +
+    at("translate(-.65 -1)", line(d, "#ff895e", 5)) +
+    '<g stroke-dasharray="1 4">' +
+    line(d, "#a64031", 6) +
+    "</g>" +
+    at("translate(-1 -2)", line(d, "#ffc787", 1.6))
+  );
+}
+const bait =
+  shape("M11 26H52Q62 45 45 56Q31 62 17 56Q3 46 11 26Z", "bronze") +
+  facet("M13 32Q21 56 44 53L40 56Q9 62 10 33Z", "#873025") +
+  line("M10 40Q28 47 53 40", "#663224", 6) +
+  line("M10 40Q28 47 53 40", "#ffe598", 2.3) +
+  oval(31, 26, 24, 10, "bronze", ink, 2.5) +
+  oval(31, 24, 22, 8, ink, "#ffbf6f", 2) +
+  worm("M13 24C18 4 38 8 40 23") +
+  worm("M24 24C39 8 58 21 51 36Q48 41 44 37") +
+  worm("M8 46C-1 18 22 14 28 26");
+
+function catchArt(red, cooked) {
+  const fin = cooked ? "bronze" : red ? "reef" : "sea";
+  const body = cooked ? "roast" : red ? "reef" : "iron";
+  return at(
+    "translate(32 32) rotate(-39)",
+    shape(
+      red
+        ? "M-8 -7 -5 -20 9 -10 18 -11 12 -4 -7 -1M-13 5 -14 14 0 9M5 9 7 17 15 8"
+        : "M-9 -6 -8 -15 6 -8M-8 6 -13 12 0 8",
+      fin,
+      ink,
+      2.2,
+    ) +
+      shape("M-19 -2 -35 -11 -31 0 -35 11 -19 3Z", fin, ink, 2.4) +
+      line("M-31 -6 -23 0 -31 6", red ? "#ffca62" : "#b2dbe1", 1.5) +
+      shape(
+        red
+          ? "M-24 -3C-8 -11 12 -23 28 -8L34 1Q22 18 0 12L-24 3Z"
+          : "M-24 -2Q9 -24 34 -1L33 2Q8 19 -24 2Z",
+        body,
+      ) +
+      facet(
+        red
+          ? "M-23 -2Q15 -24 32 -1Q4 -12 -23 2Z"
+          : "M-23 -1Q11 -22 33 0Q9 -7 -22 2Z",
+        cooked ? "#a54524" : red ? "#c23c30" : "sea",
+      ) +
+      facet(
+        red ? "M-18 3Q13 10 30 2Q14 20 -18 3" : "M-14 3Q13 6 29 3Q13 14 -14 3",
+        cooked ? "#ffd676" : "#ffefd0",
+      ) +
+      (cooked
+        ? line("M-11 -4 -8 5M-3 -7 1 7M6 -8 10 6", "#72301f", 3.3) +
+          line("M-9 -4 -7 2M-1 -6 2 4M8 -7 11 4", "#ffe692", 1.5)
+        : red
+          ? line("M-18 -2Q-4 -6 13 -6M-19 1Q2 -2 12 -1", "#ffdf63", 2.1) +
+            line("M30 5q-2 10 -12 11M31 5q0 9 -6 12", "#f5aa52", 1.9)
+          : line("M-16 -2Q0 -9 14 -7", "#79ecff", 2.8) +
+            line("M-12 0 10 -3", "#fffde8", 2.1) +
+            repeat(5, (i) => dot(-10 + i * 5, 1.9, 1.1, "#578189"))) +
+      shape(
+        "M13 -8Q9 0 16 8L20 7Q13 2 15 -7",
+        cooked ? "#ffc76d" : sun,
+        red || cooked ? dark : "#294556",
+        1.3,
+      ) +
+      shape("M11 1 -1 9 3 3Z", fin, red || cooked ? dark : "#284763", 1.5) +
+      dot(23, -2, 5.3, cooked ? "#ffc15a" : sun, ink, 1.4) +
+      dot(23.5, -2, 3.4, "#17202c") +
+      dot(22, -3.2, 1.3, "white") +
+      line("M29 2 33 1", ink, 1.6) +
+      line("M-5 " + (red ? "-10Q6 -15 16 -13" : "-8Q5 -12 14 -9"), sun, 1.6),
+  );
+}
+
+const octopus =
+  [
+    "M24 30C3 22 1 40 12 37",
+    "M40 31C59 23 62 41 52 37",
+    "M26 33C-3 42 14 60 19 49",
+    "M39 33C65 46 49 55 46 48",
+    "M30 33C17 55 30 62 31 53",
+    "M34 33C35 53 48 60 51 56",
+  ]
+    .map(
+      (d, i) =>
+        line(d, ink, 10) +
+        line(d, i < 2 ? "#b84056" : "#e16464", 6.4) +
+        at("translate(-.5 -1.3)", line(d, "#ffad81", 2)),
+    )
+    .join("") +
+  shape("M19 28C8 9 24 1 34 4Q55 10 45 29Q48 41 33 41Q17 42 19 28Z", "rose") +
+  facet("M18 25Q15 9 32 7Q19 16 22 26Z", "#ffa473") +
+  line("M21 16Q25 9 32 10", "#ffdfb6", 3) +
+  [23, 39]
+    .map(
+      (x) =>
+        dot(x, 29, 5.3, "brass", "#662438", 2) +
+        oval(x, 29, 3.6, 1.9, ink) +
+        dot(x - 1, 28, 1, sun),
+    )
+    .join("") +
+  [
+    [28, 14],
+    [33, 13],
+    [19, 21],
+    [43, 19],
+    [16, 42],
+    [12, 46],
+    [41, 46],
+    [26, 50],
+    [53, 44],
+  ]
+    .map(([x, y]) => dot(x, y, 1.6, "#ffc399"))
+    .join("");
+
+const pearl =
+  dot(31, 34, 22, "pearl", ink, 3) +
+  line("M12 36Q11 21 25 16", "#fff6da", 2.6) +
+  facet("M17 44Q30 58 48 42Q34 62 17 44", "#ffc49b") +
+  oval(24, 25, 6, 5, "white") +
+  dot(18, 34, 2, sun) +
+  glint(48, 12, 10) +
+  glint(56, 22, 4);
+
+const skewer = at(
+  "translate(32 32) rotate(42)",
+  shape("M-3 36V-28L0 -38 3 -28 3 36Z", "flax") +
+    repeat(3, (i) =>
+      at(
+        "translate(0 " + (i * 17 - 19) + ") rotate(" + (i % 2 ? -9 : 6) + ")",
+        shape("M-11 5 -16 0 -13 -7 -4 -9 9 -7 15 -3 13 6 6 10 -6 9Z", "wine") +
+          facet("M-14 0 -12 -6 -4 -8 9 -6 13 -2 5 2 -9 3Z", "roast") +
+          line("M-10 -4 -5 -5 2 -4", sun, 1.8) +
+          line("M-7 5 -5 8M1 4 3 8M8 2 10 5", "#72232a", 2.3) +
+          dot(-9, 0, 2, "#ffbea1", dark, 1) +
+          dot(-3, 0, 1.7, "#ffc994", dark, 0.9) +
+          (i < 2 ? facet("M-6 9 -13 5 0 7 13 3 9 10Z", "pine") : ""),
+      ),
+    ),
+);
+
+const obols = [0, 1, 2, 3].map(mint);
+const itemArt = {
+  coin: obols[2],
+  torch,
+  line: handline,
+  rod,
+  net,
+  bait,
+  thyme,
+  fish: catchArt(false, false),
+  mullet: catchArt(true, false),
+  octopus,
+  pearl,
+  grilled: catchArt(false, true),
+  roast: catchArt(true, true) + at("translate(25 30) scale(.51)", thyme),
+  skewer,
+};
+const gradients = Object.fromEntries(
+  Object.entries(pigments).map(([name, colors]) => [
+    name,
+    '<linearGradient id="@' +
+      name +
+      '" x1=".18" y1="0" x2=".61" y2="1">' +
+      colors
+        .map(
+          (c, i) =>
+            '<stop offset="' +
+            [0, 0.31, 0.72, 1][i] +
+            '" stop-color="' +
+            c +
+            '"/>',
+        )
+        .join("") +
+      "</linearGradient>",
+  ]),
+);
+gradients.pearl =
+  '<radialGradient id="@pearl" cx=".38" cy=".29" r=".74"><stop stop-color="#fffef3"/><stop offset=".29" stop-color="#ffe5db"/><stop offset=".57" stop-color="#f7a3a2"/><stop offset=".82" stop-color="#a05680"/><stop offset="1" stop-color="#e0a4d8"/></radialGradient>';
+
+// Use the same materials for the fittings on the HUD, with fewer
+// interior cuts so that they still read on the narrow tab strip.
+const bag =
+  line("M19 24V13Q19 5 32 5T45 13V24", ink, 10) +
+  line("M19 24V13Q19 5 32 5T45 13V24", "#ce7e3f", 5) +
+  line("M22 8Q27 4 39 7", sun, 2) +
+  shape("M7 23Q13 12 51 17L58 48 52 56 12 58 5 52Z", "ash", ink, 3) +
+  shape("M11 25H51L50 53Q36 58 13 54Z", "bronze", dark, 2) +
+  line("M16 41V51L44 50", "#f9ae5a", 2) +
+  shape("M6 18Q25 11 55 17L52 35Q30 46 7 34Z", "bronze", ink, 3) +
+  line("M11 20Q25 16 49 19", "#ffe299", 2.4) +
+  shape("M26 15H37L36 47 31 52 26 47Z", "ash", dark, 2) +
+  shape("M21 29H41V42H21Z", "brass", ink, 2.6) +
+  line("M27 35H35", dark, 4) +
+  dot(13, 29, 2.2, sun) +
+  dot(46, 29, 2.2, sun);
+const gear =
+  shape(
+    "M14 8 23 4Q33 16 41 4L51 9 57 24 48 32 50 53 32 60 13 53 16 32 6 23Z",
+    "bronze",
+    ink,
+    3,
+  ) +
+  shape("M18 6Q32 20 46 6L44 18 32 26 20 18Z", ink, dark, 2) +
+  shape(
+    "M14 8 21 5Q21 14 32 20Q44 13 43 5L51 9Q48 18 56 25L48 34 32 31 15 34 7 25Q16 20 14 8Z",
+    "brass",
+  ) +
+  facet("M32 21 30 29 10 29 15 33 32 30 47 34 53 28 34 29Z", "#924423") +
+  line("M12 25 18 19 25 23M37 22 45 19 48 22", sun, 2.7) +
+  line("M16 37 32 42 48 37M16 45 32 50 48 45", dark, 5) +
+  line(
+    "M16 36 32 41 48 36M16 44 32 49 48 44M16 52 32 57 48 52",
+    "#ffcf72",
+    2.8,
+  );
+const sandals =
+  shape(
+    "M12 9Q19 5 33 9L30 32Q35 37 50 40Q61 44 56 54L48 58 7 56 6 44 12 32Z",
+    "ash",
+    ink,
+    3,
+  ) +
+  shape("M7 46Q31 51 57 47L56 54 48 58 7 56Z", "bronze") +
+  line(
+    "M12 16 32 16M11 25 31 25M12 28 29 45M29 28 12 45M42 39 38 48",
+    dark,
+    7,
+  ) +
+  line(
+    "M12 15 32 15M11 25 31 25M12 28 29 45M29 28 12 45M42 39 38 48",
+    "#eca052",
+    4,
+  ) +
+  dot(21, 36, 4, "brass", dark, 1.8) +
+  line("M9 50Q31 55 54 51", "#ffda89", 2);
+const journalOpen =
+  shape("M13 6H53Q60 7 59 20H9Q5 8 13 6Z", "ash", ink, 3) +
+  shape("M12 6H53Q44 7 49 33T40 57H11Q20 54 15 29T12 6Z", "flax", ink, 3) +
+  shape("M6 44H37Q35 53 42 57H10Q3 57 6 44Z", "bronze", ink, 2.6) +
+  line("M21 16H40M22 23H41M23 30H33", "#9b4d2b", 3) +
+  shape("M40 40 35 61 45 57 53 61 52 42Z", "wine") +
+  dot(46, 41, 11, "wine", ink, 2.3) +
+  dot(46, 41, 7, "#98282b", "#ff9b46", 2.4) +
+  glint(46, 41, 5);
+const places =
+  shape("M5 13 23 5 40 12 57 6 59 51 42 59 24 52 6 59Z", "flax", ink, 3) +
+  facet("M7 37 16 27 27 29 39 37 48 31 57 17 58 50 42 58 23 50 7 57Z", "jade") +
+  line("M23 7 24 52M40 13 42 57", "#66492d", 2.6) +
+  line("M8 35 16 26 27 29 38 36 48 30", "#fff9ce", 2.2) +
+  line("M14 21 22 24 33 18 46 33", "#833d27", 2.5) +
+  line("M39 28 53 42M39 42 53 28", "#8a2422", 7) +
+  line("M39 27 53 41M39 41 53 27", "#f56037", 3);
+const skills =
+  ["wine", "jade", "brass"]
+    .map((c, i) =>
+      at(
+        "translate(" + (6 + i * 18) + " 0)",
+        shape("M0 54V" + (33 - i * 13) + "h14V54Z", c, ink, 2.8) +
+          line("M3 50V" + (36 - i * 13) + "h8", sun, 1.9),
+      ),
+    )
+    .join("") + shape("M4 53H60L56 59H6Z", "bronze", ink, 2);
+const info =
+  dot(32, 32, 27, "brass", ink, 3) +
+  dot(32, 32, 22, "jade", dark, 2.5) +
+  line("M23 24C23 11 42 11 42 23C42 31 31 30 31 37", ink, 10) +
+  line("M23 23C23 10 42 10 42 22C42 30 31 29 31 36", sun, 6) +
+  dot(31, 46, 4.6, sun, ink, 1.9);
+const Fishing =
+  at("translate(-1 9) scale(1 .83)", catchArt(false, false)) +
+  line("M6 50Q11 45 18 50T30 50T42 50T55 50", ink, 7) +
+  line("M6 49Q11 44 18 49T30 49T42 49T55 49", "#70ded7", 4);
+const Cooking =
+  at("translate(5 1) scale(1.12 1.11)", blaze) +
+  line("M10 46 54 56M54 46 10 56", ink, 10) +
+  line("M10 46 54 56M54 46 10 56", "#c17939", 5) +
+  dot(10, 55, 4, "brass", dark, 1.6) +
+  dot(54, 55, 4, "brass", dark, 1.6);
+
+const art = {
+  ...itemArt,
+  bag,
+  gear,
+  sandals,
+  journalOpen,
+  places,
+  skills,
+  info,
+  Fishing,
+  Cooking,
+};
+let instance = 0;
+export function icon(id, qty) {
+  const drawing = id === "coin" && qty != null ? obols[coinTier(qty)] : art[id];
+  if (typeof drawing !== "string") throw Error("Missing icon " + id);
+  const fills = new Set(Array.from(drawing.matchAll(/#@(\w+)/g), (m) => m[1]));
+  const defs = Array.from(fills, (id) => gradients[id]).join("");
+  return (
+    '<svg aria-hidden="true" viewBox="0 0 64 64"><defs>' +
+    defs +
+    '</defs><g stroke="none" stroke-linecap="round" stroke-linejoin="round">' +
+    drawing +
+    "</g></svg>"
+  ).replaceAll("@", "obol" + ++instance + "-");
 }

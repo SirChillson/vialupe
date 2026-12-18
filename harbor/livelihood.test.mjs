@@ -321,3 +321,33 @@ test("a legacy save receives one torch, with no item loss even at capacity", () 
   run(s, "unequip", "torch");
   assert.equal(s.bag[2].id, "torch");
 });
+
+test("paint references are local to each slot, even for duplicate items", () => {
+  const ids = new Set();
+  for (const id of [
+    ...Object.keys(items),
+    "Cooking",
+    "Fishing",
+    "gear",
+    "sandals",
+    "bag",
+    "skills",
+    "places",
+    "journalOpen",
+    "info",
+  ]) {
+    for (const qty of [1, 2, 12, 100]) {
+      const svg = icon(id, qty);
+      const fills = new Set(
+        Array.from(svg.matchAll(/ id="([^"]+)"/g), (m) => m[1]),
+      );
+      assert.doesNotMatch(svg, /undefined|NaN|@/);
+      for (const match of svg.matchAll(/url\(#([^)]+)\)/g))
+        assert.ok(fills.has(match[1]), id);
+      for (const fill of fills) {
+        assert.ok(!ids.has(fill), fill);
+        ids.add(fill);
+      }
+    }
+  }
+});

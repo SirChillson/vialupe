@@ -1,3 +1,4 @@
+import { dropPoint } from "./pickups.mjs";
 import { workClock } from "./work.mjs";
 import {
   act,
@@ -29,9 +30,9 @@ function button(parent, label, click, cls = "") {
   el.onclick = click;
   return el;
 }
-function picture(parent, id) {
+function picture(parent, id, qty) {
   const el = add(parent, "span", "mini");
-  el.innerHTML = icon(id);
+  el.innerHTML = icon(id, qty);
 }
 export function workshop({
   account,
@@ -63,7 +64,17 @@ export function workshop({
     gear: $("equipment"),
   };
   const compact = window.matchMedia("(max-width: 720px), (max-height: 500px)");
-  for (const v of s.ground) v.point = world.nav.nearest(v.point) ?? [0, 0.29];
+  // Older saves could have several identical landing points.
+  const placed = [];
+  for (const v of s.ground) {
+    const point = world.nav.nearest(v.point) ?? [0, 0.29];
+    v.point = placed.some(
+      ({ point: [x, z] }) => Math.hypot(x - point[0], z - point[1]) < 0.14,
+    )
+      ? dropPoint(world.nav, point, placed)
+      : point;
+    placed.push(v);
+  }
   world.sites.sync(s);
 
   function close() {
@@ -249,7 +260,7 @@ export function workshop({
         if (from !== "" && s.bag[+from]) swap(+from, i);
       };
       if (v) {
-        picture(btn, v.id);
+        picture(btn, v.id, v.qty);
         if (v.qty > 1) add(btn, "b", "", v.qty);
       }
       if (selected !== null) {
@@ -270,7 +281,14 @@ export function workshop({
       };
       const use = (type) => () => {
         if (s.bag[i]?.id === id)
-          result({ type, index: i, point: travel.view.point });
+          result({
+            type,
+            index: i,
+            point:
+              type === "drop"
+                ? dropPoint(world.nav, travel.view.point, s.ground)
+                : undefined,
+          });
       };
       const merchant = merchants[counter];
       const sell = merchant?.buys[id] != null;
@@ -499,7 +517,7 @@ export function workshop({
     $("ledgerTitle").textContent =
       counter === "hearth" ? "Quayside grill" : merchants[counter].name;
     $("pocket").hidden = counter === "hearth";
-    $("pocket").innerHTML = icon("coin") + count(s, "coin");
+    $("pocket").innerHTML = icon("coin", count(s, "coin")) + count(s, "coin");
     if (counter === "hearth") grill();
     else store();
     stockPage.scrollTop = scroll;

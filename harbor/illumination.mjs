@@ -125,7 +125,7 @@ function haloTexture() {
   ctx.fillRect(0, 0, 96, 96);
   return new T.CanvasTexture(canvas);
 }
-function handle(scene) {
+export function torchHandle(scene) {
   const g = group(scene);
   cylinder(g, "#76452b", 0, 0.103, 0, 0.032, 0.71, 0.05, 9);
   for (let i = 0; i < 6; i++)
@@ -257,7 +257,7 @@ export function illumination(scene) {
     lamp.add(new T.Mesh(new T.CylinderGeometry(0.12, 0.12, 0.32, 8), glass));
     source(lamp, 0, 6.4, 6.2, 2.13, true);
   }
-  const torch = handle(scene);
+  const torch = torchHandle(scene);
   const held = flame(group(torch, 0, 0.55, 0), 0.52, 0.271, 4.9, 6.1);
   const base = new T.PointLight("#ffad57", 0, 6.1, 1.29);
   scene.add(base);

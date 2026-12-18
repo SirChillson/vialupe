@@ -6,6 +6,10 @@ import { onLand } from "./navigation.mjs";
 export function makePicker(world, anchor, camera) {
   const ray = new T.Raycaster(),
     floor = new T.Plane(V(0, 1, 0), 0);
+  const pickups = [...world.targets.values()].filter(
+    (t) => t.kind === "pickup",
+  );
+  const figures = [...world.talk, ...pickups];
   const roots = [...world.targets.values()].map((t) => t.root);
   roots.push(anchor);
   function hitAt(x, y) {
@@ -51,10 +55,11 @@ export function makePicker(world, anchor, camera) {
     // centre too, so the extra margin never reaches through a building.
     if (!t || t.kind === "mosaic") {
       let best = touch ? 23 : 10;
-      for (const n of world.talk) {
+      for (const n of figures) {
+        if (!n.root.visible) continue;
         const p = V(
           n.point[0],
-          n.root.position.y + n.height * 0.53,
+          n.root.position.y + (n.kind === "pickup" ? 0.08 : n.height * 0.53),
           n.point[1],
         ).project(camera);
         const u = ((p.x + 1) * innerWidth) / 2,
@@ -81,6 +86,21 @@ export function makePicker(world, anchor, camera) {
         { talk: "Talk to", pet: "Pet", trade: "Trade at" }[verb] ?? t.verb,
       ),
     );
+    if (t.kind === "pickup") {
+      for (const other of pickups) {
+        if (
+          other !== t &&
+          other.root.visible &&
+          other.root.position.distanceTo(t.root.position) < 0.36
+        )
+          list.push({
+            verb: "pickup",
+            label: "Take",
+            id: other.id,
+            name: other.name,
+          });
+      }
+    }
     if (t.kind && t.kind !== "mosaic") walk.point = t.point.slice();
     if (t.height) walk.point = t.point.slice();
     const examine = item("examine", "Examine");

@@ -1,4 +1,4 @@
-import { floorY } from "./town.mjs";
+import { pickups } from "./pickups.mjs";
 import * as T from "three";
 import { wave } from "./tide.mjs";
 import {
@@ -15,7 +15,7 @@ import {
   tau,
   pi,
 } from "./shapes.mjs";
-import { waters, capacity, shoal, items } from "./livelihood.mjs";
+import { waters, shoal, items } from "./livelihood.mjs";
 
 function fish(parent, color) {
   const g = group(parent);
@@ -235,37 +235,6 @@ function breakfast(scene, register) {
     jar.visible = s.breakfast === "jar";
   };
 }
-function drops(scene, register) {
-  const bag = group();
-  egg(bag, "#ae6330", 0, 0.131, 0, 0.173, 0.152, 0.173, true);
-  cylinder(bag, "#e9b15e", 0, 0.28, 0, 0.057, 0.082, 0.12);
-  cylinder(bag, "#664129", 0, 0.244, 0, 0.081, 0.031);
-  cylinder(bag, "#f4c25f", 0, 0.326, 0, 0.096, 0.016);
-  batch(bag);
-  const piles = Array.from({ length: capacity }, (_, i) => {
-    const g = bag.clone();
-    scene.add(g);
-    g.visible = false;
-    return register("drop" + i, g, { verb: "Take", index: i, reach: 0.64 }, [
-      "pickup",
-    ]);
-  });
-  return (s) =>
-    piles.forEach((p, i) => {
-      const v = s.ground[i];
-      p.root.visible = !!v;
-      if (!v) return;
-      const item = items[v.id];
-      p.name = item.name + (v.qty > 1 ? " × " + v.qty : "");
-      p.examine = item.about;
-      p.point = v.point.slice();
-      p.root.position.set(
-        p.point[0],
-        floorY(...p.point) + 0.05 * (i % 4),
-        p.point[1],
-      );
-    });
-}
 function tools(scene) {
   const up = V(0, 1, 0);
   function span(g, a, b) {
@@ -357,7 +326,7 @@ export function worksites(scene, register, targets, blocks, lights) {
     props = tools(scene);
   hearth(scene, register, blocks, lights);
   const supply = breakfast(scene, register),
-    piles = drops(scene, register);
+    piles = pickups(scene, register);
   for (const shop of ["fruit", "fish"])
     targets.get(shop).verbs.unshift("trade");
   targets.get("counter").verbs.push("trade");
