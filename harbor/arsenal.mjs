@@ -11,7 +11,7 @@ export const weapons = {
     ticks: 4,
     accuracy: 0,
     power: 0,
-    reach: 0.99,
+    reach: 1.34,
   },
   dagger: {
     name: "Wooden dagger",
@@ -19,7 +19,7 @@ export const weapons = {
     ticks: 3,
     accuracy: 10,
     power: 1,
-    reach: 1.12,
+    reach: 1.49,
     length: 0.335,
   },
   shortSword: {
@@ -28,7 +28,7 @@ export const weapons = {
     ticks: 4,
     accuracy: 18,
     power: 2,
-    reach: 1.21,
+    reach: 1.63,
     length: 0.63,
   },
   longSword: {
@@ -37,7 +37,7 @@ export const weapons = {
     ticks: 6,
     accuracy: 24,
     power: 4,
-    reach: 1.38,
+    reach: 1.79,
     length: 0.98,
   },
 };

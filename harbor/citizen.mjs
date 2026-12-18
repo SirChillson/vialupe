@@ -51,7 +51,7 @@ export function citizen(
   return {
     root,
     motion,
-    rig: { arms, torso, head, pelvis, fit },
+    rig: { arms, legs, drape, torso, head, pelvis, fit },
     animate(...args) {
       for (const arm of arms) arm.relax();
       animate(...args);

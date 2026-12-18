@@ -1,5 +1,6 @@
 import {
   group,
+  clamp,
   egg,
   cylinder,
   rod,
@@ -167,13 +168,15 @@ export function boar(parent, spec, variant) {
   let phase = 0;
   return {
     root,
-    pose(t, d, pace, bite, wind, hurt, dead) {
+    pose(t, d, pace, bite, wind, hurt, dead, distance = 1.45) {
       phase += d * 8;
       const u = t + variant * 1.74;
       body.position.set(
         0.021 * sin(phase) * pace,
         0.01 * sin(3 * u) + 0.032 * pace * Math.abs(sin(phase)) - 0.055 * wind,
-        0.24 * bite - 0.134 * wind - 0.075 * hurt,
+        clamp((distance - 0.24) / spec.size - 0.95, 0, 0.7) * bite -
+          0.134 * wind -
+          0.075 * hurt,
       );
       body.rotation.x = 0.092 * wind - 0.133 * bite + 0.09 * hurt;
       head.rotation.set(
@@ -187,7 +190,10 @@ export function boar(parent, spec, variant) {
         0.052 * sin(2.12 * u),
       );
       for (const { leg, sign } of feet) {
-        leg.rotation.x = 0.52 * sign * pace * sin(phase) + 0.21 * wind * sign;
+        leg.rotation.x =
+          0.52 * sign * pace * sin(phase) +
+          0.21 * wind * sign -
+          0.43 * bite * Math.sign(leg.position.z);
         leg.position.y =
           -0.014 +
           0.066 * pace * Math.max(0, cos(phase) * sign) +

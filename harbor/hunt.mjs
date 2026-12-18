@@ -1,5 +1,5 @@
 import * as T from "three";
-import { encounter } from "./combat.mjs";
+import { encounter, spacing } from "./combat.mjs";
 import { capacity, maxHP } from "./livelihood.mjs";
 import { dropPoint } from "./pickups.mjs";
 import { boar } from "./boar.mjs";
@@ -110,7 +110,9 @@ export function hunt(scene, world, account, travel) {
       name: m.spec.name + " (Lv " + m.spec.level + ")",
       height: m.spec.size,
       examine: m.spec.examine,
-      reach: 1.14 + (m.spec.size - 1) * 0.5,
+      get reach() {
+        return spacing(s, m.spec);
+      },
       verb: "Attack",
       verbs: ["attack"],
     };
@@ -144,6 +146,7 @@ export function hunt(scene, world, account, travel) {
   ring.visible = false;
   let swing = -10,
     hurt = -10,
+    block = -10,
     style = s.style,
     guard = 0,
     swingId,
@@ -187,7 +190,8 @@ export function hunt(scene, world, account, travel) {
         case "hurt":
           if (e.avoided) break;
           hp.hit(t, e.damage);
-          hurt = t;
+          if (e.damage) hurt = t;
+          else block = t;
           dirty = true;
           impact(
             e.damage
@@ -223,7 +227,7 @@ export function hunt(scene, world, account, travel) {
           shop.stop();
           shop.close();
           say("The dockhands carried you home. You kept your belongings.");
-          swing = hurt = -10;
+          swing = hurt = block = -10;
           guard = 0;
           dirty = true;
           break;
@@ -236,7 +240,11 @@ export function hunt(scene, world, account, travel) {
     }
     const focus = fight.active;
     if (!focus || focus.id !== warningId) warning = -10;
-    guard += ((fight.attacking ? 1 : 0) - guard) * (1 - Math.exp(-15 * dt));
+    const age = swingId === s.equipment.weapon?.id ? t - swing : 10;
+    const ready = fight.attacking || (age < 0.94 && !view.route);
+    guard += ((ready ? 1 : 0) - guard) * (1 - Math.exp(-(ready ? 14 : 8) * dt));
+    if (!ready && guard < 0.001) guard = 0;
+    const bite = focus ? t - models.get(focus.id).bite : 10;
     ring.visible = !!focus && t - warning < 1.8;
     if (ring.visible) ring.material.opacity = 0.64 + 0.29 * sin(16 * t);
     for (const model of models.values()) {
@@ -266,15 +274,18 @@ export function hunt(scene, world, account, travel) {
         ease(0, 0.24, charge) * (1 - ease(1.47, 1.8, charge)),
         ease(0, 0.08, injury) * (1 - ease(0.1, 0.32, injury)),
         dead,
+        Math.hypot(view.point[0] - x, view.point[1] - z),
       );
     }
     dress(actor, s, t, {
       busy,
       guard,
-      moving: Math.min(1, view.speed),
+
       style,
-      swing: swingId === s.equipment.weapon?.id ? t - swing : 10,
+      swing: age,
       hurt: t - hurt,
+      block: t - block,
+      incoming: ease(0.31, 0.59, bite) * (1 - ease(0.6, 0.78, bite)),
     });
   }
   function project(t, camera, pos, actor) {

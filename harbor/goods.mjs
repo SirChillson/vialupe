@@ -455,21 +455,40 @@ const heart =
   facet("M10 23Q13 10 21 13L16 17L13 26Z", "#ffcd9c") +
   glint(15, 18, 4);
 function cut(cooked) {
+  const bone = cooked ? "#f7ce8d" : "#ffedc6";
   return (
     shape(
-      "M11 14Q23 5 41 15Q67 26 51 46Q45 57 30 52L10 44Q1 38 11 14Z",
+      "M32 20Q45 16 49 9C52 2 60 6 58 12Q62 17 55 19L38 26Z",
       "flax",
+      ink,
+      2.6,
+    ) +
+    line("M43 18L53 11", sun, 2.8) +
+    shape(
+      "M6 36Q6 21 24 16L40 15Q53 15 52 31Q50 47 36 55C24 62 5 54 6 43Z",
+      cooked ? "roast" : "wine",
+      ink,
+      3,
     ) +
     shape(
-      "M13 18Q27 10 45 23Q56 33 44 44Q41 49 29 44L12 37Q8 33 13 18Z",
+      "M6 36C5 23 20 14 34 14C46 12 54 17 51 29Q46 45 33 50C19 54 7 48 6 36Z",
+      bone,
+      dark,
+      1.8,
+    ) +
+    shape(
+      "M12 34Q12 24 28 20Q46 15 46 25Q44 37 33 43C23 48 11 43 12 34Z",
       cooked ? "roast" : "wine",
       dark,
-      1.7,
+      1.6,
     ) +
     (cooked
-      ? line("M17 31L25 19M24 37L34 21M33 40L42 25", dark, 3)
-      : line("M12 26Q24 21 28 36T48 38", "#ffb8a1", 2)) +
-    dot(42, 32, 5, "flax", dark, 1.6)
+      ? line("M18 31L23 40M24 25L31 38M32 22L38 33", "#68261b", 3.5) +
+        line("M15 46Q23 50 30 47", sun, 1.7)
+      : line("M12 34Q17 30 23 34Q32 40 45 26M22 34L26 27", "#ffb697", 2.1) +
+        line("M16 34Q16 40 25 41", "#ff897a", 1.9) +
+        line("M21 22Q27 18 36 17", sun, 2.5)) +
+    line("M17 51L18 53M23 53L24 55", dark, 1.4)
   );
 }
 const itemArt = {
@@ -482,7 +501,16 @@ const itemArt = {
   tusk:
     shape("M13 6L34 13Q32 44 56 49Q36 61 19 43Q6 31 13 6Z", "flax", ink, 3) +
     facet("M16 16Q13 39 38 48Q22 38 23 18Z", sun) +
-    line("M12 15L32 22", dark, 2),
+    facet("M12 11L33 17L31 24L11 18Z", "#c08c50") +
+    line("M12 18L31 24M12 13L32 19", dark, 1.5) +
+    shape(
+      "M12 8Q13 3 25 7Q37 11 34 15Q32 18 21 14Q11 11 12 8Z",
+      "#dda663",
+      ink,
+      2.4,
+    ) +
+    at("rotate(18 23 11)", oval(23, 10.7, 5, 1.45, dark)) +
+    line("M26 28Q28 45 46 49", "#b58053", 1.45),
   coin: obols[2],
   torch,
   line: handline,

@@ -46,6 +46,12 @@ export const spawns = [
 ];
 const gap = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const bearing = (a, b) => Math.atan2(b[0] - a[0], b[1] - a[1]);
+// Approach, pursuit and the damage checks all measure centre to centre.
+// Larger snouts need more room, independently of which blade is drawn.
+const nose = (spec) => (spec.size - 1) * 0.85;
+export const spacing = (s, spec) => wielded(s).reach + nose(spec);
+const biteRange = 1.8;
+
 export function stats(s) {
   const w = wielded(s);
   const skill = (id) =>
@@ -103,8 +109,7 @@ export function encounter(s, nav, rng = Math.random) {
     meal = 0,
     regen = 0;
   const inReach = (p, m, r) =>
-    gap(p, m.point) <= r + 0.21 + (m.spec.size - 1) * 0.5 &&
-    nav.clear(p, m.point);
+    gap(p, m.point) <= r + 0.21 + nose(m.spec) && nav.clear(p, m.point);
   function leave() {
     if (active) active.rest = now + 5;
     active = null;
@@ -119,7 +124,7 @@ export function encounter(s, nav, rng = Math.random) {
   }
   function engage(id, point) {
     const m = herd.find((b) => b.id === id);
-    if (!m || m.dead || !inReach(point, m, 1.44)) return false;
+    if (!m || m.dead || !inReach(point, m, biteRange)) return false;
     if (active !== m) {
       leave();
       active = m;
@@ -130,6 +135,7 @@ export function encounter(s, nav, rng = Math.random) {
     attacking = true;
     return true;
   }
+  // Negative steps back away while keeping the same facing.
   function stepTo(m, p, d) {
     const dist = gap(m.point, p);
     if (dist < 0.001) return;
@@ -139,7 +145,7 @@ export function encounter(s, nav, rng = Math.random) {
       m.goal = null;
       return;
     }
-    m.yaw = bearing(m.point, q);
+    m.yaw = bearing(m.point, p);
     m.point = q;
   }
   function roam(m, i, focus) {
@@ -212,7 +218,7 @@ export function encounter(s, nav, rng = Math.random) {
       const charge = reply.aim;
       const lands = charge
         ? gap(point, charge) < 0.89
-        : inReach(point, m, 1.42);
+        : inReach(point, m, biteRange);
       const damage = !lands
         ? 0
         : charge
@@ -229,13 +235,20 @@ export function encounter(s, nav, rng = Math.random) {
         return events;
       }
     }
-    if (!reply && !inReach(point, m, attacking ? wielded(s).reach : 1.28)) {
+    // Hold a selected target while the predicted approach finishes. After
+    // a weapon change, let the animal give ground or close the gap.
+    if (!attacking && focus === m.id) return events;
+    const distance = spacing(s, b);
+    if (!reply && attacking && dist < distance - 0.12 && dist > 0.001) {
+      stepTo(m, point, Math.max(-0.38, dist - distance));
+    }
+    if (!reply && !inReach(point, m, wielded(s).reach)) {
       if (!attacking && dist > 3.2) {
         leave();
         event("escape");
         return events;
       }
-      stepTo(m, point, Math.min(0.72, Math.max(0, dist - 1.07)));
+      stepTo(m, point, Math.min(0.72, Math.max(0, dist - distance)));
       return events;
     }
     if (
@@ -249,7 +262,7 @@ export function encounter(s, nav, rng = Math.random) {
       ready = now + info.ticks;
       event("swing", { weapon: s.equipment.weapon?.id, style: s.style });
     }
-    if (!reply && now >= m.next && inReach(point, m, 1.42)) {
+    if (!reply && now >= m.next && inReach(point, m, biteRange)) {
       const charge = b.charge && ++m.steps % 3 === 2;
       reply = {
         at: now + (charge ? 3 : 1),

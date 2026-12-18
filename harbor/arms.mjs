@@ -10,7 +10,6 @@ import {
   tau,
   cos,
   sin,
-  batch,
 } from "./shapes.mjs";
 import { weapons } from "./arsenal.mjs";
 const wood = "#be7136",
@@ -23,6 +22,17 @@ export function weaponModel(g, id) {
     cylinder(g, leather, 0, 0, 0, 0.023, 0.244);
     for (const k of [-1, 1])
       box(g, leather, 0, k * 0.11, 0.057, 0.042, 0.028, 0.118);
+    // The inside is visible to the player while bracing.
+    for (let j = -3; j <= 3; j++) {
+      const x = j * 0.074;
+      const h = Math.sqrt(0.277 ** 2 - (Math.abs(x) + 0.037) ** 2);
+      box(g, j % 2 ? "#94552d" : "#a86635", x, 0, 0.103, 0.071, 2 * h, 0.01);
+    }
+    for (const side of [-1, 1]) {
+      box(g, leather, 0, 0.117 * side, 0.094, 0.432, 0.033, 0.017);
+      for (const x of [-0.19, 0.19])
+        egg(g, brass, x, 0.117 * side, 0.083, 0.009);
+    }
     const face = group(g, 0, 0, 0.104);
     face.rotation.x = pi / 2;
     profile(
