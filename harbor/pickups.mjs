@@ -1,3 +1,5 @@
+import { onGround } from "./arms.mjs";
+import { kit } from "./arsenal.mjs";
 import * as T from "three";
 import {
   group,
@@ -361,7 +363,38 @@ function skewer(g) {
     if (i < 1) box(g, pine[1], x + 0.078, 0.069, 0, 0.023, 0.111, 0.134);
   }
 }
+function chop(g, cooked) {
+  egg(g, flax[1], 0, 0.057, 0, 0.235, 0.064, 0.18, true);
+  egg(g, cooked ? roast[1] : wine[1], 0, 0.084, 0, 0.209, 0.06, 0.154, true);
+  cylinder(g, flax[0], 0.098, 0.136, 0, 0.04, 0.019);
+  if (cooked)
+    for (const k of [-1, 0, 1])
+      rod(
+        g,
+        ash[3],
+        [k * 0.054 - 0.09, 0.131, -0.07],
+        [k * 0.054, 0.14, 0.089],
+        0.009,
+      );
+}
 const models = {
+  ...Object.fromEntries(kit.map((id) => [id, (g) => onGround(g, id)])),
+  pork: (g) => chop(g, false),
+  chop: (g) => chop(g, true),
+  tusk: (g) =>
+    line(
+      g,
+      flax[0],
+      [
+        [-0.158, 0.066, 0],
+        [-0.03, 0.058, 0.047],
+        [0.09, 0.056, 0.027],
+        [0.179, 0.08, -0.066],
+      ],
+      0.074,
+      0.009,
+      9,
+    ),
   coin: coins,
   rod: reed,
   line: handline,

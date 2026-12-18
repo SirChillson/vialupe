@@ -102,6 +102,9 @@ export function makeChart(canvas, world) {
         c.restore();
       }
     }
+    for (const m of world.beasts ?? [])
+      if (!m.dead)
+        circle(...m.point, 4.8 / scale, "#ee6d49", "#531a12", 2.3 / scale);
     for (const t of world.talk)
       circle(...t.point, 4.6 / scale, "#ffdc52", "#492d1f", 2.8 / scale);
     if (route.length) {

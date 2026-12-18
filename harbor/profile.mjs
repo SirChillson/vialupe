@@ -1,4 +1,4 @@
-import { readLife, settle } from "./livelihood.mjs";
+import { act, readLife, settle } from "./livelihood.mjs";
 import { restore, endings } from "./oracle.mjs";
 
 export const profileKey = "obol.port.player.v2";
@@ -17,6 +17,7 @@ export function profile(storage) {
   const oracle = restore(raw);
   const life = readLife(data?.life);
   if (!data) settle(life, endings[oracle.stage]?.fee);
+  if (!life.issued) act(life, { type: "kit" });
   const result = {
     oracle,
     life,

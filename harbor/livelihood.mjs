@@ -1,6 +1,21 @@
+import { arms, kit, equip, styles, wielded } from "./arsenal.mjs";
 // Content and simulation in world ticks. Renderer, clock and DOM live outside this file.
 export const capacity = 28;
 export const items = {
+  ...arms,
+  pork: {
+    name: "Boar cut",
+    about: "A thick cut of wild pork. Roast it at the quayside grill.",
+  },
+  chop: {
+    name: "Roast chop",
+    food: 6,
+    about: "Crackling on one side. Charcoal on the other.",
+  },
+  tusk: {
+    name: "Boar tusk",
+    about: "Ione buys these for the carver who makes her hairpins.",
+  },
   coin: {
     name: "Obols",
     stack: true,
@@ -108,6 +123,7 @@ export const waters = {
   },
 };
 export const recipes = {
+  chop: { level: 1, cost: { pork: 1 }, ticks: 5, xp: 15 },
   grilled: { level: 1, cost: { fish: 1 }, ticks: 4, xp: 12 },
   roast: { level: 2, cost: { mullet: 1, thyme: 1 }, ticks: 5, xp: 24 },
   skewer: { level: 4, cost: { octopus: 1, thyme: 1 }, ticks: 6, xp: 42 },
@@ -122,17 +138,23 @@ export const merchants = {
   fruit: {
     name: "Ione’s stall",
     stock: { thyme: 2, grilled: 7 },
-    buys: { fish: 1, mullet: 4, grilled: 3, roast: 8 },
+    buys: { tusk: 9, pork: 3, fish: 1, mullet: 4, grilled: 3, roast: 8 },
     line: "Rub a sprig between your fingers. There. Now imagine that on a mullet.",
   },
   counter: {
     name: "The wine bar",
     stock: { grilled: 6, roast: 14, skewer: 24 },
-    buys: { grilled: 4, roast: 10, skewer: 17, pearl: 24 },
+    buys: { chop: 7, grilled: 4, roast: 10, skewer: 17, pearl: 24 },
     line: "The first table’s still waiting on its supper. What have you got?",
   },
 };
-export const skills = ["Fishing", "Cooking"];
+export const skills = [
+  "Fishing",
+  "Cooking",
+  ...Object.keys(styles),
+  "Vitality",
+];
+export const maxHP = (s) => 9 + rank(s.xp.Vitality);
 export const threshold = (n) => 32 * (n - 1) * (n - 1);
 export const rank = (xp) => 1 + Math.floor(Math.sqrt(xp / 32));
 export const count = (s, id) =>
@@ -144,9 +166,13 @@ export function createLife() {
   bag[0] = { id: "line", qty: 1 };
   bag[1] = { id: "torch", qty: 1 };
   return {
-    equipment: { offhand: null },
+    equipment: { weapon: null, offhand: null },
+    hp: 10,
+    style: "Attack",
+    vitalityRemainder: 0,
+    issued: false,
     bag,
-    xp: { Fishing: 0, Cooking: 0 },
+    xp: Object.fromEntries(skills.map((k) => [k, 0])),
     fed: 0,
     pending: 0,
     paid: false,
@@ -192,8 +218,22 @@ export function readLife(raw) {
           v.point.every(Number.isFinite),
       )
       .slice(0, capacity);
+  s.issued = raw.issued === true;
+  if (Object.hasOwn(styles, raw.style)) s.style = raw.style;
+  s.hp = valid(raw.hp) ? Math.min(raw.hp, maxHP(s)) : maxHP(s);
+  s.vitalityRemainder = valid(raw.vitalityRemainder)
+    ? raw.vitalityRemainder % 3
+    : 0;
+  const weapon = raw.equipment?.weapon;
+  if (good(weapon) && items[weapon.id].slot === "weapon")
+    s.equipment.weapon = { id: weapon.id, qty: 1 };
   const hand = raw.equipment?.offhand;
-  if (good(hand) && items[hand.id].slot === "offhand")
+  if (
+    good(hand) &&
+    items[hand.id].slot === "offhand" &&
+    wielded(s).hands !== 2 &&
+    (hand.id !== "shield" || wielded(s).hands === 1)
+  )
     s.equipment.offhand = { id: hand.id, qty: 1 };
   // One gift for pre-equipment saves, even with every bag slot full.
   if (
@@ -282,7 +322,7 @@ export function duration(s, spot, dish) {
   const tool = gear(s, spot);
   return waters[spot].ticks - (tool === "net" ? 2 : tool === "rod" ? 1 : 0);
 }
-function gainXP(s, skill, n) {
+export function gainXP(s, skill, n) {
   const before = rank(s.xp[skill]);
   s.xp[skill] += n;
   const level = rank(s.xp[skill]);
@@ -328,20 +368,29 @@ export function act(s, c) {
           " obols",
       };
     }
-    case "equip": {
-      const key = items[slot?.id]?.slot;
-      if (!key) return { error: "You can’t equip that." };
-      [s.equipment[key], s.bag[index]] = [slot, s.equipment[key]];
-      settle(s);
+    case "kit": {
+      if (s.issued) return { error: "You already have the practice set." };
+      const error = exchange(
+        s,
+        {},
+        Object.fromEntries(kit.map((id) => [id, 1])),
+      );
+      if (error) return { error: "Free four bag slots for the practice set." };
+      s.issued = true;
       return {};
     }
+    case "stance": {
+      if (!Object.hasOwn(styles, id)) return { error: "Unknown attack style." };
+      s.style = id;
+      return {};
+    }
+    case "equip":
     case "unequip": {
-      const key = items[id]?.slot;
-      if (!key || s.equipment[key]?.id !== id)
-        return { error: "That isn’t equipped." };
-      const error = exchange(s, {}, { [id]: 1 });
+      if (type === "unequip" && !id) return { error: "That isn’t equipped." };
+      if (type === "equip" && !slot) return { error: "Choose an item." };
+      const error = equip(s, index, type === "unequip" ? id : null);
       if (error) return { error };
-      s.equipment[key] = null;
+      settle(s);
       return {};
     }
     case "move": {
@@ -377,8 +426,11 @@ export function act(s, c) {
       const food = items[slot?.id]?.food;
       if (!food) return { error: "That isn’t a meal." };
       s.bag[index] = null;
+      const healed = Math.min(maxHP(s) - s.hp, food);
+      s.hp += healed;
       s.fed += food;
       settle(s);
+      if (healed) return { text: "You recover " + healed + " health." };
       return { text: "+25% Fishing XP for the next " + s.fed + " catches." };
     }
     case "catch": {

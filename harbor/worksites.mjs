@@ -1,5 +1,5 @@
 import { tackle } from "./fishing.mjs";
-import { pickups } from "./pickups.mjs";
+import { pickups, itemModel } from "./pickups.mjs";
 import * as T from "three";
 import { wave } from "./tide.mjs";
 import {
@@ -252,6 +252,7 @@ function tools(scene) {
   cylinder(kebab, "#794122", 0, 0.5, 0, 0.014, 1);
   batch(kebab);
   const fillet = fish(scene, "#ee9859");
+  const chop = itemModel(scene, "chop");
   const skewers = group(scene);
   rod(skewers, "#93562c", [0, 0, -0.225], [0, 0, 0.225], 0.01);
   for (let i = -1; i <= 1; i++) {
@@ -263,14 +264,15 @@ function tools(scene) {
     fishing(player, job, t, f);
     kebab.visible = !!job?.dish;
     skewers.visible = job?.dish === "skewer";
-    fillet.visible = kebab.visible && !skewers.visible;
+    chop.visible = job?.dish === "chop";
+    fillet.visible = kebab.visible && !skewers.visible && !chop.visible;
     if (!kebab.visible) return;
     const pull = Math.max(0, 1 - 6 * Math.min(1 - f, f)) ** 2;
     player.reachForward(0.66 + 0.24 * pull + 0.032 * sin(t * 4));
     const end = V(-2.94, 0.667 + pull * 0.164, -1.07);
     const hand = player.sockets.rightHand.getWorldPosition(V());
     span(kebab, hand, end);
-    const food = skewers.visible ? skewers : fillet;
+    const food = chop.visible ? chop : skewers.visible ? skewers : fillet;
     food.position.copy(end);
     food.rotation.set(t * 2, pi / 2, 0.14);
   };

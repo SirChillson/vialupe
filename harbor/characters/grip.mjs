@@ -97,7 +97,7 @@ export function grasp(wrist, palm, a, skin, fit) {
     active = null;
     palm.visible = true;
   }
-  function grip(axis, radius) {
+  function grip(axis, radius, across) {
     relax();
     const center = V(-a * (radius + 0.006), -0.105 * width - radius * 0.33, 0);
     if (!poses.has(radius)) {
@@ -114,7 +114,8 @@ export function grasp(wrist, palm, a, skin, fit) {
     wrist.updateWorldMatrix(true, false);
     const pivot = V().setFromMatrixPosition(wrist.matrixWorld);
     const z = axis.clone().normalize();
-    const x = V(1, 0, 0).transformDirection(wrist.matrixWorld);
+    const x =
+      across?.clone() ?? V(1, 0, 0).transformDirection(wrist.matrixWorld);
     if (Math.abs(x.dot(z)) > 0.98)
       x.copy(V(0, 1, 0).transformDirection(wrist.matrixWorld));
     const y = V().crossVectors(z, x).normalize();
@@ -124,5 +125,5 @@ export function grasp(wrist, palm, a, skin, fit) {
     active.matrixWorldNeedsUpdate = true;
     return center.applyMatrix4(pose);
   }
-  return { grip, relax };
+  return { grip, relax, width };
 }

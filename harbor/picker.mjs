@@ -6,8 +6,8 @@ import { onLand } from "./navigation.mjs";
 export function makePicker(world, anchor, camera) {
   const ray = new T.Raycaster(),
     floor = new T.Plane(V(0, 1, 0), 0);
-  const pickups = [...world.targets.values()].filter(
-    (t) => t.kind === "pickup",
+  const pickups = [...world.targets.values()].filter((t) =>
+    ["pickup", "beast"].includes(t.kind),
   );
   const figures = [...world.talk, ...pickups];
   const roots = [...world.targets.values()].map((t) => t.root);
@@ -26,7 +26,7 @@ export function makePicker(world, anchor, camera) {
       if (!o) continue;
       if (o === anchor) return { id: "self" };
       const t = world.targets.get(o.userData.targetId);
-      if (t.root.visible) return t;
+      if (t.root.visible && (t.kind !== "beast" || t.verbs.length)) return t;
     }
   }
   function pointAt(x, y, sailing) {
@@ -89,6 +89,7 @@ export function makePicker(world, anchor, camera) {
     if (t.kind === "pickup") {
       for (const other of pickups) {
         if (
+          other.kind === "pickup" &&
           other !== t &&
           other.root.visible &&
           other.root.position.distanceTo(t.root.position) < 0.36

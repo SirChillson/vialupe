@@ -378,7 +378,111 @@ const skewer = at(
 );
 
 const obols = [0, 1, 2, 3].map(mint);
+function blade(kind, metal = false) {
+  const dagger = kind === "dagger",
+    large = kind === "longSword",
+    y = dagger ? 35 : large ? 43 : 40;
+  const tip = dagger ? 13 : 2;
+  return at(
+    "rotate(43 32 32)",
+    shape("M28 " + y + "h8v" + (58 - y) + "h-8Z", "ash") +
+      line("M29 " + (y + 5) + "l6 -2 m-6 7 6 -2 m-6 7 6 -2", "#ffcd7d", 1.6) +
+      dot(32, 58, 4.1, "brass", ink, 2) +
+      shape(
+        "M26 " +
+          y +
+          " L" +
+          (dagger ? 23 : 26) +
+          " " +
+          (tip + 12) +
+          " 32 " +
+          tip +
+          " " +
+          (dagger ? 41 : 38) +
+          " " +
+          (tip + 12) +
+          " 38 " +
+          y +
+          "Z",
+        metal ? "iron" : "ash",
+      ) +
+      facet(
+        "M27 " +
+          (y - 1) +
+          "L" +
+          (dagger ? 25 : 27) +
+          " " +
+          (tip + 12) +
+          " 32 " +
+          (tip + 3) +
+          " 31 " +
+          (y - 1) +
+          "Z",
+        metal ? sun : "#ffe4a5",
+      ) +
+      line(
+        "M34 " + (tip + 15) + "l1 " + (y - tip - 18),
+        metal ? "#526880" : "#71301a",
+        1.35,
+      ) +
+      at(
+        "translate(32 " + y + ")",
+        shape(
+          large ? "M-16 4l2-8 14 2 14-2 2 8L0 2Z" : "M-12 2v-6l12 2 12-2v6Z",
+          "bronze",
+        ) + dot(0, 0, 3.6, large ? "wine" : "jade", ink, 1.5),
+      ),
+  );
+}
+const buckler =
+  dot(32, 32, 26, "bronze", ink, 3) +
+  dot(32, 32, 21, "ash", dark, 2) +
+  line("M22 14v36 M32 11v42 M42 14v36", dark, 1.5) +
+  line("M24 15v34 M44 16v32", "#f6b96b", 1.3) +
+  repeat(8, (i) =>
+    at("rotate(" + i * 45 + " 32 32)", dot(32, 8, 1.45, sun, dark, 0.8)),
+  ) +
+  dot(32, 32, 11, "bronze", ink, 2) +
+  dot(32, 32, 7, "brass", dark, 1.3) +
+  glint(29, 28, 3);
+const heart =
+  shape(
+    "M32 56C22 48 4 34 5 21Q6 8 18 8Q27 8 32 17Q37 7 46 8Q60 10 59 23Q58 36 32 56Z",
+    "wine",
+    ink,
+    3,
+  ) +
+  facet("M10 23Q13 10 21 13L16 17L13 26Z", "#ffcd9c") +
+  glint(15, 18, 4);
+function cut(cooked) {
+  return (
+    shape(
+      "M11 14Q23 5 41 15Q67 26 51 46Q45 57 30 52L10 44Q1 38 11 14Z",
+      "flax",
+    ) +
+    shape(
+      "M13 18Q27 10 45 23Q56 33 44 44Q41 49 29 44L12 37Q8 33 13 18Z",
+      cooked ? "roast" : "wine",
+      dark,
+      1.7,
+    ) +
+    (cooked
+      ? line("M17 31L25 19M24 37L34 21M33 40L42 25", dark, 3)
+      : line("M12 26Q24 21 28 36T48 38", "#ffb8a1", 2)) +
+    dot(42, 32, 5, "flax", dark, 1.6)
+  );
+}
 const itemArt = {
+  dagger: blade("dagger"),
+  shortSword: blade("shortSword"),
+  longSword: blade("longSword"),
+  shield: buckler,
+  pork: cut(false),
+  chop: cut(true),
+  tusk:
+    shape("M13 6L34 13Q32 44 56 49Q36 61 19 43Q6 31 13 6Z", "flax", ink, 3) +
+    facet("M16 16Q13 39 38 48Q22 38 23 18Z", sun) +
+    line("M12 15L32 22", dark, 2),
   coin: obols[2],
   torch,
   line: handline,
@@ -518,6 +622,33 @@ const Cooking =
 
 const art = {
   ...itemArt,
+  Attack: blade("shortSword", true),
+  Strength:
+    shape(
+      "M6 34L14 23L24 28L28 36Q35 26 46 33L41 21L31 21L30 11L43 6L51 10L59 39Q52 56 29 56L9 48Z",
+      "bronze",
+      ink,
+      3,
+    ) +
+    line("M27 36Q30 46 43 40M42 21L49 18M34 11L37 16", dark, 2) +
+    facet("M29 37Q39 29 44 36L37 35Z", sun),
+  Defense: buckler,
+  Vitality: heart,
+  combat:
+    at("translate(64 0) scale(-1 1)", blade("shortSword", true)) +
+    blade("longSword", true),
+  hunt:
+    shape(
+      "M5 33L13 32L22 22L18 11L32 17L42 15L55 23L59 39L43 48L19 46L7 41Z",
+      "ash",
+      ink,
+      3,
+    ) +
+    shape("M4 32L16 30L18 41L6 43Z", "rose") +
+    dot(24, 28, 3, sun, ink, 1.6) +
+    shape("M20 40L14 36L13 28Q8 42 20 46Z", "flax", ink, 1.6) +
+    line("M35 20L46 27M39 18L50 25", dark, 2),
+
   bag,
   gear,
   sandals,

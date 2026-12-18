@@ -1,3 +1,4 @@
+import { hunt } from "./hunt.mjs";
 import { floorY } from "./town.mjs";
 import { chat } from "./chat.mjs";
 import { waters } from "./livelihood.mjs";
@@ -130,6 +131,7 @@ let viewAngle = 0.095,
   poseTime = 0,
   inspectZoom = 1;
 const travel = createTravel(nav, world.targets);
+const combat = hunt(scene, world, account, travel);
 const view = makeView(camera, world);
 const chart = makeChart($("map"), world);
 
@@ -302,6 +304,7 @@ const story = direct({
 });
 const leave = story.leave;
 const shop = workshop({
+  fight: combat.fight,
   account,
   world,
   player: () => player,
@@ -324,6 +327,13 @@ const shop = workshop({
   clear: dismiss,
 });
 function issue(command) {
+  if (
+    command.verb === "attack" &&
+    combat.fight.attacking &&
+    combat.fight.active.id === command.id
+  )
+    return;
+  combat.fight.interrupt();
   const ok = travel.send(command);
   if (!ok) {
     travel.send({ type: "stop" });
@@ -334,6 +344,12 @@ function issue(command) {
 function arrived(event) {
   const n = world.targets.get(event.id);
   switch (event.verb) {
+    case "attack":
+      if (!combat.fight.engage(event.id, travel.snapshot.point)) {
+        travel.send({ type: "release" });
+        say("It slipped away.");
+      }
+      break;
     case "board":
       cross(true);
       break;
@@ -388,6 +404,7 @@ function choose(entry) {
   }
   if (!entry || editing || boarding || returning || story.locked) return;
   const { verb, id, point } = entry;
+  if (verb === "attack") combat.unlock();
   if (sailing && !["sail", "board", "examine"].includes(verb)) return;
   if (verb !== "examine") shop.stop();
   shop.close();
@@ -645,6 +662,10 @@ $("compare").onclick = () => compare(!comparing);
 $("freeze").onclick = () => freeze(!frozen);
 
 function edit(reference = false) {
+  if (combat.fight.active) {
+    say("Get clear of the fight first.");
+    return;
+  }
   if (sailing || editing || boarding) return;
   shop.stop();
   shop.close();
@@ -793,7 +814,13 @@ function overlays(player) {
   const target = world.targets.get(s.focus);
   const marker = $("marker");
   marker.hidden = true;
-  if (target?.height && !sailing && dialog.hidden && !story.locked) {
+  if (
+    target?.height &&
+    target.kind !== "beast" &&
+    !sailing &&
+    dialog.hidden &&
+    !story.locked
+  ) {
     const pos = target.root.position.clone();
     pos.y += target.height + 0.18;
     pos.project(camera);
@@ -846,6 +873,14 @@ function frame(now) {
       position,
     );
     shop.update(time);
+    combat.update(
+      time,
+      dt,
+      player,
+      shop,
+      say,
+      !!(shop.working || sailing || boarding || story.locked),
+    );
     const shot = story.update(time, dt, sailing || boarding || returning);
     world.lights.update(
       time,
@@ -857,6 +892,7 @@ function frame(now) {
     lightCycle();
     view.update(dt, position, sailing, shot);
     story.project();
+    combat.project(time, camera, position, player);
     overlays(position);
     refreshHover(time);
     renderer.render(scene, camera);

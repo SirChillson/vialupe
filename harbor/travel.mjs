@@ -255,6 +255,11 @@ export function createTravel(nav, targets, point = [0, 0.29]) {
   return {
     send,
     advance,
+    respawn(point) {
+      inputs = [];
+      committed = { ...plan(committed, [], null), point: point.slice() };
+      prediction = sampleState(committed, now);
+    },
     get view() {
       return prediction;
     },

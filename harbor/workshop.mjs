@@ -1,3 +1,5 @@
+import { styles, wielded } from "./arsenal.mjs";
+import { stats, pasture } from "./combat.mjs";
 import { dropPoint } from "./pickups.mjs";
 import { workClock } from "./work.mjs";
 import {
@@ -12,6 +14,7 @@ import {
   rank,
   requirement,
   skills,
+  maxHP,
 } from "./livelihood.mjs";
 import { BEAT } from "./travel.mjs";
 import { options, initial } from "./characters/catalog.mjs";
@@ -35,6 +38,7 @@ function picture(parent, id, qty) {
   el.innerHTML = icon(id, qty);
 }
 export function workshop({
+  fight,
   account,
   world,
   player,
@@ -125,7 +129,12 @@ export function workshop({
   }
   $("putAway").onclick = close;
   function result(command) {
+    if (command.type === "eat" && !fight.canEat) {
+      say("Finish chewing first.");
+      return;
+    }
     const r = act(s, command);
+    if (command.type === "eat" && !r.error) fight.eat();
     if (!r.error) {
       const interruption = clock.invalid();
       if (interruption) {
@@ -229,7 +238,13 @@ export function workshop({
       run: () => {
         const info =
           item.about +
-          (item.food ? " +25% Fishing XP for " + item.food + " catches." : "");
+          (item.food
+            ? " Heals " +
+              item.food +
+              ". +25% Fishing XP for " +
+              item.food +
+              " catches."
+            : "");
         if (counter) slip.textContent = info;
         else report(info, item.name);
       },
@@ -293,7 +308,10 @@ export function workshop({
       const merchant = merchants[counter];
       const sell = merchant?.buys[id] != null;
       const meal = !away() && item.food;
-      const raw = !away() && Object.values(waters).some((w) => w.catch === id);
+      const raw =
+        !away() &&
+        Object.values(recipes).some((r) => Object.hasOwn(r.cost, id)) &&
+        id !== "thyme";
       const choices = () => {
         const entries = [];
         if (merchant) return [...(sell ? offers(id, true) : []), examine(id)];
@@ -379,6 +397,75 @@ export function workshop({
       ]);
     }
   }
+  function toPasture() {
+    if (away()) return;
+    choose({ verb: "walk", point: pasture });
+    if (compact.matches) select(null);
+  }
+  function pastureLink() {
+    const link = button(page, "", toPasture, "trip trail");
+    link.disabled = away();
+    picture(link, "hunt");
+    add(link, "span", "label", "Boar pasture");
+  }
+  function combatPanel() {
+    const w = wielded(s),
+      rolls = stats(s);
+    const title = add(page, "div", "armName");
+    picture(title, s.equipment.weapon?.id ?? "Strength");
+    add(title, "h2", "", w.name);
+    const detail =
+      (rolls.ticks * 0.6).toFixed(1) +
+      "s · Max hit " +
+      rolls.max +
+      " · Guard " +
+      rolls.guard;
+    action(title, w.name, detail, () => [
+      { label: "Check stats", run: () => report(detail, w.name) },
+    ]);
+    const life = add(page, "div", "pulse");
+    picture(life, "Vitality");
+    const hp = add(life, "span", "", s.hp + " / " + maxHP(s));
+    hp.style.setProperty("--health", (s.hp * 100) / maxHP(s) + "%");
+    const list = add(page, "div", "stances");
+    for (const [key, style] of Object.entries(styles)) {
+      const selected = key === s.style;
+      const btn = button(
+        list,
+        "",
+        () => result({ type: "stance", id: key }),
+        "stance",
+      );
+      btn.setAttribute("aria-pressed", selected);
+
+      picture(btn, key);
+      add(btn, "span", "", style.name);
+      const hint =
+        "Trains " + key + " and Vitality · +" + style.bonus + " " + key;
+      action(
+        btn,
+        style.name,
+        style.name + " · " + hint,
+        () => [
+          {
+            label: "Select",
+            name: style.name,
+            run: () => result({ type: "stance", id: key }),
+          },
+          { label: "Check style", run: () => report(hint, style.name) },
+        ],
+        () => result({ type: "stance", id: key }),
+      );
+    }
+    if (!s.issued)
+      button(
+        page,
+        "Claim practice set",
+        () => result({ type: "kit" }),
+        "goldButton",
+      );
+    else pastureLink();
+  }
   function levels() {
     const grid = add(page, "div", "levels");
     for (const skill of skills) {
@@ -423,6 +510,7 @@ export function workshop({
       picture(el, pic);
       add(el, "span", "label", name);
     }
+    pastureLink();
     if (s.shrine) destination("arch", "inspect", "Bell arch", "places");
     destination("hearth", "cook", "Quayside grill", "grilled");
     for (const [id, w] of Object.entries(waters))
@@ -530,6 +618,7 @@ export function workshop({
     page.replaceChildren();
     if (tab === "bag") inventory();
     if (tab === "gear") equipment();
+    if (tab === "combat") combatPanel();
     if (tab === "skills") levels();
     if (tab === "places") places();
     if (tab === "journalOpen") journal(away());
@@ -550,6 +639,14 @@ export function workshop({
     close,
     collapse,
     refresh,
+    combatRefresh(drops) {
+      if (tab === "skills" || (drops && tab === "places")) render();
+      if (tab === "combat") {
+        const hp = page.querySelector(".pulse>span:last-child");
+        hp.textContent = s.hp + " / " + maxHP(s);
+        hp.style.setProperty("--health", (s.hp * 100) / maxHP(s) + "%");
+      }
+    },
     get fishing() {
       return !!clock.job?.spot;
     },
