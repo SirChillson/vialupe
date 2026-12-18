@@ -168,32 +168,55 @@ export function boar(parent, spec, variant) {
   let phase = 0;
   return {
     root,
-    pose(t, d, pace, bite, wind, hurt, dead, distance = 1.45) {
+    pose(
+      t,
+      d,
+      pace,
+      bite,
+      wind,
+      hurt,
+      dead,
+      distance = 1.45,
+      rebound = 0,
+      through = 0,
+    ) {
       phase += d * 8;
       const u = t + variant * 1.74;
+      // Meet the guard, then either push through it or bounce off.
+      // Only the visual rig moves. The target stays on its combat tile.
+      const lunge = bite * (1 - rebound);
       body.position.set(
-        0.021 * sin(phase) * pace,
+        0.021 * sin(phase) * pace + 0.047 * rebound,
         0.01 * sin(3 * u) + 0.032 * pace * Math.abs(sin(phase)) - 0.055 * wind,
-        clamp((distance - 0.24) / spec.size - 0.95, 0, 0.7) * bite -
+        clamp(
+          (distance - 0.518 + 0.24 * through) / spec.size - 0.943,
+          0,
+          0.71,
+        ) *
+          lunge -
+          0.14 * rebound -
           0.134 * wind -
           0.075 * hurt,
       );
-      body.rotation.x = 0.092 * wind - 0.133 * bite + 0.09 * hurt;
+      body.rotation.x =
+        0.092 * wind - 0.133 * lunge + 0.09 * hurt - 0.102 * rebound;
       head.rotation.set(
         0.28 +
           0.058 * sin(u * 3) +
           0.37 * wind -
-          0.45 * bite -
+          (0.647 - 0.45 * (spec.size - 1)) * lunge -
+          0.38 * rebound -
           0.25 * hurt +
-          0.22 * Math.max(0, sin(u * 1.46)) * (1 - pace),
-        0.11 * sin(1.9 * u) * (1 - wind),
-        0.052 * sin(2.12 * u),
+          0.22 * Math.max(0, sin(u * 1.46)) * (1 - pace) * (1 - bite),
+        0.11 * sin(1.9 * u) * (1 - wind) + 0.48 * rebound,
+        0.052 * sin(2.12 * u) - 0.245 * rebound,
       );
       for (const { leg, sign } of feet) {
         leg.rotation.x =
           0.52 * sign * pace * sin(phase) +
           0.21 * wind * sign -
-          0.43 * bite * Math.sign(leg.position.z);
+          0.43 * lunge * Math.sign(leg.position.z) +
+          0.27 * rebound * sign;
         leg.position.y =
           -0.014 +
           0.066 * pace * Math.max(0, cos(phase) * sign) +

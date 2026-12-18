@@ -91,10 +91,10 @@ function mount(part, hand, axis, edge) {
 // transferring weight from the rear leg to the leading (shield) side.
 function plant({ pelvis, legs, drape }, guard, wind, cut, block) {
   if (guard < 0.001) return;
-  pelvis.position.y -= guard * (0.047 + 0.043 * cut + 0.023 * block);
-  pelvis.position.z += guard * (0.064 * cut - 0.024 * wind - 0.019 * block);
+  pelvis.position.y -= guard * (0.047 + 0.043 * cut + 0.057 * block);
+  pelvis.position.z += guard * (0.119 * cut - 0.059 * wind - 0.047 * block);
   for (const { a, hip, knee, foot } of legs) {
-    const offset = 0.032 * a + guard * 0.134 * a - pelvis.position.z;
+    const offset = 0.032 * a + guard * 0.162 * a - pelvis.position.z;
     const lateral = Math.tan(hip.rotation.z) * (0.918 - ankleHeight);
     const pose = solveLeg(
       Math.hypot(pelvis.position.y - ankleHeight, lateral),
@@ -108,40 +108,117 @@ function plant({ pelvis, legs, drape }, guard, wind, cut, block) {
   drape(-legs[0].hip.rotation.x, -legs[1].hip.rotation.x);
 }
 
-// Offsets from the ready pose in actor space. During a thrust the point
-// drops before the hand travels. During a slash it follows the hand.
-const thrustOne = {
-  back: 0.145,
-  wide: 0.047,
-  raise: -0.1,
-  windYaw: 0.046,
-  endYaw: 0.038,
-  drop: 0.54,
-};
-const thrustTwo = {
-  back: -0.016,
-  wide: 0,
-  raise: -0.1,
-  windYaw: -0.035,
-  endYaw: 0.038,
-  drop: 0.61,
-};
-const slashOne = {
-  back: 0.193,
-  wide: 0.12,
-  raise: 0.337,
-  windYaw: -0.55,
-  endYaw: 0.08,
-  drop: 1.6,
-};
-const slashTwo = {
-  back: 0.085,
-  wide: 0.065,
-  raise: 0.29,
-  windYaw: -0.55,
-  endYaw: -0.14,
-  drop: 1.6,
-};
+// Poses in the actor's frame, in metres and radians. The point travels
+// independently of the hilt so a turn can lead the elbows and blade.
+const mix = (a, b, u) => a + (b - a) * u;
+function pose(x, y, z, pitch, yaw, flare = 0) {
+  return { x, y, z, pitch, yaw, flare };
+}
+function blend(a, b, t, rotation = t) {
+  return pose(
+    mix(a.x, b.x, t),
+    mix(a.y, b.y, t),
+    mix(a.z, b.z, t),
+    mix(a.pitch, b.pitch, rotation),
+    mix(a.yaw, b.yaw, rotation),
+    mix(a.flare, b.flare, t),
+  );
+}
+
+// Use the same integrated cycle as the planted feet. The hand
+// counter-swings with the opposite leg, the blade trails the hand.
+function carry(motion, t, big, shoulder) {
+  const { phase, blend: walk, run } = motion;
+  const cycle = phase * Math.PI * 2;
+  const sprint = walk * run;
+  const step = -cos(cycle - 0.3) * walk;
+  const lag = -cos(cycle - 0.78) * walk;
+  const rise = -(0.026 * cos(2 * cycle - 0.62) + 0.035) * walk;
+  const breath = (1 - walk) * sin(2.32 * t);
+  const shift = (1 - walk) * sin(1.39 * t);
+  const blade = big
+    ? pose(
+        -0.119 - 0.036 * walk + 0.073 * step + 0.012 * shift,
+        1.154 + rise + 0.046 * step + 0.017 * breath + 0.085 * sprint,
+        0.397 + 0.068 * step + 0.104 * sprint + 0.016 * breath,
+        1.085 - 0.254 * walk + 0.085 * sprint + 0.124 * lag + 0.043 * breath,
+        -0.658 + 0.239 * step - 0.17 * sprint + 0.087 * shift,
+      )
+    : pose(
+        -shoulder - 0.145 - 0.032 * walk + 0.028 * step + 0.016 * shift,
+        1.007 + rise + 0.082 * sprint + 0.069 * step + 0.014 * breath,
+        0.207 + 0.16 * step + 0.091 * sprint + 0.018 * shift,
+        1.11 - 0.28 * walk + 0.25 * lag + 0.046 * breath,
+        -0.47 - 0.22 * walk + 0.16 * lag + 0.055 * shift,
+      );
+  const shield = pose(
+    shoulder + 0.145 + 0.036 * walk + 0.021 * shift,
+    1.017 + rise + 0.074 * sprint - 0.047 * step + 0.012 * breath,
+    0.224 - 0.142 * step + 0.082 * sprint - 0.016 * shift,
+    0.095 - 0.18 * lag + 0.042 * shift,
+    1.24 + 0.14 * walk + 0.16 * step + 0.046 * breath,
+  );
+  return { blade, shield };
+}
+
+function stroke(age, big, thrust) {
+  const end = big ? 1.42 : thrust ? 0.99 : 1.18;
+  const settle = ease(thrust ? 0.64 : 0.74, end, age);
+  const wind = ease(0, 0.3, age);
+  const drive = ease(0.296, 0.62, age);
+  const edge = ease(0.346, 0.646, age);
+  const shift = ease(0.235, 0.556, age);
+  return {
+    wind,
+    drive,
+    edge,
+    coil: ease(0, 0.257, age) * (1 - shift),
+    push: shift * (1 - settle),
+    arc: 4 * drive * (1 - drive),
+    follow: thrust ? 0 : ease(0.556, 0.762, age) * (1 - ease(0.77, end, age)),
+    settle,
+  };
+}
+
+function attackPath(ready, big, thrust, stroke, shoulder) {
+  const { wind, drive, edge, arc, follow, settle } = stroke;
+  const broad = Math.max(0, shoulder - 0.21);
+  let raised, extended;
+  if (thrust) {
+    raised = big
+      ? pose(-0.155, 1.098, 0.405, 0.19, 0.08, 0.33)
+      : pose(-shoulder - 0.13, 1.037, 0.212, 0.16, 0.084, 0.81);
+    extended = big
+      ? pose(-0.045, 1.059, 0.894, -0.411, 0.08, 0.8)
+      : pose(-0.061, 1.0, 0.893, -0.359, 0.059, 0.79);
+  } else {
+    raised = big
+      ? pose(
+          -0.286 + 0.35 * broad,
+          1.71,
+          0.155 + 0.65 * broad,
+          2.209,
+          0.68,
+          0.36,
+        )
+      : pose(-shoulder - 0.237, 1.682, 0.052 + 0.49 * broad, 2.284, 0.33, 0.66);
+    extended = big
+      ? pose(-0.019, 1.047, 0.904, -0.488, 0.01, 0.72)
+      : pose(0.018, 1.009, 0.889, -0.463, 0.08, 0.8);
+  }
+  const path = blend(blend(ready, raised, wind), extended, drive, edge);
+  path.x -= (thrust ? 0.022 : 0.089 - 0.53 * broad) * arc;
+  path.y += (thrust ? 0.026 : 0.164 - 0.16 * broad) * arc;
+  path.z += (thrust ? 0.024 : 0.14) * arc;
+  path.yaw -= (thrust ? 0 : 0.46) * arc;
+  const result = blend(path, ready, settle);
+  result.x += follow * (big ? 0.11 : 0.15);
+  result.y -= follow * 0.139;
+  result.z -= follow * 0.122;
+  result.pitch -= follow * 0.155;
+  result.yaw += follow * 0.36;
+  return result;
+}
 
 export function armory(scene) {
   const parts = Object.fromEntries(
@@ -164,109 +241,109 @@ export function armory(scene) {
 
     const big = wielded(s).hands === 2;
     const thrust = !id || id === "dagger" || m.style === "Attack";
-    const swing = thrust
-      ? big
-        ? thrustTwo
-        : thrustOne
-      : big
-        ? slashTwo
-        : slashOne;
-    // The tick awards damage at 600 ms. Carry the edge through that
-    // instant, then let the point settle before drawing the arm back.
-    const age = m.swing;
-    const end = big ? 1.36 : thrust ? 0.99 : 1.17;
-    const aim = thrust ? pulse(age, 0.32, 0.65, end) : 0;
-    const drive = ease(thrust ? 0.35 : 0.31, thrust ? 0.61 : 0.64, age);
-    const wind = ease(0, thrust ? 0.33 : 0.31, age) * (1 - drive);
-    const recover = ease(thrust ? 0.65 : 0.72, end, age);
-    const cut = drive * (1 - recover);
-    const arc = 4 * drive * (1 - drive);
-    const hit = pulse(m.hurt, 0.095, 0.13, 0.42);
-    const block = pulse(m.block ?? 10, 0.084, 0.21, 0.51);
-    const anticipate = (m.incoming ?? 0) * (1 - block);
-    const cover = block + 0.48 * anticipate;
-    const parry = shield ? 0 : (block + 0.37 * anticipate) * (1 - wind - cut);
-    const guard = m.guard,
-      rest = 1 - guard;
-    const stride = actor.motion.blend || 0;
-    const breathe =
-      0.012 * sin(t * 2.35) +
-      stride * (0.024 * sin(12.56 * actor.motion.phase) - 0.035);
+    const swing = stroke(m.swing, big, thrust);
+    const { coil } = swing;
+    const hit = pulse(m.hurt, 0.094, 0.147, 0.44);
+    const guard = m.guard;
+    const deflect = m.block ?? 10;
+    const block = pulse(deflect, shield ? 0.15 : 0.174, 0.31, 0.65);
+    const shove = pulse(deflect, 0.269, 0.306, 0.508);
+    const brace = (m.incoming ?? 0) * (1 - block);
+    const cover = block + 0.46 * brace;
+    const counter = m.swing - deflect;
+    const same = counter > 0.32 && counter < 0.93;
+    const bind = same && !shield ? pulse(deflect, 0.181, 0.316, 0.633) : 0;
+    const push = swing.push * (1 - bind);
+    const follow = swing.follow * (1 - bind);
+    const stride = actor.motion.blend;
+    const shoulder = fit.shoulder;
+
+    // Load the rear leg, open the sword shoulder and turn through
+    // contact. Keep looking at the target as the shoulders rotate.
     const turn =
-      -0.16 * guard -
-      (big ? 0.14 : 0.33) * wind +
-      (big ? 0.21 : 0.58) * cut -
-      0.082 * block +
-      0.115 * hit;
+      guard *
+        (-0.18 -
+          (big ? 0.48 : 0.6) * coil +
+          (big ? 0.574 : 0.87) * push +
+          0.17 * follow) +
+      0.13 * hit -
+      (shield ? 0.29 : 0.12) * block;
+    const lean =
+      guard * (0.07 - 0.125 * coil + 0.265 * push + 0.046 * follow) -
+      0.16 * hit -
+      0.058 * block +
+      0.094 * shove;
     torso.rotation.y += turn;
-    torso.rotation.x +=
-      0.082 * guard - 0.105 * wind + 0.247 * cut - 0.158 * hit - 0.036 * block;
-    head.rotation.y -= turn * 0.9;
-    head.rotation.x += 0.41 * guard - 0.16 * cut;
-    head.rotation.z -= 0.16 * guard;
-    plant(actor.rig, guard * (1 - stride), wind, cut, block);
+    torso.rotation.x += lean;
+    torso.rotation.z += guard * ((thrust ? 0.03 : 0.107) * coil - 0.072 * push);
+    head.rotation.y -= turn * 0.87;
+    head.rotation.x += 0.42 * guard - lean * 0.68;
+    head.rotation.z -= 0.17 * guard;
+    plant(actor.rig, guard * (1 - stride), coil, push, block);
 
     const root = actor.root;
     root.updateWorldMatrix(true, false);
     const direction = (v) => v.transformDirection(root.matrixWorld);
-    const spot = (x, y, z) =>
-      root.localToWorld(V(x, y, z).multiplyScalar(fit.height));
-    const shoulder = fit.shoulder;
-    // Keep the pommel clear of the shield on simultaneous attacks.
-    const side =
-      -(big ? 0.085 : shoulder + 0.112) -
-      swing.wide * wind +
-      (big ? 0.079 : (shoulder + 0.112) * (thrust ? 0.68 : 1.09)) * cut -
-      (big ? 0.03 : 0.065) * arc +
-      (big ? 0.034 : -0.067) * parry -
-      (shield ? 0.106 * cut * cover : 0);
-    const lift =
-      (big ? 1.225 : 1.16) -
-      (big ? -0.025 : 0.038) * rest +
-      breathe +
-      swing.raise * wind +
-      (thrust ? 0.01 : 0.113) * arc -
-      (thrust ? 0.225 : 0.265) * cut +
-      0.042 * parry -
-      0.05 * hit;
-    const out =
-      (big ? 0.47 : 0.449) -
-      rest * (big ? 0.07 : 0.095) -
-      swing.back * wind +
-      (big ? 0.178 : 0.254) * cut +
-      (thrust ? 0 : 0.062) * arc +
-      (big ? -0.018 : 0.054) * parry;
-    const pitch =
-      (big ? 1.08 : 1.17) +
-      0.02 * rest +
-      (thrust ? 0 : 0.84) * wind -
-      (big ? 0.87 : 1.0) * aim -
-      swing.drop * cut -
-      0.09 * parry;
-    const yaw =
-      (big ? 0.16 : 0.075) -
-      rest * (big ? 0.71 : 0.24) +
-      swing.windYaw * wind +
-      swing.endYaw * cut -
-      (thrust ? 0 : 0.39) * arc +
-      0.18 * parry;
-    const elevation = id ? pitch : 1.35 - 0.23 * cut;
+    const spot = (p) =>
+      root.localToWorld(V(p.x, p.y, p.z).multiplyScalar(fit.height));
+    const rest = carry(actor.motion, t, big, shoulder);
+    const breath = 0.014 * sin(2.35 * t);
+    const ready = big
+      ? pose(-0.104, 1.192 + breath, 0.437, 1.047, 0.123)
+      : pose(-shoulder - 0.124, 1.142 + breath, 0.416, 1.16, 0.094);
+    let blade = blend(
+      rest.blade,
+      attackPath(ready, big, thrust, swing, shoulder),
+      guard,
+    );
+    blade.y -= 0.047 * hit;
+    blade.z -= 0.086 * hit;
+    // At coincident impacts redirect the extended blade up into
+    // the bind, then turn it aside as the elbows draw back.
+    if (!shield) {
+      const parry = big
+        ? pose(0.024, 0.864, 0.566, 0.012, -1.21, 0.16)
+        : pose(-0.228, 0.862, 0.519, 0.015, 1.154, 0.29);
+      parry.y += (1 - fit.height) * 0.61;
+      if (big) parry.pitch += Math.max(0, shoulder - 0.21) * 1.4;
+
+      if (same) {
+        const sweep = ease(0.078, 0.335, deflect);
+        const intercept = pose(-0.112, 1.115, 0.54, 0.835, 0.08, 0.2);
+        const redirect = blend(intercept, parry, sweep * (big ? 0.61 : 0.85));
+        blade = blend(blade, redirect, bind);
+      } else {
+        parry.z += 0.054 * shove;
+        parry.y -= 0.033 * shove;
+        // If the next swing starts on the block tick, release the
+        // guard early enough to lead into that attack.
+        const release =
+          Math.abs(counter) < 0.26 ? 1 - ease(0.124, 0.437, deflect) : 1;
+        if (!big && thrust && Math.abs(counter) < 0.26) {
+          blade.z += 0.14 * coil;
+          blade.pitch += 0.3 * coil;
+        }
+        blade = blend(
+          blade,
+          parry,
+          (block + 0.405 * brace * (1 - push)) * release,
+        );
+      }
+    } else {
+      blade.x -= 0.045 * cover * push + 0.243 * cover * follow;
+      blade.yaw -= 0.27 * cover * follow;
+      blade.z -= 0.089 * cover * push;
+    }
+    const { yaw, pitch, flare } = blade;
+    const elevation = id ? pitch : 1.35 - 0.23 * push;
     const axis = direction(
       V(sin(yaw) * cos(elevation), sin(elevation), cos(yaw) * cos(elevation)),
     );
     const edge = direction(V(cos(yaw), 0, -sin(yaw)));
-    const bank = direction(V(0, 0, 1));
-    axis.applyAxisAngle(bank, -0.39 * parry);
-    edge.applyAxisAngle(bank, -0.39 * parry);
-    edge.applyAxisAngle(axis, 1.14 - (thrust ? 0.28 : 0) * cut);
-    const flare =
-      0.69 * cut +
-      0.12 * arc +
-      0.37 * parry +
-      (thrust ? 0.78 * wind + 0.16 * cut : 0);
+    edge.applyAxisAngle(axis, 1.14 - (thrust ? 0.28 : 0) * push);
     const hand = reach(
       arms[0],
-      spot(side, lift, out),
+      spot(blade),
       axis,
       id ? 0.027 : 0.006,
       flare,
@@ -279,46 +356,50 @@ export function armory(scene) {
         hand.clone().addScaledVector(axis, -0.187),
         axis,
         0.027,
-        flare * (thrust ? 0.47 : 1) - 0.13 * parry,
+        flare * (thrust ? 0.47 : 0.85) + 0.38 * block * (1 - bind),
         true,
       );
     } else if (shield) {
-      const brace =
-        cover + (1 - cover) * (s.style === "Defense" ? 0.32 : 0) * guard;
-      const a = 1.13 * rest + 0.49 * guard - 0.49 * brace + 0.33 * cut;
-
-      const rim = direction(V(cos(a), 0, -sin(a)));
-      const handle = direction(V(0, 1, 0)).applyAxisAngle(
-        rim,
-        -0.12 + 0.24 * rest - 0.115 * brace,
+      const held = pose(
+        shoulder + 0.1 + 0.098 * push,
+        1.105 + breath + 0.064 * push,
+        0.425 - 0.19 * push,
+        -0.14,
+        0.59 + 0.31 * push,
       );
-      const pos = spot(
-        shoulder +
-          0.104 -
-          (shoulder + 0.043) * brace +
-          (0.074 + 0.19 * brace) * cut,
-        1.108 -
-          0.063 * rest +
-          breathe -
-          0.127 * brace +
-          0.045 * cut -
-          0.045 * hit,
-        0.438 -
-          0.137 * rest +
-          0.047 * brace -
-          0.178 * cut +
-          0.042 * anticipate -
-          0.05 * hit,
+      const protecting =
+        cover + (1 - cover) * (s.style === "Defense" ? 0.28 : 0) * guard;
+      const face = blend(
+        blend(rest.shield, held, guard),
+        pose(
+          0.019 + 0.33 * push + 0.13 * coil,
+          0.95,
+          0.568 - 0.343 * push,
+          -0.23,
+          0.045 + 0.42 * push,
+        ),
+        protecting,
       );
-      const grip = reach(arms[1], pos, handle, 0.023);
+      // The elbow yields at contact and drives the boss out again.
+      face.z += (0.097 * shove - 0.056 * block) * (1 - push) - hit * 0.103;
+      face.pitch += 0.24 * shove - 0.134 * block;
+      face.y += (1 - fit.height) * 0.52 * protecting - 0.036 * shove;
+      face.x += 0.076 * hit;
+      const rim = direction(V(cos(face.yaw), 0, -sin(face.yaw)));
+      const handle = direction(V(0, 1, 0)).applyAxisAngle(rim, face.pitch);
+      const grip = reach(arms[1], spot(face), handle, 0.023);
       mount(parts.shield, grip, handle, rim);
     } else if (guard && s.equipment.offhand?.id !== "torch") {
       // Lower the free hand back to the walking pose on disengage.
       const arm = arms[1];
       const target = spot(
-        shoulder + 0.035 - 0.12 * block,
-        1.14 + 0.08 * block + breathe,
-        0.36 - 0.108 * cut,
+        pose(
+          shoulder + 0.035 - 0.12 * block,
+          1.14 + 0.08 * block + breath,
+          0.36 - 0.108 * push,
+          0,
+          0,
+        ),
       );
       const amount = ease(0, 0.86, guard);
       const high = arm.joint.quaternion.clone(),

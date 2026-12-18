@@ -363,3 +363,179 @@ test("a block covers the centre line and a damaging hit rocks the torso back", (
   assert.ok(block.shield.z > hit.shield.z + 0.06);
   assert.ok(hit.tilt < block.tilt - 0.09);
 });
+
+test("defense resolves a block on contact, separately from hits and missed lunges", () => {
+  for (const outcome of ["block", "hit", "avoid"]) {
+    const s = ready("shortSword");
+    equip(s, "shield");
+    const fight = encounter(s, open, () => (outcome === "hit" ? 0 : 0.99));
+    const m = fight.herd[0],
+      p = [m.point[0] + spacing(s, m.spec), m.point[1]];
+    fight.engage(m.id, p);
+    fight.step(1, p, m.id);
+    fight.step(2, p, m.id);
+    assert.ok(fight.step(3, p, m.id).some((e) => e.type === "lunge"));
+    if (outcome === "avoid") {
+      fight.interrupt();
+      p[0] += 1;
+    }
+    const hit = fight.step(4, p, null).find((e) => e.type === "hurt");
+    assert.equal(hit.blocked, outcome === "block");
+    assert.equal(hit.avoided, outcome === "avoid");
+    assert.equal(hit.damage > 0, outcome === "hit");
+    assert.equal(s.hp, 10 - hit.damage);
+  }
+});
+
+test("the torso leads a descending cut and both longsword hands travel through the strike", () => {
+  for (const build of [0, 1, 2]) {
+    const scene = group(),
+      pose = armory(scene),
+      actor = citizen(scene, { build }, { ground: false });
+    const s = ready("longSword");
+    function at(t) {
+      actor.animate(t, 1 / 60);
+      pose(actor, s, t, { guard: 1, swing: t, style: "Strength", hurt: 10 });
+      const { joint, fore } = actor.rig.arms[0],
+        sword = scene.getObjectByName("longSword");
+      return {
+        shoulder: joint.getWorldPosition(V()),
+        elbow: fore.getWorldPosition(V()),
+        lead: sword.localToWorld(V()),
+        rear: sword.localToWorld(V(0, -0.187, 0)),
+        tip: sword.localToWorld(V(0, 1.1, 0)),
+      };
+    }
+    const high = at(0.3),
+      drive = at(0.46),
+      contact = at(0.6);
+    assert.ok(drive.shoulder.z - high.shoulder.z > 0.24);
+    assert.ok(
+      drive.tip.y - drive.lead.y > 0.8,
+      "hands move out while blade is still high",
+    );
+    assert.ok(contact.elbow.z - high.elbow.z > 0.49);
+    assert.ok(contact.lead.z - high.lead.z > 0.5);
+    assert.ok(
+      contact.rear.z - high.rear.z > 0.255,
+      "pommel hand cannot act as a fixed hinge",
+    );
+    assert.ok(contact.tip.y < 0.91);
+  }
+});
+
+test("armed carries follow the stride, counter-swing the shield and keep both hands on a moving hilt", () => {
+  for (const build of [0, 1, 2]) {
+    const scene = group(),
+      pose = armory(scene),
+      actor = citizen(scene, { build }, { ground: false });
+    for (const id of ["shortSword", "longSword"])
+      for (const run of [false, true]) {
+        const s = ready(id);
+        if (id === "shortSword") equip(s, "shield");
+        const speed = run ? 3.92 : 1.64;
+        const front = [],
+          rear = [];
+        for (let i = 0; i < 120; i++) {
+          actor.animate(i / 60, 1 / 60, speed / 60, run);
+          pose(actor, s, i / 60, {
+            guard: 0,
+            swing: 10,
+            style: "Strength",
+            hurt: 10,
+          });
+          const weapon = scene.getObjectByName(id);
+          const { wrist, width } = actor.rig.arms[1];
+          const fist = wrist.children.find(
+            (c) => c.name === "Grip" && c.visible,
+          );
+          const two = id === "longSword";
+          const hand = fist.localToWorld(
+            socket(1, width, two ? 0.027 : 0.023, two),
+          );
+          const handle = two
+            ? weapon.localToWorld(V(0, -0.187, 0))
+            : scene.getObjectByName("shield").position;
+          assert.ok(hand.distanceTo(handle) < 0.003);
+          if (i >= 45) {
+            front.push(weapon.position.z);
+            rear.push(handle.z);
+          }
+        }
+        const spread = Math.max(...front) - Math.min(...front);
+        if (id === "longSword") assert.ok(spread > 0.1);
+        else {
+          assert.ok(spread > 0.23);
+          assert.ok(
+            rear[front.indexOf(Math.min(...front))] -
+              rear[front.indexOf(Math.max(...front))] >
+              0.2,
+          );
+        }
+      }
+  }
+});
+
+test("a sword can turn a lunge aside and return to the next attack without flipping the wrists", () => {
+  for (const build of [0, 1, 2]) {
+    const scene = group(),
+      animate = armory(scene),
+      actor = citizen(scene, { build }, { ground: false });
+    for (const id of ["longSword", "shortSword"])
+      for (const style of ["Attack", "Strength"]) {
+        const s = ready(id);
+        const sword = scene.getObjectByName(id);
+        for (const concurrent of [false, true]) {
+          const previous = [];
+          for (let i = -18; i <= 47; i++) {
+            const t = i / 60;
+            actor.animate(t, 1 / 60);
+            animate(actor, s, t, {
+              guard: 1,
+              swing: concurrent ? t : 10,
+              style,
+              hurt: 10,
+              block: t,
+              incoming: Math.max(0, Math.min(1, 1 + t * 3.5, 1 - t * 5)),
+            });
+            const axis = V(0, 1, 0).applyQuaternion(sword.quaternion);
+            if (i === 11 && !concurrent) {
+              assert.ok(
+                Math.abs(axis.x) > 0.74 && Math.abs(axis.y) < 0.33,
+                "present the blade across the charge",
+              );
+              assert.ok(
+                sword.position.y < 0.97,
+                "intercept at the animal's height",
+              );
+            }
+            if (i === 36 && concurrent)
+              assert.ok(
+                axis.z > 0.83 && axis.y < -0.15,
+                "make the next attack on time",
+              );
+            for (const [j, arm] of actor.rig.arms.entries()) {
+              if (j === 1 && id !== "longSword") continue;
+              const fist = arm.wrist.children.find(
+                (c) => c.name === "Grip" && c.visible,
+              );
+              const q = fist.getWorldQuaternion(sword.quaternion.clone());
+              if (previous[j])
+                assert.ok(
+                  previous[j].angleTo(q) < 0.43,
+                  "no snap between parry and attack",
+                );
+              previous[j] = q;
+              const grip = fist.localToWorld(
+                socket(arm.a, arm.width, 0.027, true),
+              );
+              assert.ok(
+                grip.distanceTo(sword.localToWorld(V(0, -0.187 * j, 0))) <
+                  0.003,
+              );
+            }
+          }
+        }
+      }
+  }
+});

@@ -225,7 +225,13 @@ export function encounter(s, nav, rng = Math.random) {
           ? b.charge
           : roll(rng, b.attack * 64, stats(s).guard, b.max);
       s.hp = Math.max(0, s.hp - damage);
-      event("hurt", { damage, avoided: !lands });
+      // The accuracy contest already includes Defense, stance and shield.
+      // Only a defended contact triggers a block. A dodge has no contact.
+      event("hurt", {
+        damage,
+        avoided: !lands,
+        blocked: lands && damage === 0,
+      });
       reply = null;
       if (!s.hp) {
         s.hp = maxHP(s);

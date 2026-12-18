@@ -66,8 +66,9 @@ function impact(type) {
   const notes = {
     miss: [[610, 140, 0.024, 0.13]],
     block: [
-      [395, 280, 0.09, 0.17],
-      [806, 610, 0.05, 0.12],
+      [196, 94, 0.12, 0.19],
+      [424, 286, 0.085, 0.145],
+      [1333, 719, 0.06, 0.079],
     ],
     hit: [
       [175, 50, 0.16, 0.2],
@@ -126,6 +127,8 @@ export function hunt(scene, world, account, travel) {
       bar: health(),
       hit: -10,
       bite: -10,
+      repelled: -10,
+      connected: -10,
       killed: -10,
       rage: -10,
     });
@@ -155,6 +158,9 @@ export function hunt(scene, world, account, travel) {
   function update(t, dt, actor, shop, say, busy) {
     const view = travel.view,
       now = travel.snapshot;
+    // Timestamp the action at its simulation boundary even if the
+    // rendering frame arrived a little late.
+    const at = t - (view.at - now.at) * 0.001;
     const events = fight.step(now.at / BEAT, now.point, view.focus);
     let dirty = false,
       landed = false;
@@ -162,26 +168,26 @@ export function hunt(scene, world, account, travel) {
       const model = models.get(e.id);
       switch (e.type) {
         case "swing":
-          swing = t;
+          swing = at;
           style = e.style;
           swingId = e.weapon;
           break;
         case "charge":
-          warning = t;
+          warning = at;
           warningId = e.id;
-          model.rage = t;
-          model.bite = t + 1.2;
+          model.rage = at;
+          model.bite = at + 1.2;
           ring.position.set(e.aim[0], floorY(...e.aim) + 0.038, e.aim[1]);
           impact("grunt");
           break;
         case "lunge":
-          model.bite = t;
+          model.bite = at;
           break;
         case "strike":
           impact(e.damage ? "hit" : "miss");
           model.bar.hit(t, e.damage);
           if (e.damage) {
-            model.hit = t;
+            model.hit = at;
             dirty = true;
           }
           for (const gain of e.gains)
@@ -190,22 +196,20 @@ export function hunt(scene, world, account, travel) {
         case "hurt":
           if (e.avoided) break;
           hp.hit(t, e.damage);
-          if (e.damage) hurt = t;
-          else block = t;
-          dirty = true;
-          impact(
-            e.damage
-              ? "hit"
-              : s.equipment.offhand?.id === "shield"
-                ? "block"
-                : "miss",
-          );
+          if (e.blocked) {
+            block = model.repelled = at;
+            impact("block");
+          } else {
+            hurt = model.connected = at;
+            dirty = true;
+            impact("hit");
+          }
           break;
         case "heal":
           dirty = true;
           break;
         case "slain":
-          model.killed = t;
+          model.killed = at;
           impact("grunt");
           for (const id of e.drops) {
             if (s.ground.length >= capacity) {
@@ -264,28 +268,31 @@ export function hunt(scene, world, account, travel) {
       const attack = t - model.bite,
         charge = t - model.rage,
         injury = t - model.hit;
+      const rebound = t - model.repelled,
+        through = t - model.connected;
       const dead = m.dead ? ease(0, 0.48, t - model.killed) : 0;
       if (m.dead) root.position.y -= ease(0.83, 1.36, t - model.killed);
       model.pose(
         t,
         d,
         Math.min(1, dist * 7),
-        ease(0.29, 0.59, attack) * (1 - ease(0.61, 0.96, attack)),
+        ease(0.29, 0.6, attack) * (1 - ease(0.68, 1.03, attack)),
         ease(0, 0.24, charge) * (1 - ease(1.47, 1.8, charge)),
         ease(0, 0.08, injury) * (1 - ease(0.1, 0.32, injury)),
         dead,
         Math.hypot(view.point[0] - x, view.point[1] - z),
+        ease(0.124, 0.318, rebound) * (1 - ease(0.375, 0.73, rebound)),
+        ease(0, 0.102, through) * (1 - ease(0.115, 0.31, through)),
       );
     }
     dress(actor, s, t, {
       busy,
       guard,
-
       style,
       swing: age,
       hurt: t - hurt,
       block: t - block,
-      incoming: ease(0.31, 0.59, bite) * (1 - ease(0.6, 0.78, bite)),
+      incoming: ease(0.31, 0.59, bite) * (1 - ease(0.61, 0.78, bite)),
     });
   }
   function project(t, camera, pos, actor) {
