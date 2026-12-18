@@ -289,7 +289,7 @@ test("guard, slash and thrust keep the wrists aligned, even during a simultaneou
             incoming: Math.max(0, 1 - Math.abs(t - 0.6) * 4),
           });
           const direction = V(0, 1, 0).applyQuaternion(sword.quaternion);
-          if (!frame) assert.ok(direction.y > 0.85, "upright at rest");
+          if (!frame) assert.ok(direction.y < -0.2, "lowered at rest");
           if (frame === 19) {
             if (style === "Attack" || id === "dagger")
               assert.ok(direction.z > 0.9, "level the point before extending");
@@ -537,5 +537,90 @@ test("a sword can turn a lunge aside and return to the next attack without flipp
           }
         }
       }
+  }
+});
+
+test("weapons travel low with relaxed elbows and lift into a separate guard", () => {
+  for (const build of [0, 1, 2]) {
+    const scene = group(),
+      pose = armory(scene);
+    for (const id of ["dagger", "shortSword", "longSword"]) {
+      const actor = citizen(scene, { build }, { ground: false }),
+        s = ready(id);
+      if (id === "shortSword") equip(s, "shield");
+      const sword = scene.getObjectByName(id);
+      const { arms, fit, pelvis } = actor.rig;
+      const previous = [];
+      for (let frame = 0; frame < 160; frame++) {
+        const t = frame / 60,
+          speed = frame < 15 ? 0 : frame < 75 ? 1.64 : 3.92;
+        const guard = 1 - Math.exp(-14 * Math.max(0, t - 2.3));
+        actor.animate(t, 1 / 60, guard ? 0 : speed / 60, speed > 2 && !guard);
+        pose(actor, s, t, { guard, swing: 10, style: "Strength", hurt: 10 });
+        const tip = sword.localToWorld(V(0, weapons[id].length + 0.127, 0));
+        assert.ok(tip.y > 0.12, "point clears the ground");
+        if (!guard) {
+          assert.ok(
+            sword.position.y / fit.height < pelvis.position.y + 0.19,
+            "no waist-high ready pose while travelling",
+          );
+          for (const { joint, fore, wrist } of arms) {
+            const elbow = fore.getWorldPosition(V());
+            const upper = elbow.clone().sub(joint.getWorldPosition(V()));
+            assert.ok(
+              upper.y / fit.height < -0.17,
+              "elbow hangs below shoulder",
+            );
+            assert.ok(
+              upper.angleTo(wrist.getWorldPosition(V()).sub(elbow)) < 1.5,
+              "elbow stays open",
+            );
+          }
+        }
+        for (const [i, { wrist }] of arms.entries()) {
+          const grip = wrist.children.find(
+            (c) => c.name === "Grip" && c.visible,
+          );
+          if (!grip) continue;
+          const q = grip.getWorldQuaternion(sword.quaternion.clone());
+          if (previous[i])
+            assert.ok(previous[i].angleTo(q) < 0.43, "smooth lift from a run");
+          previous[i] = q;
+        }
+      }
+      assert.ok(
+        V(0, 1, 0).applyQuaternion(sword.quaternion).y > 0.85,
+        "upright in guard",
+      );
+    }
+  }
+});
+
+test("the cutting edge leads the last part of a slash", () => {
+  for (const build of [0, 1, 2]) {
+    const scene = group(),
+      pose = armory(scene),
+      actor = citizen(scene, { build }, { ground: false });
+    for (const id of ["shortSword", "longSword"]) {
+      const s = ready(id),
+        sword = scene.getObjectByName(id);
+      let last;
+      for (let frame = 30; frame <= 36; frame++) {
+        const t = frame / 60;
+        actor.animate(t, 1 / 60);
+        pose(actor, s, t, { guard: 1, swing: t, hurt: 10, style: "Strength" });
+        const p = sword.localToWorld(V(0, 0.72, 0));
+        if (last) {
+          const axis = V(0, 1, 0).applyQuaternion(sword.quaternion);
+          const edge = V(-1, 0, 0).applyQuaternion(sword.quaternion);
+          const across = p.clone().sub(last).projectOnPlane(axis);
+          assert.ok(
+            edge.angleTo(across) < 0.19,
+            "edge follows the cutting plane",
+          );
+        }
+        last = p;
+      }
+    }
   }
 });

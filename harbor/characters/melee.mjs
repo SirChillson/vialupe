@@ -44,11 +44,26 @@ function elbowAt(arm, target, pole, extra = 0) {
 // Each hand can roll independently around a common shaft. Project the
 // elbow onto its cross section to keep the knuckles following the forearm
 // rather than locking both wrists to the blade's cutting plane.
-function reach(arm, point, axis, radius, flare = 0, blade = false) {
+function reach(
+  arm,
+  point,
+  axis,
+  radius,
+  flare = 0,
+  blade = false,
+  relaxed = 0,
+) {
   const { a, joint, fore, width } = arm;
   const center = socket(a, width, radius, blade);
   const span = Math.hypot(center.x, center.y);
   const pole = V(a * (0.64 + 0.88 * flare), -1 + 1.12 * flare, -0.49);
+  // The pommel hand approaches across the belt. Keep that elbow
+  // forward as the grip lifts so its wrist can't roll over the hilt.
+  if (relaxed)
+    pole.lerp(
+      a > 0 && blade ? V(0.64, -1, 0.16) : V(a * 0.13, -0.28, -1),
+      relaxed,
+    );
   let elbow = elbowAt(arm, point, pole, span);
   const across = V(),
     wrist = V();
@@ -125,57 +140,96 @@ function blend(a, b, t, rotation = t) {
   );
 }
 
-// Use the same integrated cycle as the planted feet. The hand
-// counter-swings with the opposite leg, the blade trails the hand.
-function carry(motion, t, big, shoulder) {
-  const { phase, blend: walk, run } = motion;
-  const cycle = phase * Math.PI * 2;
+// Carry weight from the shoulder. Swing the upper arm first and let
+// the elbow open behind the hip. Both arms share the planted foot cycle.
+function carry(actor, t, big) {
+  const { phase, blend: walk, run } = actor.motion;
+  const { arms, fit, pelvis } = actor.rig;
+  const cycle = phase * 2 * Math.PI;
   const sprint = walk * run;
   const step = -cos(cycle - 0.3) * walk;
-  const lag = -cos(cycle - 0.78) * walk;
-  const rise = -(0.026 * cos(2 * cycle - 0.62) + 0.035) * walk;
+  const lag = -cos(cycle - 0.63) * walk;
   const breath = (1 - walk) * sin(2.32 * t);
   const shift = (1 - walk) * sin(1.39 * t);
-  const blade = big
-    ? pose(
-        -0.119 - 0.036 * walk + 0.073 * step + 0.012 * shift,
-        1.154 + rise + 0.046 * step + 0.017 * breath + 0.085 * sprint,
-        0.397 + 0.068 * step + 0.104 * sprint + 0.016 * breath,
-        1.085 - 0.254 * walk + 0.085 * sprint + 0.124 * lag + 0.043 * breath,
-        -0.658 + 0.239 * step - 0.17 * sprint + 0.087 * shift,
-      )
-    : pose(
-        -shoulder - 0.145 - 0.032 * walk + 0.028 * step + 0.016 * shift,
-        1.007 + rise + 0.082 * sprint + 0.069 * step + 0.014 * breath,
-        0.207 + 0.16 * step + 0.091 * sprint + 0.018 * shift,
-        1.11 - 0.28 * walk + 0.25 * lag + 0.046 * breath,
-        -0.47 - 0.22 * walk + 0.16 * lag + 0.055 * shift,
-      );
-  const shield = pose(
-    shoulder + 0.145 + 0.036 * walk + 0.021 * shift,
-    1.017 + rise + 0.074 * sprint - 0.047 * step + 0.012 * breath,
-    0.224 - 0.142 * step + 0.082 * sprint - 0.016 * shift,
-    0.095 - 0.18 * lag + 0.042 * shift,
-    1.24 + 0.14 * walk + 0.16 * step + 0.046 * breath,
-  );
-  return { blade, shield };
+  if (big) {
+    // A low diagonal across the thighs leaves room for the leading knee.
+    const broad = Math.max(0, fit.shoulder - 0.2);
+    const lean = Math.max(0, 0.2 - fit.shoulder);
+    return {
+      blade: pose(
+        -0.08 - 0.03 * walk + 0.053 * step + 0.012 * shift,
+        pelvis.position.y -
+          0.077 +
+          0.43 * broad +
+          0.28 * lean +
+          0.036 * step +
+          0.011 * breath +
+          0.055 * sprint +
+          0.031 * walk,
+        0.365 +
+          0.59 * broad -
+          0.15 * lean +
+          0.068 * step +
+          0.061 * walk +
+          0.095 * sprint +
+          0.012 * breath,
+        -0.243 + 0.034 * walk + 0.112 * sprint + 0.074 * lag + 0.02 * breath,
+        -0.67 + 0.08 * step + 0.034 * shift,
+      ),
+    };
+  }
+  function pendulum(arm) {
+    const { a, joint, fore, wrist, width } = arm;
+    const side = -a;
+    const upper =
+      -0.158 -
+      0.15 * sprint +
+      side * step * (0.24 + 0.108 * run) +
+      0.021 * shift;
+    const lower =
+      0.23 +
+      0.096 * walk +
+      0.235 * sprint +
+      side * lag * (0.28 + 0.17 * run) +
+      0.028 * breath;
+    const start = actor.root
+      .worldToLocal(joint.getWorldPosition(V()))
+      .divideScalar(fit.height);
+    const u = fore.position.length() * joint.scale.y;
+    const l = wrist.position.length() * joint.scale.y;
+    const palm = ((a < 0 ? 0.11 : 0.116) * width) / fit.height;
+    const x = start.x + a * (0.078 + 0.038 * fit.arm + 0.015 * walk);
+    const y =
+      start.y -
+      fit.torso * (u * cos(upper) + l * cos(lower)) -
+      palm * cos(lower) +
+      0.011;
+    const z = start.z + u * sin(upper) + (l + palm) * sin(lower);
+    if (a < 0)
+      return pose(x, y, z, lower - 0.62 - 0.11 * lag, -0.16 + 0.036 * shift);
+    return {
+      ...pose(x, y, z, 0.055 + 0.026 * shift, 1.51 - 0.07 * lag),
+      roll: Math.PI / 2 - lower,
+    };
+  }
+  return { blade: pendulum(arms[0]), shield: pendulum(arms[1]) };
 }
 
 function stroke(age, big, thrust) {
-  const end = big ? 1.42 : thrust ? 0.99 : 1.18;
-  const settle = ease(thrust ? 0.64 : 0.74, end, age);
-  const wind = ease(0, 0.3, age);
-  const drive = ease(0.296, 0.62, age);
-  const edge = ease(0.346, 0.646, age);
-  const shift = ease(0.235, 0.556, age);
+  const end = big ? 1.35 : thrust ? 0.94 : 1.12;
+  const settle = ease(thrust ? 0.637 : 0.73, end, age);
+  const wind = ease(0, 0.285, age);
+  const drive = ease(0.301, 0.608, age);
+  const edge = ease(0.352, 0.636, age);
+  const shift = ease(0.238, 0.544, age);
   return {
     wind,
     drive,
     edge,
-    coil: ease(0, 0.257, age) * (1 - shift),
+    coil: ease(0, 0.245, age) * (1 - shift),
     push: shift * (1 - settle),
     arc: 4 * drive * (1 - drive),
-    follow: thrust ? 0 : ease(0.556, 0.762, age) * (1 - ease(0.77, end, age)),
+    follow: thrust ? 0 : ease(0.55, 0.745, age) * (1 - ease(0.753, end, age)),
     settle,
   };
 }
@@ -244,7 +298,7 @@ export function armory(scene) {
     const swing = stroke(m.swing, big, thrust);
     const { coil } = swing;
     const hit = pulse(m.hurt, 0.094, 0.147, 0.44);
-    const guard = m.guard;
+    const guard = ease(0, 1, m.guard);
     const deflect = m.block ?? 10;
     const block = pulse(deflect, shield ? 0.15 : 0.174, 0.31, 0.65);
     const shove = pulse(deflect, 0.269, 0.306, 0.508);
@@ -286,7 +340,7 @@ export function armory(scene) {
     const direction = (v) => v.transformDirection(root.matrixWorld);
     const spot = (p) =>
       root.localToWorld(V(p.x, p.y, p.z).multiplyScalar(fit.height));
-    const rest = carry(actor.motion, t, big, shoulder);
+    const rest = carry(actor, t, big);
     const breath = 0.014 * sin(2.35 * t);
     const ready = big
       ? pose(-0.104, 1.192 + breath, 0.437, 1.047, 0.123)
@@ -340,7 +394,16 @@ export function armory(scene) {
       V(sin(yaw) * cos(elevation), sin(elevation), cos(yaw) * cos(elevation)),
     );
     const edge = direction(V(cos(yaw), 0, -sin(yaw)));
-    edge.applyAxisAngle(axis, 1.14 - (thrust ? 0.28 : 0) * push);
+    // Model X spans the cutting edges. Turn the leading edge into the
+    // descending diagonal, then unwind as the point comes back to guard.
+    const roll = thrust
+      ? 0
+      : (0.12 * swing.arc +
+          (big ? 0.3 : 0.43) *
+            ease(0.456, 0.608, m.swing) *
+            (1 - swing.settle)) *
+        (1 - bind);
+    edge.applyAxisAngle(axis, mix(1.38, Math.PI / 2 + roll, guard));
     const hand = reach(
       arms[0],
       spot(blade),
@@ -348,6 +411,7 @@ export function armory(scene) {
       id ? 0.027 : 0.006,
       flare,
       !!id,
+      1 - guard,
     );
     if (id) mount(parts[id], hand, axis, edge);
     if (big) {
@@ -358,6 +422,7 @@ export function armory(scene) {
         0.027,
         flare * (thrust ? 0.47 : 0.85) + 0.38 * block * (1 - bind),
         true,
+        1 - guard,
       );
     } else if (shield) {
       const held = pose(
@@ -387,11 +452,32 @@ export function armory(scene) {
       face.x += 0.076 * hit;
       const rim = direction(V(cos(face.yaw), 0, -sin(face.yaw)));
       const handle = direction(V(0, 1, 0)).applyAxisAngle(rim, face.pitch);
-      const grip = reach(arms[1], spot(face), handle, 0.023);
+      // Roll the handle with the forearm while the disc stays at the side.
+      const normal = V().crossVectors(rim, handle);
+      const roll = rest.shield.roll * (1 - guard) * (1 - protecting);
+      handle.applyAxisAngle(normal, roll);
+      rim.applyAxisAngle(normal, roll);
+      const grip = reach(
+        arms[1],
+        spot(face),
+        handle,
+        0.023,
+        0,
+        false,
+        1 - guard,
+      );
       mount(parts.shield, grip, handle, rim);
-    } else if (guard && s.equipment.offhand?.id !== "torch") {
-      // Lower the free hand back to the walking pose on disengage.
+    } else if (s.equipment.offhand?.id !== "torch") {
+      // The empty hand still counter-swings, with a softer elbow and
+      // less sideways lift than the unencumbered sprint.
       const arm = arms[1];
+      if (id) {
+        arm.joint.rotation.z *= 0.71;
+        arm.joint.rotation.x *= 0.54;
+        arm.fore.rotation.x *= 0.65;
+      }
+      if (!guard) return;
+      // Lower the free hand back to the walking pose on disengage.
       const target = spot(
         pose(
           shoulder + 0.035 - 0.12 * block,
@@ -408,7 +494,7 @@ export function armory(scene) {
       if (amount < 1) {
         arm.joint.quaternion.slerp(high, 1 - amount);
         arm.fore.quaternion.slerp(low, 1 - amount);
-        if (amount < 0.5) arm.relax();
+        if (amount < 0.78) arm.relax();
       }
     }
   };
