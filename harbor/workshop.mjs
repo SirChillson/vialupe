@@ -550,6 +550,9 @@ export function workshop({
     close,
     collapse,
     refresh,
+    get fishing() {
+      return !!clock.job?.spot;
+    },
     get working() {
       return working();
     },

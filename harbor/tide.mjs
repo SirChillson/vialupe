@@ -1,3 +1,4 @@
+import { hang } from "./wind.mjs";
 import { coil } from "./craft.mjs";
 import * as T from "three";
 import { Reflector } from "three/addons/objects/Reflector.js";
@@ -315,7 +316,7 @@ export function ship(parent, x, z, yaw, size = 1, sail = false) {
     0.113,
     0.041,
   );
-  coil(g, 0, 0.25, -0.805, 0.213);
+  coil(g, 0, 0.242, -0.735, 0.213);
   for (const k of [-1, 1]) {
     for (const z of [-1.19, 1.19]) {
       cylinder(g, edge, k * 0.49, 0.391, z, 0.032, 0.017, 0.032, 7);
@@ -358,15 +359,25 @@ export function ship(parent, x, z, yaw, size = 1, sail = false) {
         ]);
       }
     for (let a of [-1, 1]) {
-      rod(g, oak, [0, 3.74, 0], [0, 0.651, a * 2.11], 0.014);
+      if (a < 0) rod(g, oak, [0, 3.74, 0], [0, 0.651, a * 2.11], 0.014);
       rod(g, oak, [1.45 * a, 3.42, 0], [0.64 * a, 0.41, -0.98], 0.014);
       rod(g, oak, [1.203 * a, 1.248, 0.4], [0.56 * a, 0.41, 1.24], 0.014);
     }
-    faces(g, rust, [
-      [0, 3.71, 0],
-      [0, 3.48, 0],
-      [0, 3.61, -0.89],
-    ]);
+    const pennant = group(g);
+    const tipAt = (t, k) => [0, 3.61 + k * (1 - t), -0.89 * t];
+    for (let i = 0; i < 10; i++) {
+      const a = i / 10,
+        b = (i + 1) / 10;
+      faces(pennant, i === 1 ? linen : rust, [
+        tipAt(a, 0.1),
+        tipAt(b, 0.1),
+        tipAt(a, -0.13),
+        tipAt(a, -0.13),
+        tipAt(b, 0.1),
+        tipAt(b, -0.13),
+      ]);
+    }
+    hang(pennant, (v) => v.z * 1.6);
   } else
     for (let a of [-1, 1]) {
       rod(g, oak, [0.48 * a, 0.39, -1.55], [0.49 * a, 0.394, 0.87], 0.024);
@@ -420,11 +431,21 @@ export function rigSkiff(hull) {
     }
   }
   rod(yard, honey, [-1.03, 1.588, 0], [0.818, 1.588, 0], 0.023);
-  faces(yard, rust, [
-    [0.827, 3.241, 0],
-    [0.782, 3.04, 0],
-    [1.362, 3.122, 0.16],
-  ]);
+  const flag = group(yard);
+  const corner = (u, y) => [0.803 + 0.559 * u, 3.122 + (1 - u) * y, 0.036 * u];
+  for (let i = 0; i < 8; i++) {
+    const a = i / 8,
+      b = (i + 1) / 8;
+    faces(flag, rust, [
+      corner(a, 0.091),
+      corner(b, 0.091),
+      corner(a, -0.082),
+      corner(a, -0.082),
+      corner(b, 0.091),
+      corner(b, -0.082),
+    ]);
+  }
+  hang(flag, (v) => Math.max(0, v.x - 0.803) * 1.9);
   batch(yard);
   let raised = 0;
   return (t, dt, aboard) => {

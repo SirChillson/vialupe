@@ -1,3 +1,4 @@
+import { itemModel } from "./pickups.mjs";
 import { illumination } from "./illumination.mjs";
 import { air } from "./air.mjs";
 import { rounds, circuit } from "./routines.mjs";
@@ -26,6 +27,7 @@ import {
   joinery,
   canopy,
   coil,
+  lashing,
 } from "./craft.mjs";
 import { worksites } from "./worksites.mjs";
 import { market } from "./market.mjs";
@@ -148,9 +150,6 @@ function crate(g, x, y, z, r = 0.86) {
   }
 }
 function stall(g, fruit) {
-  for (let a of [-1, 1])
-    for (let b of [-1, 1])
-      cylinder(g, wood, a * 1.43, 1.233, b * 0.658, 0.052, 2.46);
   box(g, oak, 0, 0.418, 0, 2.92, 0.78, 1.36);
   for (let i = 0; i < 17; i++)
     box(
@@ -168,9 +167,8 @@ function stall(g, fruit) {
   for (const a of [-1, 1]) {
     box(g, oak, 1.29 * a, 0.436, 0.733, 0.108, 0.83, 0.083);
     for (const y of [0.156, 0.725]) egg(g, gold, 1.29 * a, y, 0.789, 0.027);
-    rod(g, oak, [a * 1.43, 1.86, 0.654], [a * 0.997, 2.43, 0.661], 0.043);
   }
-  rod(g, wood, [-1.86, 2.72, 0], [1.86, 2.72, 0], 0.063);
+
   for (let i = -1; i <= 1; i++) {
     const t = group(g, i * 0.918, 0.875, 0);
     t.rotation.x = 0.24;
@@ -178,49 +176,46 @@ function stall(g, fruit) {
     for (let k of [-1, 1])
       box(t, honey, k * 0.427, 0.023, 0, 0.061, 0.19, 1.29);
     if (fruit) {
-      for (let a = 0; a < 40; a++)
-        egg(
-          t,
-          choice(
-            [
-              ["#a5ac3d", "#708923"],
-              ["#ce542a", "#e89729"],
-              ["#623058", "#843962"],
-            ][i + 1],
-          ),
-          rnd() * 0.66 - 0.33,
-          0.1 + rnd() * 0.123,
-          rnd() - 0.5,
-          0.104,
-        );
+      // Stack a second layer in the hollows between fruit. Stems and
+      // leaves only appear on the exposed tier, clear of the tray rails.
+      const hues = [
+        ["#b2bc50", "#869b30", "#a4b232"],
+        ["#d95527", "#ee9633", "#de7626"],
+        ["#733864", "#943d67", "#562e55"],
+      ][i + 1];
+      for (let a = 0; a < 39; a++) {
+        const top = a >= 24;
+        const column = top ? (a - 24) % 3 : a % 4;
+        const row = top ? Math.floor((a - 24) / 3) : Math.floor(a / 4);
+        const c = choice(hues);
+        const x = (column - (top ? 1 : 1.5)) * 0.193 + (rnd() - 0.5) * 0.012;
+        const rot = rnd() * tau;
+        const z = (row - (top ? 2 : 2.5)) * 0.19 + (rnd() - 0.5) * 0.012;
+
+        const fruit = group(t, x, top ? 0.272 : 0.136, z, rot);
+        fruit.rotation.z = 0.18 * sin(rot * 4);
+        egg(fruit, c, 0, 0, 0, 0.097, 0.094, 0.096, true);
+        if (!top) continue;
+        rod(fruit, oak, [0, 0.078, 0], [0.009, 0.119, 0.003], 0.008, 0.006, 5);
+        if (a % 3 !== 1) {
+          const base = [0.004, 0.103, 0],
+            tip = [0.098, 0.138, 0.012];
+          faces(fruit, "#536729", [
+            base,
+            [0.047, 0.13, -0.022],
+            tip,
+            tip,
+            [0.053, 0.106, 0.028],
+            base,
+          ]);
+        }
+      }
     } else
       for (let k = 0; k < 4; k++) {
-        const f = group(t, 0, 0.106, 0.406 - 0.274 * k, rnd() * 0.27);
-        egg(
-          f,
-          k % 2 ? "#85b7be" : "#5e8e9a",
-          -0.054,
-          0,
-          0,
-          0.327,
-          0.084,
-          0.106,
-          true,
-        );
-        egg(f, slate, -0.237, 0.071, 0.012, 0.027);
-        egg(f, "#dcebd0", -0.24, 0.067, 0.013, 0.041, 0.011, 0.041);
-        rod(f, "#d1e6d7", [-0.162, 0.078, 0.049], [0.156, 0.066, 0.028], 0.01);
-        for (const a of [-1, 1])
-          faces(f, "#435e6e", [
-            [-0.12, 0.064, 0.041 * a],
-            [0.014, 0.044, 0.161 * a],
-            [0.038, 0.019, 0.063 * a],
-          ]);
-        faces(f, "#68939d", [
-          [0.146, 0, 0],
-          [0.403, 0.012, -0.141],
-          [0.403, 0.015, 0.145],
-        ]);
+        const fish = itemModel(t, i === 0 ? "mullet" : "fish");
+        fish.position.set(0, 0.046, 0.392 - 0.271 * k);
+        fish.rotation.y = pi + 0.14 * (rnd() - 0.5);
+        fish.scale.set(1.14, 1, 0.91);
       }
   }
 }
@@ -287,18 +282,6 @@ function house(g, w, h, d, index, lights) {
     }
     box(door, "#64402a", k * 0.197, 1.533, 0.145, 0.136, 0.231, 0.053);
     egg(door, gold, k * 0.197, 1.552, 0.162, 0.082);
-    line(
-      door,
-      gold,
-      Array.from({ length: 11 }, (_, i) => [
-        k * 0.197 + 0.082 * sin((i * tau) / 10),
-        1.451 + 0.091 * cos((i * tau) / 10),
-        0.218,
-      ]),
-      0.016,
-      0.016,
-      5,
-    );
   }
   box(door, cream, 0, 3.06, 0.142, 2.429, 0.32, 0.42);
   for (let i = 0; i < 3; i++)
@@ -542,8 +525,7 @@ export function port(scene) {
       cylinder(fixed, oak, x, -0.619, z, 0.153, 2.24);
       cylinder(fixed, "#b98550", x, 0.506, z, 0.133, 0.015, 0.133, 10);
       cylinder(fixed, wood, x, 0.523, z, 0.065, 0.019, 0.065, 8);
-      for (let k = 0; k < 4; k++)
-        cylinder(fixed, "#d7aa6b", x, 0.245 + 0.045 * k, z, 0.163, 0.037);
+      lashing(group(fixed, x, 0.208, z, x + z));
       blocks.push([x, z, 0.335]);
     }
   tag("mosaic", mosaic(scene, 2.189, 1.484));
@@ -581,7 +563,7 @@ export function port(scene) {
       0,
       (g) => {
         planter(g, 0.69);
-        tree(group(g, 0, 0.143, 0), 0, 0, r);
+        tree(group(g, 0, 0.143, 0), 0, 0, r, Math.min(0.65, 0.54 / r));
       },
       0.99,
     );
@@ -672,7 +654,8 @@ export function port(scene) {
       0,
       (g) => {
         for (let i = 0; i < count; i++) crate(g, 0, i * 0.876, 0);
-        if (count === 1) coil(g, 0, 0.893, 0, 0.215);
+        if (count === 1 && x < 0 && z < -2)
+          coil(group(g, 0, 0, 0, x + z), 0, 0.893, 0, 0.215);
       },
       0.714,
       0.714,

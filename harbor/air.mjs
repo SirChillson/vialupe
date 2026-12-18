@@ -1,4 +1,4 @@
-import { breezeTime } from "./decoration.mjs";
+import { breezeTime } from "./wind.mjs";
 import * as T from "three";
 import {
   group,

@@ -717,7 +717,7 @@ export function countryside(scene, blocks, register, { pot, crate, lights }) {
       (g) => {
         for (const k of [-1, 1]) barrel(g, 0, k * 0.47);
         barrel(g, 0.93, 0);
-        coil(g, 0, 1.03, 0.47, 0.26);
+        coil(g, 0, 1.069, 0.47, 0.26);
       },
       1.44,
       "Cooper’s barrels",

@@ -1,3 +1,4 @@
+import { hang } from "./wind.mjs";
 import { arch as gate, atArch, atBar, wineBar } from "./town.mjs";
 import * as T from "three";
 import {
@@ -290,18 +291,42 @@ function counter(scene, blocks, register) {
     );
   box(g, ochre, 0, 1.04, 0, 2.82, 0.099, 0.644);
   for (const x of [-1.24, 1.24]) {
-    cylinder(g, wood, x, 1.46, 0, 0.061, 2.92);
-    egg(g, gold, x, 2.94, 0, 0.1);
-    for (const y of [0.16, 0.84, 2.48])
+    cylinder(g, wood, x, 1.22, 0, 0.061, 2.44);
+    box(g, wood, x, 2.578, -0.294, 0.085, 0.092, 1.81).rotation.x = 0.254;
+    rod(g, wood, [x, 1.94, 0], [x, 2.72, -0.96], 0.042);
+    rod(g, wood, [x, 1.99, 0], [x * 0.69, 2.39, 0], 0.038);
+    egg(g, gold, x, 2.365, 0.056, 0.039);
+    for (const y of [0.16, 0.84, 2.27])
       cylinder(g, ochre, x, y, 0, 0.081, 0.08);
   }
+  box(g, wood, 0, 2.402, 0, 2.89, 0.102, 0.1);
+  for (const z of [-1.14, 0.53])
+    box(g, wood, 0, 2.57 - (z + 0.294) * 0.26, z, 2.96, 0.066, 0.074);
+  const flap = group(g);
   for (let i = -6; i <= 6; i++) {
     const c = i % 2 ? green : stone;
     box(g, c, i * 0.234, 2.68, -0.294, 0.234, 0.07, 1.87).rotation.x = 0.254;
-    box(g, c, i * 0.234, 2.34, 0.61, 0.234, 0.239, 0.045);
-    egg(g, c, i * 0.234, 2.222, 0.61, 0.118, 0.098, 0.025);
+    const hem = (k, t) => [
+      (i + k / 6 - 0.5) * 0.234,
+      2.479 - t * (0.257 + 0.087 * sin((k * pi) / 6)),
+      0.62 + 0.022 * t,
+    ];
+    for (let k = 0; k < 6; k++) {
+      for (const [u, v, color] of [
+        [0, 0.91, c],
+        [0.91, 0.958, ochre],
+        [0.958, 1, c],
+      ]) {
+        const a = hem(k, u),
+          b = hem(k + 1, u),
+          d = hem(k, v),
+          e = hem(k + 1, v);
+        faces(flap, color, [a, b, d, d, b, e]);
+      }
+    }
   }
-  for (const x of [-0.99, -0.73, 0.58, 0.9]) {
+  hang(flap, 2.479, 1.2);
+  for (const x of [-0.978, -0.636, 0.574, 0.958]) {
     const jar = group(g, x, 1.1, 0.04);
     profile(jar, x < 0 ? clay : green, [
       [0, 0.078],
@@ -319,7 +344,7 @@ function counter(scene, blocks, register) {
     egg(
       g,
       i % 2 ? "#683858" : "#953752",
-      -0.483 + 0.113 * cos(i * 4),
+      -0.284 + 0.113 * cos(i * 4),
       1.141 + 0.057 * sin(i),
       0.098 + 0.095 * sin(i * 3),
       0.055,

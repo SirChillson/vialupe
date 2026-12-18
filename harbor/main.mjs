@@ -852,7 +852,7 @@ function frame(now) {
       dt,
       position,
       player,
-      account.life.equipment.offhand?.id === "torch",
+      !shop.fishing && account.life.equipment.offhand?.id === "torch",
     );
     lightCycle();
     view.update(dt, position, sailing, shot);

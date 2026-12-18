@@ -281,11 +281,11 @@ export function illumination(scene) {
       panes.opacity = n * 0.91;
       torch.visible = equipped;
       if (equipped) {
-        torch.position.copy(actor.carryTorch(t));
         axis
           .set(0.35 + 0.034 * sin(3 * t), 1, 0.29)
           .normalize()
           .applyQuaternion(actor.root.getWorldQuaternion(torch.quaternion));
+        torch.position.copy(actor.carryTorch(t, axis));
         torch.quaternion.setFromUnitVectors(up, axis);
       }
       base.intensity = 0;

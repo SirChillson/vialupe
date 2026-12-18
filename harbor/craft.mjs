@@ -1,3 +1,4 @@
+import { hang } from "./wind.mjs";
 // Local-space scenery. The caller batches the pieces with their host so
 // shutters, climbing vines and hanging signs stay attached to the façade.
 import {
@@ -101,7 +102,7 @@ export function blossom(g, x, y, z, r = 1) {
   s.finish();
 }
 
-export function olive(g, x, z, r) {
+export function olive(g, x, z, r, root = 0.65) {
   const u = group(g, x, 0, z);
   u.scale.setScalar(r);
   const s = sprays(u),
@@ -127,7 +128,7 @@ export function olive(g, x, z, r) {
       u,
       i % 2 ? bark : "#886043",
       [
-        [0.65 * dx, 0.024, 0.65 * dz],
+        [root * dx, 0.01, root * dz],
         [0.19 * dx, 0.24, 0.18 * dz],
         [0.24 + 0.129 * dx, 1.1, 0.075 + 0.14 * dz],
         [0.11 * dx, 1.57, 0.09 * dz],
@@ -222,33 +223,114 @@ export function olive(g, x, z, r) {
   s.finish();
 }
 export function cypress(g, h) {
-  cylinder(g, timber, 0, 0.5, 0, 0.138, 1, 0.092, 7);
+  profile(
+    g,
+    "#5a3928",
+    [
+      [-0.18, 0.17],
+      [0.04, 0.15],
+      [0.32, 0.106],
+      [1.33, 0.068],
+    ],
+    9,
+  );
   const s = sprays(g);
-  for (let i = 0; i < 10; i++) {
-    const t = i / 10,
-      w = 0.5 * (1 - t * t) + 0.06,
-      y = 0.84 + (h - 1) * t;
-    egg(
+  for (let i = 0; i < 6; i++) {
+    const a = (i * tau) / 6;
+    rod(
       g,
-      t < 0.4 ? "#364f35" : "#526936",
-      0,
-      y,
-      0,
-      w,
-      h * 0.131,
-      w,
-    ).rotation.y = i;
+      i % 2 ? "#644129" : timber,
+      [0.21 * cos(a), 0.01, 0.21 * sin(a)],
+      [0.064 * cos(a), 0.47, 0.064 * sin(a)],
+      0.048,
+      0.027,
+    );
+  }
+  // A single tapered heart, clothed right down to the lowest bough.
+  const radius = (t) =>
+    0.48 * Math.sqrt(Math.min(1, t * 6 + 0.04)) * (1 - 0.971 * t * t);
+  const height = (t) => 0.52 + (h - 0.52) * t;
+  profile(
+    g,
+    "#324d32",
+    Array.from({ length: 13 }, (_, i) => [
+      height(i / 12),
+      0.85 * radius(i / 12),
+    ]),
+    9,
+  );
+  for (let k = 0; k < 23; k++) {
+    const a = k * 2.4,
+      y = 0.48 + 0.083 * cos(5 * a),
+      x = cos(a),
+      z = sin(a);
+    const shade = ["#4e6635", "#566e38", "#395632"][k % 3];
+    const fan = group(g, 0, y, 0, pi / 2 - a);
+    profile(
+      fan,
+      shade,
+      [
+        [0, 0.036, 0.046, 0, 0.078],
+        [0.205, 0.093, 0.106, 0, 0.229],
+        [0.432, 0.105, 0.1, 0, 0.342],
+        [0.66 + 0.09 * x, 0.009, 0.012, 0, 0.47],
+      ],
+      5,
+    );
+    s.leaf(
+      0.19 * x,
+      y + 0.142,
+      0.19 * z,
+      a,
+      0.32,
+      0.116,
+      0.51 + 0.08 * z,
+      shade,
+    );
+  }
+  for (let i = 0; i < 10; i++) {
     for (let k = 0; k < 18; k++) {
-      const a = k * 2.4 + i;
+      const a = k * 2.4 + i,
+        t = (i + 0.38 + 0.32 * cos(a * 4)) / 10,
+        w = radius(t);
+      const x = cos(a),
+        z = sin(a),
+        y = height(t);
+      const shade = pickHue(
+        i < 3
+          ? ["#425d32", "#4d683a", "#354e31"]
+          : ["#698348", "#536e3a", "#405b32"],
+      );
+      const rise =
+        (h - 0.52) *
+        Math.min(
+          0.154 + 0.03 * sin(a * 3),
+          (1 - t) * (0.64 + 0.23 * sin(a * 5)),
+        );
+      if (k % 3 === 0) {
+        const base = w * 0.78,
+          spread = 0.39 * w;
+        const bough = group(g, base * x, y, base * z, pi / 2 - a);
+        profile(
+          bough,
+          shade,
+          [
+            [0, 0.042],
+            [rise * 0.38, spread, spread, 0, 0, w * 0.11],
+            [rise, 0.02, 0.025, 0, 0, w * 0.11],
+          ],
+          5,
+        );
+      }
       s.leaf(
-        w * 0.69 * cos(a),
+        w * 0.78 * x,
         y,
-        w * 0.69 * sin(a),
+        w * 0.78 * z,
         a,
-        w * 0.38,
-        0.116,
-        h * 0.108,
-        pickHue(["#667d45", "#536a37", "#405a32"]),
+        w * (0.32 + 0.16 * sin(a * 8)),
+        0.29 * w,
+        rise * 0.79,
+        shade,
       );
     }
   }
@@ -362,6 +444,7 @@ export function joinery(g, w, h, d, index, lights) {
 
 // A stitched canvas canopy with a catenary seam and a scalloped valance.
 export function canopy(g, colour) {
+  const canvas = group(g);
   for (let i = -5; i <= 5; i++) {
     const x = i * 0.311,
       c = i % 2 ? colour : "#ffe3b8",
@@ -382,32 +465,36 @@ export function canopy(g, colour) {
       ];
       const edge = (k) => [x + 0.1555 * (k / 3 - 1), 2.33, 1];
       quad(edge(j), edge(j + 1), hem(j + 1), hem(j));
-      rod(g, "#efb767", hem(j), hem(j + 1), 0.009, 0.009, 4);
+      rod(canvas, "#efb767", hem(j), hem(j + 1), 0.009, 0.009, 4);
     }
-    faces(g, c, cloth);
+    faces(canvas, c, cloth);
   }
+  hang(canvas, 2.33, 1.25);
+  // Ties and rafters follow the sag of the canvas, below the top seam.
+  rod(g, timber, [-1.68, 2.672, 0], [1.68, 2.672, 0], 0.046);
   for (const a of [-1, 1]) {
-    rod(g, timber, [-1.76, 2.29, a * 0.982], [1.76, 2.29, a * 0.982], 0.04);
+    const x = a * 1.43;
+    box(g, timber, x, 2.218, 0, 0.089, 0.088, 1.92);
+    cylinder(g, timber, x, 2.45, 0, 0.044, 0.444);
+    box(g, timber, 0, 2.216, 0.658 * a, 3.14, 0.094, 0.09);
+    rod(g, timber, [-1.688, 2.279, a * 0.94], [1.688, 2.279, a * 0.94], 0.04);
     for (const b of [-1, 1]) {
-      rod(
+      const z = b * 0.658;
+      cylinder(g, timber, x, 1.1, z, 0.053, 2.2);
+      rod(g, timber, [x, 1.845, z], [a * 1.058, 2.198, z], 0.038);
+      line(
         g,
         timber,
-        [1.426 * a, 2.24, 0.661 * b],
-        [1.68 * a, 2.29, 0.977 * b],
-        0.037,
+        [
+          [x, 2.652, 0],
+          [x, 2.356, b * 0.6],
+          [x, 2.278, b * 0.936],
+        ],
+        0.035,
       );
-      for (let i = 0; i < 3; i++)
-        cylinder(
-          g,
-          "#d9aa68",
-          1.43 * a,
-          2.15 + 0.034 * i,
-          0.658 * b,
-          0.066,
-          0.026,
-          0.066,
-          8,
-        );
+      for (let k = 0; k < 3; k++)
+        cylinder(g, "#d6a367", x, 2.085 + k * 0.032, z, 0.062, 0.028, 0.062, 9);
+      egg(g, gilt, x, 2.218, z + b * 0.046, 0.027);
     }
   }
 }
@@ -432,7 +519,24 @@ export function barrel(g, x, z, scale = 1) {
     ]);
   }
   cylinder(p, timber, 0, 0.52, 0, 0.354, 1.024, 0.354, 14);
-  cylinder(p, "#794629", 0.16, 1.058, 0, 0.055, 0.026, 0.053, 8);
+  // Inset head. Clip each board to the inner rim, leaving a caulk line.
+  cylinder(p, "#562f1e", 0, 1.026, 0, 0.348, 0.02, 0.348, 14);
+  const edge = (z) => Math.sqrt(Math.max(0, 0.335 ** 2 - z * z));
+  for (let j = -3; j <= 3; j++) {
+    const board = [];
+    for (let i = 0; i < 5; i++) {
+      const a = j * 0.095 - 0.045 + i * 0.018,
+        b = a + 0.018;
+      const l = [-edge(a), 1.043, a],
+        r = [edge(a), 1.043, a],
+        u = [-edge(b), 1.043, b],
+        v = [edge(b), 1.043, b];
+      board.push(l, u, r, u, v, r);
+    }
+    faces(p, ["#be8046", "#b57b44", "#ac6b37"][(j + 3) % 3], board);
+  }
+  cylinder(p, "#764329", 0.06, 1.05, 0, 0.046, 0.018, 0.044, 10);
+  cylinder(p, "#c28b51", 0.06, 1.061, 0, 0.034, 0.008, 0.034, 9);
   for (let j = 0; j < 7; j++) {
     const seam = group(p, 0, 0, 0, ((j + 0.25) * tau) / 7);
     for (const y of [0.31, 0.77])
@@ -450,29 +554,88 @@ export function barrel(g, x, z, scale = 1) {
       undefined,
       14,
     );
-  for (let j = -2; j <= 2; j++)
-    box(
-      p,
-      "#b57b44",
-      0,
-      1.04,
-      j * 0.124,
-      Math.sqrt(0.47 - (j * 0.25) ** 2),
-      0.021,
-      0.116,
-    );
-}
-export function coil(g, x, y, z, r) {
-  for (let j = 0; j < 3; j++) {
-    const points = Array.from({ length: 19 }, (_, i) => [
-      x + sin((i * tau) / 18) * r,
-      y + j * 0.036,
-      z + cos((i * tau) / 18) * r,
-    ]);
-    line(g, "#d3a161", points, 0.024, 0.023, 5);
+  for (let i = 0; i < 14; i++) {
+    const a = (i * tau) / 14,
+      b = a + 0.438;
+    const l = at(a, 0.365, 1.04),
+      r = at(b, 0.365, 1.04),
+      u = at(a, 0.337, 1.047),
+      v = at(b, 0.337, 1.047);
+    faces(p, "#d89855", [l, r, u, u, r, v]);
   }
 }
+// Sweep a single line from a tucked inner end out to a loose tail. The
+// twisting grooves share vertices at bends so the rope has no elbow seams.
+export function coil(g, x, y, z, r) {
+  const p = group(g, x, y, z, (x + y + z) * 3.7);
+  const turns = 3.19;
+  const center = (t) => {
+    const a = t * tau,
+      d =
+        r *
+        (0.458 +
+          0.206 * t +
+          0.038 * sin(2 * a) +
+          0.026 * cos(3 * a) +
+          2.43 * Math.max(0, t - 2.88) ** 2);
+    return [sin(a) * d * 1.036, 0.002 * sin(a * 3), cos(a) * d * 0.94];
+  };
+  twistedRope(p, center, turns, 148, 0.092 * r);
+}
 
+export function lashing(p) {
+  const center = (t) => [sin(t * tau) * 0.17, 0.043 * t, cos(t * tau) * 0.17];
+  twistedRope(p, center, 3.68, 111, 0.021);
+  line(
+    p,
+    "#b8834b",
+    [
+      [0, 0, 0.17],
+      [0.039, 0.02, 0.185],
+      [0.083, 0.13, 0.16],
+      [0.089, 0.17, 0.135],
+    ],
+    0.018,
+  );
+}
+
+function twistedRope(p, center, turns, steps, rope) {
+  const strand = [[], [], []];
+  let prev;
+  for (let i = 0; i <= steps; i++) {
+    const t = (turns * i) / steps,
+      [u, v, w] = center(t),
+      a = center(t - 0.001),
+      b = center(t + 0.001);
+    const angle = Math.atan2(a[2] - b[2], b[0] - a[0]);
+    const ring = Array.from({ length: 9 }, (_, k) => {
+      const h = (k * tau) / 9 + i * 0.34,
+        d = rope * (k % 3 === 0 ? 0.78 : 1.05);
+      return [
+        u + d * cos(h) * sin(angle),
+        v + d * sin(h),
+        w + d * cos(h) * cos(angle),
+      ];
+    });
+    for (let k = 0; k < 9; k++) {
+      const m = (k + 1) % 9;
+      if (prev)
+        strand[k % 3].push(
+          prev[k],
+          ring[k],
+          ring[m],
+          prev[k],
+          ring[m],
+          prev[m],
+        );
+      if (i === 0 || i === steps) strand[0].push([u, v, w], ring[k], ring[m]);
+    }
+    prev = ring;
+  }
+  strand.forEach((pts, k) =>
+    faces(p, ["#b57f45", "#e4b879", "#cf9859"][k], pts),
+  );
+}
 export function column(g, x, z, h = 3.31) {
   const p = group(g, x, 0, z);
   for (const [y, r, t, c] of [
@@ -505,40 +668,61 @@ export function standard(g, sign) {
   cylinder(p, timber, 0, 1.745, 0, 0.052, 3.46, 0.044, 8);
   egg(p, gilt, 0, 3.527, 0, 0.093, 0.158, 0.093);
   rod(p, gilt, [-0.077 * sign, 3.29, 0], [1.08 * sign, 3.29, 0], 0.039);
+  // Weave the device into the panel so there are no floating ornaments
+  // or gaps when the cloth bows. Each diamond follows the same pleats.
+  const flag = group(p);
+  const at = (i, y) => [
+    sign * (0.119 + 0.111 * i),
+    3.29 - y,
+    (0.014 + 0.029 * Math.min(y * 3, 1)) * cos((i * pi) / 2) + 0.045 * y,
+  ];
   for (let j = 0; j < 8; j++) {
-    const at = (i, y) => [
-      sign * (0.119 + 0.111 * i),
-      3.308 - y,
-      0.044 * cos((i * pi) / 2),
+    const hem = (k) => 1.61 - Math.abs(4 - k) * 0.082;
+    const rows = (k) => [
+      0,
+      0.065,
+      0.096,
+      0.245,
+      0.395,
+      0.52,
+      0.64,
+      0.76,
+      0.88,
+      1,
+      1.17,
+      hem(k) - 0.092,
+      hem(k) - 0.058,
+      hem(k),
     ];
-    const a = at(j, 0),
-      b = at(j + 1, 0),
-      c = at(j, 1.61 - Math.abs(4 - j) * 0.082),
-      d = at(j + 1, 1.61 - Math.abs(3 - j) * 0.082);
-    faces(p, j % 2 ? "#235985" : "#21547f", [a, b, c, c, b, d]);
-    for (const [q, r] of [
-      [a, b],
-      [c, d],
-    ])
-      rod(p, gilt, q, r, 0.019, 0.019, 4);
+    const left = rows(j),
+      right = rows(j + 1);
+    for (let n = 1; n < left.length; n++) {
+      const a = at(j, left[n - 1]),
+        b = at(j + 1, right[n - 1]),
+        c = at(j, left[n]),
+        d = at(j + 1, right[n]);
+      const base = j % 2 ? "#235985" : "#21547f";
+      const motif = (u, v) =>
+        Math.abs(u - 4) + Math.abs(v - 7) <= 2 ||
+        (Math.abs(u - 4) > 2.7 && Math.abs(v - 7) < 0.7);
+      const dye = (u, v) =>
+        n === 2 || n === 12 || motif(u, v) ? "#efbe61" : base;
+      const swap = j < 4 === n <= 7;
+      faces(
+        flag,
+        dye(j + 0.33, n - (swap ? 0.67 : 0.33)),
+        swap ? [a, b, c] : [a, d, c],
+      );
+      faces(
+        flag,
+        dye(j + 0.67, n - (swap ? 0.33 : 0.67)),
+        swap ? [c, b, d] : [a, b, d],
+      );
+    }
+    rod(flag, gilt, at(j, hem(j)), at(j + 1, hem(j + 1)), 0.013, 0.013, 5);
+    if (j % 2 === 0) rod(p, "#154269", at(j, 0), at(j + 1, 0), 0.048, 0.048, 8);
   }
-  const emblem = group(p, sign * 0.56, 2.56, 0);
-  for (const side of [-1, 1]) {
-    box(emblem, "#ffdb80", 0, 0, side * 0.055, 0.166, 0.166, 0.021).rotation.z =
-      pi / 4;
-    for (const k of [-1, 1])
-      for (let j = 0; j < 3; j++)
-        egg(
-          emblem,
-          "#ffe19e",
-          k * (0.161 + 0.035 * j),
-          0.02 + j * 0.073,
-          side * 0.061,
-          0.132,
-          0.035,
-          0.016,
-        ).rotation.z = k * 0.36;
-  }
+  hang(flag, 3.29, 0.82);
 }
 export function garden(g, rx, rz) {
   const s = sprays(g);

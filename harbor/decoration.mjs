@@ -1,3 +1,4 @@
+import { breezeTime } from "./wind.mjs";
 import * as T from "three";
 import { mesh, pi, tau, dice } from "./shapes.mjs";
 const ink = "#32303a",
@@ -115,7 +116,7 @@ export function mosaic(g, x, z) {
   o.castShadow = false;
   return o;
 }
-export const breezeTime = { value: 0 };
+
 export function grain(material) {
   const random = dice(),
     data = new Uint8Array(256 * 256);

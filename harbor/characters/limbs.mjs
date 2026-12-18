@@ -1,3 +1,4 @@
+import { grasp } from "./grip.mjs";
 import { group, egg, sin, cos } from "../shapes.mjs";
 import {
   section,
@@ -165,7 +166,7 @@ export function arm(torso, a, { fit, colors, clothing }) {
     1.35 * Math.pow(fit.arm, 0.22),
     fit.arm * 1.18,
   );
-  return { joint, fore, wrist, a };
+  return { joint, fore, wrist, a, ...grasp(wrist, palm, a, s, fit) };
 }
 function laces(g, boot, side) {
   const bands = boot

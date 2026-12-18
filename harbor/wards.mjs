@@ -1,3 +1,4 @@
+import { hang } from "./wind.mjs";
 import {
   group,
   box,
@@ -27,14 +28,48 @@ const random = dice(301);
 
 // The tree and its roots sit inside a stone-lined opening, above actual soil.
 export function planter(g, r) {
-  cylinder(g, "#745334", 0, 0.082, 0, r, 0.164, r, 12);
+  cylinder(g, "#745334", 0, 0.082, 0, r - 0.034, 0.164, r - 0.034, 12);
   for (let i = 0; i < 12; i++) {
-    const a = (i * tau) / 12,
-      p = group(g, sin(a) * r, 0, cos(a) * r, a);
-    box(p, i % 3 ? lime : "#ddb786", 0, 0.117, 0, r * 0.51, 0.234, 0.136);
-    box(p, sand, 0, 0.061, 0.073, r * 0.51, 0.035, 0.017);
+    const a = (i * tau) / 12 - pi / 12 + 0.008,
+      b = a + pi / 6 - 0.016;
+    const at = (u, v, h) => [v * sin(u), h, v * cos(u)];
+    const quad = (c, A, B, C, D) => faces(g, c, [A, B, C, A, C, D]);
+    const sections = [
+      [r - 0.078, 0],
+      [r + 0.069, 0],
+      [r + 0.069, 0.052],
+      [r + 0.081, 0.066],
+      [r + 0.081, 0.09],
+      [r + 0.069, 0.099],
+      [r + 0.069, 0.217],
+      [r + 0.052, 0.235],
+      [r - 0.078, 0.235],
+    ];
+    for (let j = 1; j < sections.length; j++) {
+      const c = j === 4 ? sand : i % 3 ? lime : "#ddb786";
+      const low = sections[j - 1],
+        high = sections[j];
+      quad(c, at(a, ...low), at(b, ...low), at(b, ...high), at(a, ...high));
+      for (const u of [a, b])
+        quad(
+          c,
+          at(u, ...low),
+          at(u, ...high),
+          at(u, r - 0.078, high[1]),
+          at(u, r - 0.078, low[1]),
+        );
+    }
+    quad(
+      sand,
+      at(a, r - 0.078, 0),
+      at(a, r - 0.078, 0.235),
+      at(b, r - 0.078, 0.235),
+      at(b, r - 0.078, 0),
+    );
   }
-  garden(group(g, 0, 0.159, 0), r * 0.86, r * 0.86);
+  const bed = group(g, 0, 0.157, 0);
+  bed.scale.setScalar(r * 0.94);
+  garden(bed, 0.61, 0.61);
 }
 // Gates align with the paved axis on one side and the dirt approach on the other.
 export function wards(scene, blocks, { crate, pot, lights }) {
@@ -197,21 +232,26 @@ export function wards(scene, blocks, { crate, pot, lights }) {
         }
         for (let j = 0; j < 4; j++) {
           const x = (j - 1.5) * 0.9,
-            h = height(x),
+            cloth = group(g),
             len = 0.57 + 0.19 * (j % 3),
             color = [teal, lime, rust, lime][j];
           for (let i = 0; i < 7; i++) {
             const edge = (k, t) => [
               x + (k - 3.5) * 0.104,
-              h - len * t + 0.043 * sin(k * 0.71),
-              t * 0.17 + 0.064 * cos(k * 2.03),
+              height(x + (k - 3.5) * 0.104) -
+                len * t +
+                0.03 * t * sin(k * 0.71),
+              t * (0.071 + 0.045 * cos(k * 2.03)),
             ];
             for (const [u, v, c] of [
-              [0, 0.79, color],
+              [0, 0.22, color],
+              [0.22, 0.43, color],
+              [0.43, 0.61, color],
+              [0.61, 0.79, color],
               [0.79, 0.85, gold],
               [0.85, 1, color],
             ])
-              faces(g, c, [
+              faces(cloth, c, [
                 edge(i, u),
                 edge(i, v),
                 edge(i + 1, v),
@@ -220,8 +260,18 @@ export function wards(scene, blocks, { crate, pot, lights }) {
                 edge(i + 1, u),
               ]);
           }
+          hang(cloth, (v) => Math.max(0, height(v.x) - v.y));
           for (const side of [-1, 1])
-            box(g, beam, x + side * 0.24, h, 0.024, 0.042, 0.19, 0.057);
+            box(
+              g,
+              beam,
+              x + side * 0.24,
+              height(x + side * 0.24),
+              0.024,
+              0.042,
+              0.19,
+              0.057,
+            );
         }
       },
       yaw,
@@ -450,7 +500,7 @@ export function wards(scene, blocks, { crate, pot, lights }) {
     for (let i = -1; i <= 1; i++)
       rod(g, sand, [-3.63, 1.96, 0], [-3.63, 1.21, i * 0.66], 0.026);
     for (let i = 0; i < 2; i++) crate(g, -3.63, 0.35, i * 0.89 - 0.44);
-    for (const k of [-1, 1]) coil(g, 0.28, 0.06, k * 1.26, 0.32);
+    for (const k of [-1, 1]) coil(g, 0.28, 0.032, k * 1.26, 0.32);
   });
   blocks.push([-4, -29, 1.21]);
 }

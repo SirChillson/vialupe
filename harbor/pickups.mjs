@@ -389,6 +389,14 @@ const models = {
   },
 };
 
+// Share the actual item geometry with the moving catch. Selection
+// volumes and ground shadows belong to the pickup instance only.
+export function itemModel(parent, id, tier = 0) {
+  const g = group(parent);
+  models[id](g, tier);
+  return batch(g);
+}
+
 // Set the object just outside the player's feet. Save that position
 // so picking up one piece never rearranges the others. In a tight
 // corner prefer a closer pile to throwing an item through a wall.
@@ -424,9 +432,7 @@ export function pickups(scene, register) {
   function model(id, tier) {
     const key = id + ":" + tier;
     if (!cache.has(key)) {
-      const g = group();
-      models[id](g, tier);
-      batch(g);
+      const g = itemModel(null, id, tier);
       const mesh = g.children[0];
       mesh.geometry.computeBoundingBox();
       const bounds = mesh.geometry.boundingBox,

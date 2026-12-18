@@ -1,3 +1,4 @@
+import { tackle } from "./fishing.mjs";
 import { pickups } from "./pickups.mjs";
 import * as T from "three";
 import { wave } from "./tide.mjs";
@@ -100,10 +101,13 @@ function shoals(scene, register) {
     const id = shoal(tick),
       [x, z] = waters[id].point;
     spots.forEach((f) => f(t, id));
+    // Keep the gull on the seaward side of both the cast and the angler.
+    const [lx, lz] = waters[id].landing;
+    const distance = Math.hypot(x - lx, z - lz);
     gull.position.set(
-      x + 0.59 * sin(t * 1.7),
-      0.65 + 0.16 * sin(t * 2.5),
-      z + 0.59 * cos(t * 1.7),
+      x + (0.88 * (x - lx)) / distance + 0.64 * sin(t * 1.7),
+      1.79 + 0.16 * sin(t * 2.5),
+      z + (0.88 * (z - lz)) / distance + 0.64 * cos(t * 1.7),
     );
     gull.rotation.y = pi / 2 + t * 1.7;
     wings.forEach(
@@ -243,21 +247,10 @@ function tools(scene) {
     g.scale.y = v.length();
     g.quaternion.setFromUnitVectors(up, v.normalize());
   }
-  const reed = group(scene),
-    cord = group(scene),
+  const fishing = tackle(scene),
     kebab = group(scene);
-  cylinder(reed, "#bc823d", 0, 0.47, 0, 0.021, 1.16, 0.008);
-  for (let i = 0; i < 4; i++)
-    cylinder(reed, "#483429", 0, 0.23 * i, 0, 0.023 - i * 0.003, 0.026);
-  cylinder(cord, "#ffedb8", 0, 0.5, 0, 0.005, 1);
   cylinder(kebab, "#794122", 0, 0.5, 0, 0.014, 1);
-  batch(reed);
-  batch(cord);
   batch(kebab);
-  const float = group(scene);
-  egg(float, "#be3e29", 0, 0.02, 0, 0.057, 0.098, 0.057);
-  cylinder(float, "#fff2c2", 0, 0.04, 0, 0.059, 0.04);
-  batch(float);
   const fillet = fish(scene, "#ee9859");
   const skewers = group(scene);
   rod(skewers, "#93562c", [0, 0, -0.225], [0, 0, 0.225], 0.01);
@@ -266,59 +259,20 @@ function tools(scene) {
     cylinder(skewers, "#f7a163", 0, 0.036, 0.114 * i, 0.054, 0.027, 0.061, 9);
   }
   batch(skewers);
-  const net = group(scene);
-  for (let i = 0; i < 12; i++) {
-    const a = (tau * i) / 12;
-    const rim = (b) => [0.43 * sin(b), 0, 0.43 * cos(b)];
-    rod(net, "#e9c185", rim(a), rim(a + tau / 12), 0.013);
-    rod(net, "#e1d0a7", [0, 0.24, 0], rim(a), 0.006);
-    rod(net, "#e1d0a7", rim(a), rim(a + tau / 3), 0.005);
-    egg(net, "#754d34", ...rim(a), 0.026);
-  }
-  batch(net);
   return (player, job, t, f) => {
-    const fishing = !!job?.spot;
-    reed.visible = fishing && job.tool === "rod";
-    net.visible = fishing && job.tool === "net";
-    cord.visible = fishing;
-    float.visible = fishing && !net.visible;
-    kebab.visible = !!job && !fishing;
+    fishing(player, job, t, f);
+    kebab.visible = !!job?.dish;
     skewers.visible = job?.dish === "skewer";
     fillet.visible = kebab.visible && !skewers.visible;
-    if (!job) return;
+    if (!kebab.visible) return;
     const pull = Math.max(0, 1 - 6 * Math.min(1 - f, f)) ** 2;
     player.reachForward(0.66 + 0.24 * pull + 0.032 * sin(t * 4));
+    const end = V(-2.94, 0.667 + pull * 0.164, -1.07);
     const hand = player.sockets.rightHand.getWorldPosition(V());
-    if (fishing) {
-      const [x, z] = waters[job.spot].point;
-      const end = V(
-        x + 0.12 * sin(t),
-        wave(x, z, t) + 0.041,
-        z + 0.109 * cos(t),
-      );
-      let tip = hand;
-      if (reed.visible) {
-        tip = hand.clone().lerp(end, 0.68);
-        tip.y = hand.y + 0.34 + pull * 0.49;
-        span(reed, hand, tip);
-      }
-      end.lerp(tip, pull * 0.84);
-      if (net.visible) {
-        const scale = 1 - 0.74 * pull;
-        net.scale.set(scale, 1, scale);
-        net.position.copy(end);
-        net.position.y -= 0.02 + 0.17 * pull;
-        end.y = net.position.y + 0.24;
-      }
-      float.position.copy(end);
-      span(cord, tip, end);
-    } else {
-      const end = V(-2.94, 0.667 + pull * 0.164, -1.07);
-      span(kebab, hand, end);
-      const food = skewers.visible ? skewers : fillet;
-      food.position.copy(end);
-      food.rotation.set(t * 2, pi / 2, 0.14);
-    }
+    span(kebab, hand, end);
+    const food = skewers.visible ? skewers : fillet;
+    food.position.copy(end);
+    food.rotation.set(t * 2, pi / 2, 0.14);
   };
 }
 export function worksites(scene, register, targets, blocks, lights) {

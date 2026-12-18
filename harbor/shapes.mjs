@@ -1,3 +1,4 @@
+import { flutterBatch } from "./wind.mjs";
 import * as T from "three";
 export const pi = Math.PI,
   tau = pi * 2,
@@ -113,6 +114,11 @@ export function batch(g) {
     parts.push(o);
     count += o.geometry.attributes.position.count;
   });
+  const wind = parts.some(
+    (o) => o.userData.wind || o.geometry.attributes.freeEdge,
+  )
+    ? new Float32Array(count)
+    : null;
   const p = new Float32Array(count * 3),
     norm = new Float32Array(count * 3),
     colors = new Float32Array(count * 3);
@@ -130,6 +136,9 @@ export function batch(g) {
     for (let i = 0; i < position.count; i++) {
       v.fromBufferAttribute(position, i).applyMatrix4(mx);
       v.toArray(p, offset);
+      if (wind)
+        wind[offset / 3] =
+          o.userData.wind?.(v) ?? o.geometry.attributes.freeEdge?.getX(i) ?? 0;
       v.fromBufferAttribute(normal, i)
         .applyNormalMatrix(nm)
         .toArray(norm, offset);
@@ -147,7 +156,8 @@ export function batch(g) {
       color: colors,
     }))
       geo.setAttribute(key, new T.BufferAttribute(data, 3));
-    mesh(g, geo, skin);
+    const merged = mesh(g, geo, skin);
+    if (wind) flutterBatch(merged, wind);
   }
   return g;
 }
