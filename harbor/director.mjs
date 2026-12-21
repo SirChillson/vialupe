@@ -24,34 +24,6 @@ const button = (label, fn, host) => {
   return b;
 };
 const numbers = ["I", "II", "III", "IV"];
-let audio;
-function ring(mask, soft = false) {
-  if (!window.AudioContext) return;
-  try {
-    audio ??= new AudioContext();
-    if (audio.state === "suspended") audio.resume();
-    for (let i = 0; i < 4; i++) {
-      if (!(mask & (1 << i))) continue;
-      const at = audio.currentTime + 0.058 * i;
-      for (const [ratio, vol, tail] of [
-        [1, 0.07, 1.4],
-        [2.014, 0.025, 0.61],
-        [3.8, 0.012, 0.24],
-      ]) {
-        const tone = audio.createOscillator(),
-          envelope = audio.createGain();
-        tone.frequency.value = [392, 493.88, 587.33, 783.99][i] * ratio;
-        tone.connect(envelope).connect(audio.destination);
-        const g = envelope.gain;
-        g.setValueAtTime(0.0001, at);
-        g.exponentialRampToValueAtTime(soft ? vol * 0.32 : vol, at + 0.007);
-        g.exponentialRampToValueAtTime(0.0001, at + (soft ? 0.1 : tail));
-        tone.start(at);
-        tone.stop(at + tail + 0.03);
-      }
-    }
-  } catch {} // Cue text and the bells themselves always describe the state.
-}
 const directions = {
   offer:
     "A porter on the quay is looking for a stranger with a good pair of lungs.",
@@ -66,6 +38,7 @@ const directions = {
     "Ione said “Take them, love. Your mother can pay me when she’s got it.” Meet Nikos at the green awning beyond the fruit stall.",
 };
 export function direct({
+  sound,
   account,
   world,
   view,
@@ -401,7 +374,7 @@ export function direct({
       () => {
         if (mode !== "cords" || !commit(i)) return;
         const sounded = s.bells & cords[i];
-        ring(sounded || cords[i], !sounded);
+        sound.ring(sounded || cords[i], !sounded);
         panel();
       },
       $("cords"),
@@ -460,7 +433,7 @@ export function direct({
         row,
       );
     else {
-      button("Hear loose bells", () => ring(s.bells), row);
+      button("Hear loose bells", () => sound.ring(s.bells), row);
       button(
         "Hint",
         () => {

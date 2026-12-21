@@ -282,8 +282,9 @@ export const wheat = [
 export const inTown = (x, z) =>
   x >= quay.west && x <= quay.east && z >= quay.north && z <= quay.south;
 const ease = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
-export const streamEdge = (x, z) =>
-  Math.abs(x - river.x - 0.45 * Math.sin(z * 0.36) - 0.32 * Math.cos(z * 0.68));
+export const riverCenter = (z) =>
+  river.x + 0.45 * Math.sin(z * 0.36) + 0.32 * Math.cos(z * 0.68);
+export const streamEdge = (x, z) => Math.abs(x - riverCenter(z));
 export const bridge = (x, z) =>
   Math.abs(x - river.x) <= 4.55 &&
   river.crossings.some((k) => Math.abs(z - k) <= 1.85);

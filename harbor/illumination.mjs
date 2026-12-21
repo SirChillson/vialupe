@@ -161,6 +161,7 @@ export function illumination(scene) {
   const clock = { value: 0 },
     night = { value: 0 },
     lights = [],
+    fires = [],
     map = haloTexture();
   const pool = Array.from({ length: 6 }, () => {
     const light = new T.PointLight("#ffab5a", 0, 7, 1.7);
@@ -210,7 +211,10 @@ export function illumination(scene) {
     );
     mesh.renderOrder = 1;
     emitter.add(mesh);
-    if (!small) sparks(emitter, clock, entry.seed);
+    if (!small) {
+      sparks(emitter, clock, entry.seed);
+      fires.push(entry);
+    }
     return entry;
   }
   // Glazed oil lantern with air vents and a metal lid. The casing is
@@ -259,6 +263,7 @@ export function illumination(scene) {
   }
   const torch = torchHandle(scene);
   const held = flame(group(torch, 0, 0.55, 0), 0.52, 0.271, 4.9, 6.1);
+  held.handheld = true;
   const base = new T.PointLight("#ffad57", 0, 6.1, 1.29);
   scene.add(base);
   const up = V(0, 1, 0),
@@ -266,6 +271,7 @@ export function illumination(scene) {
   let target = 0;
   return {
     night,
+    fires,
     flame,
     lantern,
     windowAt,
@@ -279,7 +285,7 @@ export function illumination(scene) {
       const n = night.value;
       glass.color.copy(darkGlass).lerp(litGlass, n);
       panes.opacity = n * 0.91;
-      torch.visible = equipped;
+      torch.visible = held.active = equipped;
       if (equipped) {
         axis
           .set(0.35 + 0.034 * sin(3 * t), 1, 0.29)

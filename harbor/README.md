@@ -54,6 +54,16 @@ Use `bindIcon` in `pointer.mjs` for a primary action and a right-click or long-p
 
 The circular chart still uses the top-down view. A future isometric chart should use the same harbor geometry and preserve click-to-travel.
 
+## Sound
+
+The speaker by the minimap opens the mixer. `audio/client.mjs` owns the single Web Audio context, starts it on a gesture and suspends it in hidden tabs. Levels and mute are local to this browser under `obol.port.sound.v1`. Audio can fail or be disabled without changing the simulation.
+
+- `audio/catalog.mjs` lists tracks, short cues and ambient sources. Aegean Breeze is the owner-supplied exploration score. Its browser copy is a trimmed 160 kbps stereo MP3. The opening surf overlaps the tail for 1.55 seconds, then playback returns to the first pluck. The repeat period is 42 bars at 70 BPM (144 seconds). Keep the original WAVs outside the public site.
+- For another track, add a compressed file to `src/test/audio/` and a score record with a unique file name, repeat period in seconds, overlap and gain. Leave at least the overlap length of audio after the period. Use `sound.setMusic(id)` on scene entry and restore `sound.setMusic("aegean")` on both normal exit and skip. Passing null fades to ambience. Never start music every tick.
+- The listener follows the character and faces along the camera's horizontal view. Use world coordinates in metres. Give a new localized loop a stable ID, mono file key and near and far distances in `beds`. Full-sized flames automatically register with the lighting system. Beds are decoded on demand and fade out on exit. Keep global stereo beds such as wind unpositioned.
+- The environmental beds and `foley.mp3` were synthesized for this build. Each short cue is [offset, duration, gain] in the mono bank. The first six seconds are three pairs of footfalls. Call `sound.play(key, {x, y, z})` at a visible event, or omit the point for a centered sound. Keep hit and catch outcomes on the existing game clock.
+- Test with headphones. Turn at the fountain, walk onto a pier, cast, switch to night and equip a torch. Check mute, tab switching and a reload. Run `node --test harbor/audio.test.mjs` for loop edges, distances, surfaces and settings.
+
 ## The First Thing You Hear
 
 Select Bion or the gold objective on the harbor screen. The northern bell arch, shrine and wine counter are registered world objects. A journey only opens an interaction on confirmed arrival. Bion offers the job, the player ties the bells, then a skippable scene waits for an explicit decision. No timer chooses a reply. Open the scroll tab to replay after the epilogue. Replaying clears this quest’s progress and the conversation log. The bag, XP, appearance and Breakfast for One persist. A paid ending can credit the purse only once.

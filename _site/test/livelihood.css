@@ -955,3 +955,60 @@ body:has(#ritual:not([hidden])) #chat,
     gap: 4px;
   }
 }
+
+#chart #audioButton {
+  right: 0;
+  top: 0;
+}
+#audioButton.silent .waves,
+#audioButton:not(.silent) .slash {
+  display: none;
+}
+#mixer {
+  z-index: 6;
+  top: var(--margin);
+  right: calc(var(--margin) + var(--dial) + max(18px, var(--dial) * .21));
+  width: 224px;
+  max-height: calc(100dvh - 2 * var(--margin));
+  overflow: auto;
+  padding: 10px 15px 13px;
+}
+#mixer :is(header, label) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 34px;
+}
+#mixer header {
+  padding-bottom: 6px;
+  border-bottom: 1px solid #d3a35b55;
+  margin-bottom: 3px;
+}
+#mixer h2 {
+  margin: 0;
+}
+#mixer input {
+  width: 113px;
+  height: 28px;
+  accent-color: #ebba6c;
+  cursor: pointer;
+  margin: 0;
+}
+#mixer button {
+  color: #ffdfa1;
+  font-size: 15px;
+  min-height: 30px;
+  padding: 3px 9px;
+  border: 1px solid #987443;
+  border-radius: 4px;
+  background: #291b15;
+}
+#mixer button[aria-pressed="true"] {
+  background: var(--press);
+}
+@media (max-width: 395px) {
+  #mixer {
+    top: calc(var(--margin) + var(--dial) + 6px);
+    right: var(--margin);
+  }
+}

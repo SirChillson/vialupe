@@ -38,6 +38,7 @@ function picture(parent, id, qty) {
   el.innerHTML = icon(id, qty);
 }
 export function workshop({
+  sound,
   fight,
   account,
   world,
@@ -204,17 +205,21 @@ export function workshop({
     }
     render();
   }
+  let lastCast;
   function update(t) {
     for (const event of clock.advance(travel.snapshot.at / BEAT))
       complete(event);
 
-    world.sites.update(
-      t,
-      s,
-      player(),
-      clock.job,
-      clock.progress(travel.view.at / BEAT),
-    );
+    const job = clock.job,
+      progress = clock.progress(travel.view.at / BEAT);
+    if (job && job.start !== lastCast && progress >= (job.spot ? 0.355 : 0.1)) {
+      lastCast = job.start;
+      if (job.spot) {
+        const [x, z] = waters[job.spot].point;
+        sound.play(job.tool === "net" ? "net" : "float", { x, y: -0.6, z });
+      } else sound.play("grill", world.targets.get("hearth").root.position);
+    }
+    world.sites.update(t, s, player(), job, progress);
   }
   function travelTo(id, verb) {
     if (away()) {

@@ -1,3 +1,4 @@
+import { soundClient } from "./audio/client.mjs";
 import { hunt } from "./hunt.mjs";
 import { floorY } from "./town.mjs";
 import { chat } from "./chat.mjs";
@@ -131,7 +132,8 @@ let viewAngle = 0.095,
   poseTime = 0,
   inspectZoom = 1;
 const travel = createTravel(nav, world.targets);
-const combat = hunt(scene, world, account, travel);
+const sound = soundClient();
+const combat = hunt(scene, world, account, travel, sound);
 const view = makeView(camera, world);
 const chart = makeChart($("map"), world);
 
@@ -282,6 +284,7 @@ document.addEventListener("pointerdown", (e) => {
   if (!menu.contains(e.target)) dismiss();
 });
 const story = direct({
+  sound,
   account,
   world,
   view,
@@ -305,6 +308,7 @@ const story = direct({
 });
 const leave = story.leave;
 const shop = workshop({
+  sound,
   fight: combat.fight,
   account,
   world,
@@ -405,7 +409,6 @@ function choose(entry) {
   }
   if (!entry || editing || boarding || returning || story.locked) return;
   const { verb, id, point } = entry;
-  if (verb === "attack") combat.unlock();
   if (sailing && !["sail", "board", "examine"].includes(verb)) return;
   if (verb !== "examine") shop.stop();
   shop.close();
@@ -912,6 +915,13 @@ function frame(now) {
     );
     lightCycle();
     view.update(dt, position, sailing, shot);
+    sound.update(
+      position,
+      camera,
+      world.lights,
+      player.motion,
+      !sailing && !boarding,
+    );
     story.project();
     combat.project(time, camera, position, player);
     overlays(position);

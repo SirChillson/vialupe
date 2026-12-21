@@ -52,49 +52,7 @@ function health() {
   };
 }
 
-let audio;
-function unlock() {
-  if (!window.AudioContext) return;
-  try {
-    audio ??= new AudioContext();
-    if (audio.state === "suspended") audio.resume();
-  } catch {}
-}
-function impact(type) {
-  if (audio?.state !== "running") return;
-  const start = audio.currentTime;
-  const notes = {
-    miss: [[610, 140, 0.024, 0.13]],
-    block: [
-      [196, 94, 0.12, 0.19],
-      [424, 286, 0.085, 0.145],
-      [1333, 719, 0.06, 0.079],
-    ],
-    hit: [
-      [175, 50, 0.16, 0.2],
-      [451, 178, 0.058, 0.095],
-    ],
-    grunt: [
-      [127, 58, 0.067, 0.33],
-      [86, 47, 0.07, 0.32],
-    ],
-  };
-  for (const [hz, to, vol, d] of notes[type]) {
-    const osc = audio.createOscillator(),
-      env = audio.createGain();
-    osc.type = type === "grunt" ? "sawtooth" : "triangle";
-    osc.frequency.setValueAtTime(hz, start);
-    osc.frequency.exponentialRampToValueAtTime(to, start + d);
-    env.gain.setValueAtTime(0.0001, start);
-    env.gain.exponentialRampToValueAtTime(vol, start + 0.009);
-    env.gain.exponentialRampToValueAtTime(0.0001, start + d);
-    osc.connect(env).connect(audio.destination);
-    osc.start(start);
-    osc.stop(start + d + 0.01);
-  }
-}
-
-export function hunt(scene, world, account, travel) {
+export function hunt(scene, world, account, travel, sound) {
   const s = account.life,
     fight = encounter(s, world.nav),
     dress = armory(scene),
@@ -178,13 +136,13 @@ export function hunt(scene, world, account, travel) {
           model.rage = at;
           model.bite = at + 1.2;
           ring.position.set(e.aim[0], floorY(...e.aim) + 0.038, e.aim[1]);
-          impact("grunt");
+          sound.impact("grunt", model.root.position);
           break;
         case "lunge":
           model.bite = at;
           break;
         case "strike":
-          impact(e.damage ? "hit" : "miss");
+          sound.impact(e.damage ? "hit" : "miss", model.root.position);
           model.bar.hit(t, e.damage);
           if (e.damage) {
             model.hit = at;
@@ -198,11 +156,11 @@ export function hunt(scene, world, account, travel) {
           hp.hit(t, e.damage);
           if (e.blocked) {
             block = model.repelled = at;
-            impact("block");
+            sound.impact("block");
           } else {
             hurt = model.connected = at;
             dirty = true;
-            impact("hit");
+            sound.impact("hit");
           }
           break;
         case "heal":
@@ -210,7 +168,7 @@ export function hunt(scene, world, account, travel) {
           break;
         case "slain":
           model.killed = at;
-          impact("grunt");
+          sound.impact("grunt", model.root.position);
           for (const id of e.drops) {
             if (s.ground.length >= capacity) {
               say("Too many items on the ground. Pick some up first.");
@@ -316,5 +274,5 @@ export function hunt(scene, world, account, travel) {
         m === fight.active,
       );
   }
-  return { fight, unlock, update, project };
+  return { fight, update, project };
 }
