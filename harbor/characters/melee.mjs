@@ -1,5 +1,5 @@
 import { V, clamp, group, batch, sin, cos } from "../shapes.mjs";
-import { weaponModel } from "../arms.mjs";
+import { weaponModel, shieldBand, shieldGrip } from "../arms.mjs";
 import { kit, wielded } from "../arsenal.mjs";
 import { solveLeg } from "./motion.mjs";
 import { ankleHeight } from "./limbs.mjs";
@@ -142,7 +142,7 @@ function blend(a, b, t, rotation = t) {
 
 // Carry weight from the shoulder. Swing the upper arm first and let
 // the elbow open behind the hip. Both arms share the planted foot cycle.
-function carry(actor, t, big) {
+function carry(actor, t, big, shield) {
   const { phase, blend: walk, run } = actor.motion;
   const { arms, fit, pelvis } = actor.rig;
   const cycle = phase * 2 * Math.PI;
@@ -192,25 +192,24 @@ function carry(actor, t, big) {
       0.235 * sprint +
       side * lag * (0.28 + 0.17 * run) +
       0.028 * breath;
+    if (a > 0) return { upper: upper * 0.82, lower: lower + 0.098 };
     const start = actor.root
       .worldToLocal(joint.getWorldPosition(V()))
       .divideScalar(fit.height);
     const u = fore.position.length() * joint.scale.y;
     const l = wrist.position.length() * joint.scale.y;
-    const palm = ((a < 0 ? 0.11 : 0.116) * width) / fit.height;
-    const x = start.x + a * (0.078 + 0.038 * fit.arm + 0.015 * walk);
+    const palm = (0.11 * width) / fit.height;
+    const x =
+      start.x -
+      (0.078 + 0.038 * fit.arm + 0.015 * walk) +
+      (shield ? 0.017 + 0.012 * walk : 0);
     const y =
       start.y -
       fit.torso * (u * cos(upper) + l * cos(lower)) -
       palm * cos(lower) +
       0.011;
     const z = start.z + u * sin(upper) + (l + palm) * sin(lower);
-    if (a < 0)
-      return pose(x, y, z, lower - 0.62 - 0.11 * lag, -0.16 + 0.036 * shift);
-    return {
-      ...pose(x, y, z, 0.055 + 0.026 * shift, 1.51 - 0.07 * lag),
-      roll: Math.PI / 2 - lower,
-    };
+    return pose(x, y, z, lower - 0.62 - 0.11 * lag, -0.16 + 0.036 * shift);
   }
   return { blade: pendulum(arms[0]), shield: pendulum(arms[1]) };
 }
@@ -274,6 +273,85 @@ function attackPath(ready, big, thrust, stroke, shoulder) {
   return result;
 }
 
+// Drive the upper arm and forearm, then seat the shield on the arm.
+// Local +X goes from the rim grip toward the elbow, +Z faces outward.
+function carryShield(
+  actor,
+  board,
+  band,
+  rest,
+  { guard, protect, push, coil, hit, block, shove },
+) {
+  const { arms, fit } = actor.rig;
+  const arm = arms[1],
+    { joint, fore, wrist } = arm;
+  const origin = joint.getWorldPosition(V());
+  const start = actor.root
+    .worldToLocal(origin.clone())
+    .divideScalar(fit.height);
+  const dir = (v) => v.transformDirection(actor.root.matrixWorld);
+  const upper = V(
+    0.046 + 0.017 * fit.arm,
+    -0.29 * cos(rest.upper),
+    0.32 * sin(rest.upper),
+  );
+  const ready = V(
+    fit.shoulder + 0.047 + 0.044 * push,
+    1.003 + 0.055 * coil,
+    0.158 - 0.111 * push + 0.072 * coil - 0.062 * hit,
+  );
+  const brace = V(
+    0.197 + 0.39 * push + 0.108 * coil,
+    1.064 - 0.094 * block + 0.047 * shove,
+    0.49 - 0.38 * push + 0.114 * shove - 0.062 * block,
+  );
+  upper.lerp(ready.lerp(brace, protect).sub(start), guard);
+  joint.quaternion.setFromUnitVectors(
+    down,
+    joint.parent
+      .worldToLocal(origin.add(dir(upper)))
+      .sub(joint.position)
+      .normalize(),
+  );
+
+  // Lift the rim on approach, bring the elbow through on a block and
+  // turn the disc edge-on while the sword crosses the centre line.
+  const lift = mix(
+    rest.lower,
+    mix(1.67 + 0.12 * push, 1.37 - 0.13 * block + 0.13 * shove, protect),
+    guard,
+  );
+  const yaw = mix(
+    -0.044,
+    mix(0.39 - 0.32 * push, 1.16 - 0.74 * push, protect),
+    guard,
+  );
+  const normal = dir(V(cos(yaw), 0, sin(yaw)));
+  const rail = dir(V(sin(yaw) * sin(lift), cos(lift), -cos(yaw) * sin(lift)));
+  const handle = V().crossVectors(normal, rail);
+  // Let the lower rim clear the satchel as the arm passes the hip.
+  const tilt = 0.095 * (1 - guard);
+  rail.applyAxisAngle(handle, tilt);
+  normal.applyAxisAngle(handle, tilt);
+  const elbow = fore.getWorldPosition(V());
+  fore.quaternion.setFromUnitVectors(
+    wrist.position.clone().normalize(),
+    joint.worldToLocal(elbow.sub(rail)).sub(fore.position).normalize(),
+  );
+
+  // Offset the knuckles around the post so the palm centre, wrist
+  // and forearm strap stay collinear even on different body builds.
+  const center = socket(arm.a, arm.width, shieldGrip.radius);
+  const across = normal
+    .multiplyScalar(-center.y)
+    .addScaledVector(rail, -center.x)
+    .normalize();
+  const hand = arm.grip(handle, shieldGrip.radius, across);
+  mount(board, hand.addScaledVector(rail, shieldGrip.offset), handle, rail);
+  const size = fit.arm * fit.height;
+  band.scale.set(1, size, (1 + size) * 0.5);
+}
+
 export function armory(scene) {
   const parts = Object.fromEntries(
     kit.map((id) => {
@@ -285,6 +363,8 @@ export function armory(scene) {
       return [id, p];
     }),
   );
+  const band = shieldBand(parts.shield);
+  batch(band);
   return (actor, s, t, m) => {
     const { arms, torso, head, fit } = actor.rig;
     const id = s.equipment.weapon?.id,
@@ -340,7 +420,7 @@ export function armory(scene) {
     const direction = (v) => v.transformDirection(root.matrixWorld);
     const spot = (p) =>
       root.localToWorld(V(p.x, p.y, p.z).multiplyScalar(fit.height));
-    const rest = carry(actor, t, big);
+    const rest = carry(actor, t, big, shield);
     const breath = 0.014 * sin(2.35 * t);
     const ready = big
       ? pose(-0.104, 1.192 + breath, 0.437, 1.047, 0.123)
@@ -425,48 +505,17 @@ export function armory(scene) {
         1 - guard,
       );
     } else if (shield) {
-      const held = pose(
-        shoulder + 0.1 + 0.098 * push,
-        1.105 + breath + 0.064 * push,
-        0.425 - 0.19 * push,
-        -0.14,
-        0.59 + 0.31 * push,
-      );
       const protecting =
         cover + (1 - cover) * (s.style === "Defense" ? 0.28 : 0) * guard;
-      const face = blend(
-        blend(rest.shield, held, guard),
-        pose(
-          0.019 + 0.33 * push + 0.13 * coil,
-          0.95,
-          0.568 - 0.343 * push,
-          -0.23,
-          0.045 + 0.42 * push,
-        ),
-        protecting,
-      );
-      // The elbow yields at contact and drives the boss out again.
-      face.z += (0.097 * shove - 0.056 * block) * (1 - push) - hit * 0.103;
-      face.pitch += 0.24 * shove - 0.134 * block;
-      face.y += (1 - fit.height) * 0.52 * protecting - 0.036 * shove;
-      face.x += 0.076 * hit;
-      const rim = direction(V(cos(face.yaw), 0, -sin(face.yaw)));
-      const handle = direction(V(0, 1, 0)).applyAxisAngle(rim, face.pitch);
-      // Roll the handle with the forearm while the disc stays at the side.
-      const normal = V().crossVectors(rim, handle);
-      const roll = rest.shield.roll * (1 - guard) * (1 - protecting);
-      handle.applyAxisAngle(normal, roll);
-      rim.applyAxisAngle(normal, roll);
-      const grip = reach(
-        arms[1],
-        spot(face),
-        handle,
-        0.023,
-        0,
-        false,
-        1 - guard,
-      );
-      mount(parts.shield, grip, handle, rim);
+      carryShield(actor, parts.shield, band, rest.shield, {
+        guard,
+        protect: protecting,
+        push,
+        coil,
+        hit,
+        block,
+        shove,
+      });
     } else if (s.equipment.offhand?.id !== "torch") {
       // The empty hand still counter-swings, with a softer elbow and
       // less sideways lift than the unencumbered sprint.

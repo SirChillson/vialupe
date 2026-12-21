@@ -11,6 +11,7 @@ import {
 import { profile, profileKey } from "./profile.mjs";
 import { kit, styles, weapons } from "./arsenal.mjs";
 import { encounter, stats, train, spacing } from "./combat.mjs";
+import { shieldGrip } from "./arms.mjs";
 import { socket } from "./characters/grip.mjs";
 import { armory } from "./characters/melee.mjs";
 import { citizen } from "./citizen.mjs";
@@ -313,7 +314,7 @@ test("guard, slash and thrust keep the wrists aligned, even during a simultaneou
             );
             const expected = blade
               ? sword.localToWorld(V(0, -0.187 * i, 0))
-              : buckler.position;
+              : buckler.localToWorld(V(-shieldGrip.offset, 0, 0));
             assert.ok(
               hand.distanceTo(expected) < 0.003,
               "hands stay on handles",
@@ -455,7 +456,9 @@ test("armed carries follow the stride, counter-swing the shield and keep both ha
           );
           const handle = two
             ? weapon.localToWorld(V(0, -0.187, 0))
-            : scene.getObjectByName("shield").position;
+            : scene
+                .getObjectByName("shield")
+                .localToWorld(V(-shieldGrip.offset, 0, 0));
           assert.ok(hand.distanceTo(handle) < 0.003);
           if (i >= 45) {
             front.push(weapon.position.z);
@@ -621,6 +624,56 @@ test("the cutting edge leads the last part of a slash", () => {
         }
         last = p;
       }
+    }
+  }
+});
+
+test("the shield rides the forearm from a running carry through a block", () => {
+  for (const build of [0, 1, 2]) {
+    const scene = group(),
+      pose = armory(scene),
+      actor = citizen(scene, { build }, { ground: false });
+    const s = ready("shortSword");
+    equip(s, "shield");
+    actor.root.position.set(-3, 1, 6);
+    actor.root.rotation.y = 1.2;
+    const shield = scene.getObjectByName("shield");
+    const band = shield.getObjectByName("Forearm strap");
+    const { joint, fore, wrist } = actor.rig.arms[1];
+    for (let i = 0; i < 150; i++) {
+      const t = i / 60;
+      const speed = i < 20 || i >= 90 ? 0 : i < 50 ? 1.64 : 3.92;
+      actor.animate(t, 1 / 60, speed / 60, speed > 2);
+      pose(actor, s, t, {
+        guard: 1 - Math.exp(-14 * Math.max(0, t - 1.5)),
+        style: "Defense",
+        block: t - 1.85,
+        swing: 10,
+        hurt: 10,
+      });
+      const elbow = fore.getWorldPosition(V()),
+        pivot = wrist.getWorldPosition(V());
+      const shoulder = joint.getWorldPosition(V());
+      if (i < 90) {
+        const spread =
+          actor.root.worldToLocal(elbow.clone()).x -
+          actor.root.worldToLocal(shoulder).x;
+        assert.ok(
+          Math.abs(spread) < 0.08,
+          "carry elbow stays close to the ribs",
+        );
+      }
+      const e = shield.worldToLocal(elbow),
+        w = shield.worldToLocal(pivot);
+      assert.ok(
+        w.x < band.position.x && e.x > band.position.x,
+        "strap sits between wrist and elbow",
+      );
+      for (const point of [w, e])
+        assert.ok(
+          Math.hypot(point.y, point.z) < 0.003,
+          "forearm stays on the grip and strap axis",
+        );
     }
   }
 });

@@ -17,11 +17,60 @@ const wood = "#be7136",
   leather = "#63351e",
   wrap = "#934622",
   brass = "#d79342";
+export const shieldGrip = { offset: 0.178, radius: 0.023 };
+
+// The forearm loop is separate from the board so it can fit each arm.
+// Its open ends stay anchored to the backing as the leather stretches.
+export function shieldBand(g) {
+  const loop = group(g, 0.048, 0, 0.094);
+  loop.name = "Forearm strap";
+  const path = [
+    [0.085, 0],
+    [0.077, -0.098],
+  ];
+  for (let i = 1; i <= 12; i++)
+    path.push([
+      0.077 * cos((pi * i) / 12),
+      -0.098 - 0.077 * sin((pi * i) / 12),
+    ]);
+  path.push([-0.085, 0]);
+  for (let i = 1; i < path.length; i++) {
+    const [y, z] = path[i - 1],
+      [v, w] = path[i];
+    const link = box(
+      loop,
+      leather,
+      0,
+      (y + v) / 2,
+      (z + w) / 2,
+      0.064,
+      Math.hypot(v - y, w - z) + 0.004,
+      0.012,
+    );
+    link.rotation.x = Math.atan2(w - z, v - y);
+    for (const side of [-1, 1])
+      rod(
+        loop,
+        wrap,
+        [side * 0.026, y, z - 0.005],
+        [side * 0.026, v, w - 0.005],
+        0.003,
+      );
+  }
+  for (const side of [-1, 1]) {
+    box(loop, wrap, 0, 0.096 * side, -0.006, 0.071, 0.04, 0.014);
+    for (const x of [-0.022, 0.022])
+      egg(loop, brass, x, 0.098 * side, -0.015, 0.006);
+  }
+  return loop;
+}
 export function weaponModel(g, id) {
   if (id === "shield") {
-    cylinder(g, leather, 0, 0, 0, 0.023, 0.244);
+    const x = -shieldGrip.offset;
+    cylinder(g, leather, x, 0, 0, shieldGrip.radius, 0.244);
+    for (const k of [-1, 1]) cylinder(g, brass, x, 0.092 * k, 0, 0.026, 0.013);
     for (const k of [-1, 1])
-      box(g, leather, 0, k * 0.11, 0.057, 0.042, 0.028, 0.118);
+      box(g, leather, x, k * 0.11, 0.057, 0.042, 0.028, 0.118);
     // The inside is visible to the player while bracing.
     for (let j = -3; j <= 3; j++) {
       const x = j * 0.074;
@@ -136,6 +185,8 @@ export function onGround(g, id) {
   const p = group(g);
   weaponModel(p, id);
   p.rotation.x = pi / 2;
-  if (id === "shield") p.rotation.x = -pi / 2;
-  else p.position.z = -weapons[id].length * 0.44;
+  if (id === "shield") {
+    shieldBand(p);
+    p.rotation.x = -pi / 2;
+  } else p.position.z = -weapons[id].length * 0.44;
 }
