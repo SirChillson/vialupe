@@ -368,6 +368,7 @@ export function market(scene, blocks, register, targets, lights) {
   shrine(scene, blocks, register, lights);
   counter(scene, blocks, register);
   const boy = citizen(scene, {
+    expression: 4,
     build: 0,
     style: 0,
     outfit: 1,
@@ -414,6 +415,7 @@ export function market(scene, blocks, register, targets, lights) {
     a.root.rotation.y = yaw;
   }
   function arrange(s, found = false) {
+    for (const actor of [get("Nikos"), get("Ione"), boy]) actor.face.reset();
     const bar = ["sale", "signed"].includes(s.stage);
     const lease = s.stage === "lease",
       finished = endings[s.stage];
@@ -467,7 +469,7 @@ export function market(scene, blocks, register, targets, lights) {
   }
   // During the ritual all movement uses elapsed time and distance, just like
   // ordinary travel. The camera and gesture can be skipped at any point.
-  function procession(t, dt) {
+  function procession(t, dt, acting = true) {
     const a = get("Nikos"),
       p = a.root.position;
     a.directed = true;
@@ -489,6 +491,16 @@ export function market(scene, blocks, register, targets, lights) {
     i.point = atArch(2.17, 1.78);
     i.root.rotation.y = 1.57;
     boy.animate(t, dt, 0);
+    // Absolute time keeps skip and replay deterministic. Release all
+    // three faces before the dialogue at the end of the procession.
+    if (acting) {
+      const beat = (start, stop) =>
+        ease(clamp((t - start) / 0.28, 0, 1)) *
+        ease(clamp((stop - t) / 0.32, 0, 1));
+      a.face.react("wary", beat(0.08, 4.48));
+      boy.face.react("down", beat(1.35, 3.86));
+      i.face.react("startled", beat(2.4, 4.48));
+    }
     const give = ease(clamp((t - 1.6) / 0.85, 0, 1));
     const returnFig = ease(clamp((t - 3.1) / 1.15, 0, 1));
     boy.reachForward(1 - give * 0.74 + returnFig * 0.42);

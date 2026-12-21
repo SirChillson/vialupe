@@ -1,3 +1,4 @@
+import { expressions } from "./expression.mjs";
 export const palettes = {
   skin: ["#f2ba86", "#cf8350", "#b66a3e", "#935138", "#653a2a", "#42291f"],
   hair: ["#291f20", "#4c2a20", "#9e4c29", "#da9b40", "#c8b5a4", "#f4e8ca"],
@@ -89,6 +90,7 @@ export const options = {
   form: ["Masculine", "Feminine"],
   build: bodies.map((b) => b.name),
   face: heads.map((h) => h.name),
+  expression: expressions,
   style: ["Curls", "Crop", "Knot", "Waves", "Shaved", "Twists"],
   beard: ["None", "Goatee", "Full", "Stubble"],
   outfit: outfits.map((o) => o.name),

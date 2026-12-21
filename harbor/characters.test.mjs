@@ -236,3 +236,48 @@ test("the legs clear both tunic lengths through a running stride", () => {
         }
       }
 });
+
+test("resting expressions are distinct, survive blinks and default safely on old saves", () => {
+  assert.equal(describe({ expression: 999 }).look.expression, 0);
+  assert.equal(options.expression[describe({}).look.expression], "Wry");
+  const poses = new Set();
+  for (const [expression, name] of options.expression.entries()) {
+    const actor = citizen(new Group(), { expression }, { ground: false });
+    const head = actor.rig.head;
+    const lids = head.getObjectByName("Lids");
+    assert.equal(actor.face.rest, name);
+    actor.animate(1.57, 1 / 60);
+    assert.ok(lids.scale.y < head.userData.unit * 0.3);
+    actor.animate(2.45, 1 / 60);
+    assert.equal(lids.scale.y, head.userData.unit * actor.face.aperture);
+    poses.add(
+      head
+        .getObjectByName("Expression")
+        .children[0].geometry.attributes.position.array.join(","),
+    );
+  }
+  assert.equal(poses.size, options.expression.length);
+});
+test("interrupting a line restores lips, jaw and brows exactly, including on bearded faces", () => {
+  const create = () =>
+    citizen(new Group(), { beard: 2, expression: 3 }, { ground: false });
+  const actor = create(),
+    neighbour = create();
+  const positions = (actor, name) =>
+    actor.rig.head.getObjectByName(name).children[0].geometry.attributes
+      .position.array;
+  const rest = positions(actor, "Expression").slice();
+  const chin = positions(actor, "Portrait").slice();
+  actor.face.cue("shout")(0.25, 1, 0.2, 0);
+  assert.ok(!rest.every((x, i) => x === positions(actor, "Expression")[i]));
+  assert.ok(!chin.every((x, i) => x === positions(actor, "Portrait")[i]));
+  assert.deepEqual(positions(neighbour, "Expression"), rest);
+  actor.face.cue("startled")(0, 0, 0, 0, true);
+  assert.ok(actor.face.aperture > 1);
+  assert.deepEqual(positions(actor, "Portrait"), chin);
+  actor.face.cue()(0.4, 1, 0.7, 3);
+  actor.face.reset();
+  assert.deepEqual(positions(actor, "Expression"), rest);
+  assert.deepEqual(positions(actor, "Portrait"), chin);
+  assert.equal(actor.face.aperture, neighbour.face.aperture);
+});

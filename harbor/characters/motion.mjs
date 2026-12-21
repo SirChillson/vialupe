@@ -84,13 +84,14 @@ export function animator(
   { pelvis, torso, head, eyes, tail, arms, legs, drape, fit },
   state,
 ) {
-  const eyeSize = eyes.scale.y;
+  const eyeSize = head.userData.unit;
   let { phase = 0.18, blend = 0, run = 0, raise = 0 } = state;
   return function animate(t, dt, distance = 0, sprint = false, greet = false) {
     const blink = (t + 0.28 * sin(t * 1.47) + 15.6) % 3.9;
+    eyes.userData.blink =
+      1 - 0.97 * arc(blink, 1.72, 1.8) * (1 - arc(blink, 1.81, 1.939));
     eyes.scale.y =
-      eyeSize *
-      (1 - 0.97 * arc(blink, 1.72, 1.8) * (1 - arc(blink, 1.81, 1.939)));
+      eyeSize * (eyes.userData.aperture ?? 1) * eyes.userData.blink;
     const { look = 0, turn = 0, manner = 0 } = state;
     const speed = dt > 0 ? distance / dt : 0;
     const response = 1 - Math.exp(-dt * (speed > 0.01 ? 14 : 11));

@@ -227,3 +227,22 @@ test("multiple drops on a pier or bridge stay on the same walkable surface", () 
     }
   }
 });
+
+test("skipping the procession restores the cast and hands facial control to dialogue", () => {
+  const { ritual, targets } = world;
+  const nikos = targets.get("Nikos").face;
+  const ione = targets.get("Ione").face;
+  const eyes = () => [nikos.aperture, ione.aperture];
+  const resting = eyes();
+  ritual.procession(2.88, 0.016);
+  const surprised = eyes();
+  assert.notEqual(surprised[0], resting[0]);
+  assert.notEqual(surprised[1], resting[1]);
+  ritual.procession(4.5, 0.03);
+  assert.deepEqual(eyes(), resting);
+  nikos.cue("curious")(0.4, 0, 0, 0);
+  ritual.procession(5, 0.016, false);
+  assert.ok(nikos.aperture > 1);
+  ritual.arrange({ stage: "offer" });
+  assert.deepEqual(eyes(), resting);
+});

@@ -558,7 +558,10 @@ export function direct({
         $("task").textContent =
           "A boy puts two figs back in Ione’s basket. She holds them out to him.";
       if (elapsed >= 4.56) answer();
-    } else street.procession(Math.max(4.56, elapsed), dt);
+    } else {
+      // Hold the blocking while dialogue takes over the actors' faces.
+      street.procession(Math.max(4.56, elapsed), dt, false);
+    }
     const side = innerHeight <= 500 && innerWidth > innerHeight;
     const shift =
       mode === "walk"

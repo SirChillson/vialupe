@@ -12,13 +12,15 @@ import {
 
 // Local millimetres. Landmarks share the same eye line across heads so
 // hairstyles, ears, brows and beard pieces register on every face.
-export function portrait(parent, { look, colors, features, fit }, eyes) {
+export function portrait(parent, { look, colors, features, fit }, eyes, mask) {
   const g = group(parent),
     { form: f, build, beard } = look,
     { skin: s, hair: h } = colors;
   const size = fit.head * 0.001;
   g.scale.set(size * [0.934, 1, 1.098][build], size, size);
   eyes.scale.copy(g.scale);
+  const moving = group(mask);
+  moving.scale.copy(g.scale);
   const jaw = features.jaw * (f ? 0.814 : 1) * [0.999, 1.075, 1.139][build];
   const lip = dye(s, "#a63122", f ? 0.56 : 0.225);
   const blush = dye(s, "#b13517", 0.19);
@@ -130,12 +132,12 @@ export function portrait(parent, { look, colors, features, fit }, eyes) {
       [-55, 42, 13, 2],
       [-37, 28, 15, 12],
       [-23, 28, 17, 14],
-      [7, 37 + lift, 14, 15],
-      [27, 39 + lift, 10, 10],
+      [7, 37, 14, 15],
+      [27, 39, 10, 10],
       [55, 19, -9, 1],
     ];
     sweep(
-      group(g, a * 64, 0, 128, a * 0.393),
+      group(moving, a * 64, 0, 128, a * 0.393),
       ink,
       points.map(([x, y, z, r]) => [
         x * a,
@@ -147,7 +149,7 @@ export function portrait(parent, { look, colors, features, fit }, eyes) {
       6,
     );
   }
-  nose(g, s, features.nose * (f ? 0.77 : 1)); // Asymmetric smile and recessed lower lids keep the expression readable at a distance.
+  nose(g, s, features.nose * (f ? 0.77 : 1));
   for (const a of [-1, 1]) {
     const crease = group(g, a * 64, 0, 128, a * 0.393);
     sweep(
@@ -162,40 +164,44 @@ export function portrait(parent, { look, colors, features, fit }, eyes) {
       5,
     );
   }
-  const smileY = -94 + 21 * smile;
-  const mouth = [
-    [-62, -99, 146],
-    [-38, -99, 154],
-    [0, -96, 157],
-    [36, -94 + smile * 4, 155],
-    [63, smileY - 3, 147],
-    [79, smileY + 7, 140],
+  // Model both lips around a shared seam. The dark ribbon opens with
+  // the lower lip, so speech follows a smile or a frown exactly.
+  const lips = group(moving);
+  const span = Math.min(1.07, 0.19 + 0.79 * jaw);
+  mask.userData.span = span;
+  lips.scale.x = span;
+  const contour = [
+    [-67, 141],
+    [-54, 149],
+    [-35, 155],
+    [-16, 158],
+    [0, 159],
+    [16, 158],
+    [35, 155],
+    [54, 149],
+    [67, 141],
   ];
-  const lower = mouth.map(([x, y, z], i) => [
-    x,
-    y - [0, 5, 8, 6, 2, 0][i],
-    z - [0, 1, 0, 0, 1, 0][i],
+  const top = contour.map(([x, z]) => [x, -95, z]);
+  const bottom = contour.map(([x, z]) => [x, -99, z]);
+  ribbon(lips, tint(lip, 0.16), [bottom, top]);
+  // A narrow flash of teeth only appears with an open vowel.
+  const teeth = contour.slice(1, -1);
+  ribbon(lips, "#ffe1b2", [
+    teeth.map(([x, z]) => [x, -96, z + 0.7]),
+    teeth.map(([x, z]) => [x, -95, z + 0.7]),
   ]);
-  // Store the rest lip contour in head space for the dialogue close-up.
-  parent.userData.lips = mouth.map(([x, y, z]) => [
-    x * g.scale.x,
-    y * size,
-    z * size,
+  ribbon(lips, lip, [
+    bottom.map(([x, y, z]) => [x, y - 5 * (1 - (x / 67) ** 2), z - 1]),
+    bottom,
   ]);
-  ribbon(g, lip, [lower, mouth]);
   sweep(
-    g,
-    tint(lip, 0.256),
-    mouth.map(([x, y, z], i) => [
-      x,
-      y,
-      z + 1,
-      [1.5, 3.45, 3.6, 3.5, 3.15, 0.55][i],
-    ]),
+    lips,
+    tint(lip, 0.29),
+    top.map(([x, y, z]) => [x, y, z, Math.abs(x) > 65 ? 0.4 : 1.65]),
     6,
   );
   sweep(
-    g,
+    lips,
     tint(s, 0.65),
     [
       [-21, -113, 151, 0.2],
@@ -204,17 +210,7 @@ export function portrait(parent, { look, colors, features, fit }, eyes) {
     ],
     5,
   );
-  sweep(
-    g,
-    tint(blush, 0.64),
-    [
-      [52, smileY + 11, 148, 0.3],
-      [72, smileY + 12, 144, 2],
-      [89, smileY, 132, 0.3],
-    ],
-    5,
-  );
-  if (beard === 1 || beard === 2) facialHair(g, h, jaw, beard);
+  if (beard === 1 || beard === 2) facialHair(g, lips, h, jaw, beard);
   else if (!f || beard === 3) {
     const random = dice(371),
       points = [];
@@ -282,7 +278,7 @@ function nose(g, skin, scale) {
   }
 }
 
-function facialHair(g, h, jaw, beard) {
+function facialHair(g, lips, h, jaw, beard) {
   const wide = beard === 2;
   const b = group(g);
   b.scale.x = wide ? jaw : 0.46;
@@ -299,11 +295,12 @@ function facialHair(g, h, jaw, beard) {
     13,
   );
   for (let a of [-1, 1]) {
-    sweep(g, h, [
+    // Fit the moustache to the upper lip so it follows the smile.
+    sweep(lips, h, [
       [0, -82, 159, 6],
-      [a * 23, -81, 158, 10],
-      [a * 45, -87, 149, 9],
-      [a * 65, -104, 134, 3],
+      [a * 23, -80, 158, 10],
+      [a * 45, -84, 152, 8],
+      [a * 65, -92, 142, 2],
     ]);
     if (wide)
       sweep(g, h, [

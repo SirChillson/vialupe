@@ -16,8 +16,8 @@ export function errand(s) {
   return { id, label, verb: id === "bowl" ? "feed" : "talk" };
 }
 
-const line = (who, text) => ({ who, text });
-const you = (text) => line("you", text);
+const line = (who, text, mood) => ({ who, text, mood });
+const you = (text, mood) => line("you", text, mood);
 const aside = (who, text) => ({ who, text, silent: true });
 const option = (label, run) => ({ label, run, silent: true });
 
@@ -44,19 +44,20 @@ export function breakfast({
   };
   function speak(id, ordinary) {
     const other = option("Ask about something else.", ordinary);
-    const tell = (text) => line(id, text);
+    const tell = (text, mood) => line(id, text, mood);
     if (id === "Nikos" && s.breakfast === "new") {
       sequence(
         [
           tell(
             "Here. Pay for the cat’s breakfast tomorrow, would you? Don’t say who sent it.",
+            "quiet",
           ),
         ],
         [
           option("Why can’t you do it?", () =>
             sequence(
               [
-                you("Why can’t you do it?"),
+                you("Why can’t you do it?", "curious"),
                 tell(
                   "I tried. Bought a mullet, left an extra coin on the scales. Got halfway down the pier and there it was, tucked up under the gills.",
                 ),
@@ -86,16 +87,16 @@ export function breakfast({
             sequence(
               [
                 you("Somebody’s paid for tomorrow."),
-                tell("Friday, then."),
-                you("Is everybody doing this?"),
-                tell("Oh, I hope so."),
+                tell("Friday, then.", "dry"),
+                you("Is everybody doing this?", "startled"),
+                tell("Oh, I hope so.", "smile"),
                 tell(
                   "When I came here, I slept under the baths. Thaleia’s father paid me a fish a day to keep the gulls off his stall.",
                 ),
                 you("Did it work?"),
                 tell("He gave me a stool. An hour in, I’d be asleep."),
                 aside(id, "She wipes the wet coin on her skirt."),
-                tell("He’d wake me up to pay me."),
+                tell("He’d wake me up to pay me.", "quiet"),
               ],
               [
                 option("I’ll tell her about the stool. Keep your coin.", () =>
@@ -130,9 +131,10 @@ export function breakfast({
             sequence(
               [
                 tell("Please. Tell him the stall’s doing all right."),
-                you("Is it?"),
+                you("Is it?", "wary"),
                 tell(
                   "It will be if I can get them to buy their own bloody dinners.",
+                  "dry",
                 ),
               ],
               [option("Take the coin back.", () => finish("return"))],

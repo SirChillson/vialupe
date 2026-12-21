@@ -808,6 +808,7 @@ export function port(scene) {
     return obj;
   }
   local(-2.363, 1.7, 1.419, "Thaleia", {
+    expression: 3,
     form: 1,
     build: 2,
     face: 1,
@@ -818,6 +819,7 @@ export function port(scene) {
     shoes: 2,
   });
   local(4.11, -2.38, -1.94, "Doros", {
+    expression: 4,
     build: 0,
     face: 3,
     style: 4,
@@ -827,6 +829,7 @@ export function port(scene) {
     outfit: 4,
   });
   local(-5.013, -4.719, 0.9, "Nikos", {
+    expression: 5,
     skin: 2,
     face: 2,
     beard: 2,
@@ -835,6 +838,7 @@ export function port(scene) {
     shoes: 1,
   });
   local(6.3, -4.28, -0.277, "Lysias", {
+    expression: 1,
     build: 2,
     face: 2,
     skin: 3,
@@ -845,6 +849,7 @@ export function port(scene) {
     shoes: 1,
   });
   local(15.46, 7.11, -2.479, "Ione", {
+    expression: 2,
     form: 1,
     style: 5,
     skin: 4,
@@ -853,6 +858,7 @@ export function port(scene) {
     outfit: 3,
   });
   local(16.427, -1.19, -1.64, "Myrto", {
+    expression: 0,
     form: 1,
     face: 3,
     style: 2,
@@ -861,8 +867,15 @@ export function port(scene) {
     outfit: 4,
     shoes: 2,
   });
-  local(-0.834, -3.6, 1.55, "Bion", { beard: 2, hair: 2, build: 0, cloth: 2 });
+  local(-0.834, -3.6, 1.55, "Bion", {
+    expression: 0,
+    beard: 2,
+    hair: 2,
+    build: 0,
+    cloth: 2,
+  });
   local(1.82, 8.97, 1.55, "Kore", {
+    expression: 4,
     style: 3,
     hair: 1,
     skin: 3,
@@ -872,6 +885,7 @@ export function port(scene) {
     shoes: 2,
   });
   local(...atBar(0.04, 0.81), pi, "Damaris", {
+    expression: 3,
     form: 1,
     build: 2,
     style: 4,
@@ -978,6 +992,7 @@ export function port(scene) {
   land.ground.push(street);
   const outfits = {
     Phaon: {
+      expression: 4,
       form: 0,
       build: 0,
       skin: 2,
@@ -987,6 +1002,7 @@ export function port(scene) {
       outfit: 1,
     },
     Cleo: {
+      expression: 2,
       form: 1,
       build: 1,
       skin: 3,
@@ -996,6 +1012,7 @@ export function port(scene) {
       outfit: 3,
     },
     Simo: {
+      expression: 3,
       build: 2,
       skin: 2,
       beard: 3,
@@ -1005,6 +1022,7 @@ export function port(scene) {
       outfit: 2,
     },
     Lydos: {
+      expression: 5,
       build: 2,
       skin: 1,
       hair: 4,
@@ -1014,6 +1032,7 @@ export function port(scene) {
       outfit: 4,
     },
     Thessa: {
+      expression: 2,
       form: 1,
       build: 0,
       skin: 1,
@@ -1023,6 +1042,7 @@ export function port(scene) {
       outfit: 3,
     },
     Melas: {
+      expression: 1,
       build: 1,
       skin: 3,
       beard: 2,
@@ -1032,6 +1052,7 @@ export function port(scene) {
       outfit: 2,
     },
     Tima: {
+      expression: 4,
       form: 1,
       build: 1,
       skin: 1,

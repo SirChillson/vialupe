@@ -2,6 +2,7 @@ import { anglePose } from "./characters/angling.mjs";
 import { group, shadow, batch, V } from "./shapes.mjs";
 import { describe } from "./characters/catalog.mjs";
 import { finish } from "./characters/sculpt.mjs";
+import { expressionRig } from "./characters/expression.mjs";
 import { portrait } from "./characters/portrait.mjs";
 import { hairpiece } from "./characters/hair.mjs";
 import { arm, leg } from "./characters/limbs.mjs";
@@ -32,10 +33,13 @@ export function citizen(
   eyes.name = "Lids";
   head.name = "Head";
   head.userData.unit = fit.head * 0.001;
-  finish(head, "Portrait", (g) => {
-    portrait(g, data, eyes);
-    hairpiece(g, data);
+  const mask = finish(head, "Expression", (moving) => {
+    finish(head, "Portrait", (g) => {
+      portrait(g, data, eyes, moving);
+      hairpiece(g, data);
+    });
   });
+  const face = expressionRig(head, eyes, mask, data);
   batch(eyes);
   const tail = dress(torso, data),
     drape = hem(pelvis, data);
@@ -50,6 +54,7 @@ export function citizen(
   animate(0, 0);
   return {
     root,
+    face,
     motion,
     rig: { arms, legs, drape, torso, head, pelvis, fit },
     animate(...args) {

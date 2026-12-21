@@ -145,7 +145,7 @@ const b = (t, m) => line("Bion", t, m),
   n = (t, m) => line("Nikos", t, m),
   d = (t, m) => line("Damaris", t, m);
 const you = (t, m) => line("you", t, m),
-  beat = (t, who) => ({ who, text: t, silent: true });
+  beat = (t, who, mood) => ({ who, text: t, silent: true, mood });
 const say = (label, to, mood) => ({ label, to, mood }),
   act = (label, to, event) => ({ label, to, event, silent: true });
 const scene = (lines, ...choices) => ({ lines, choices });
@@ -164,7 +164,7 @@ export const scenes = {
   ),
   loud: scene(
     [
-      beat("A dockhand drops a crate. Bion gives him a little wave.", "Bion"),
+      beat("A dockhand drops a crate. Bion gives him a little wave.", "Bion", "startled"),
       b("Lovely. That’s about right.", "smile"),
       b("Five obols. Keep it down for a bit.", "quiet"),
     ],
@@ -320,6 +320,7 @@ export const scenes = {
       beat(
         "A boy puts two figs back. Ione opens her mouth to call after him. Nikos lowers his hands. You can speak first.",
         "Nikos",
+        "curious",
       ),
     ],
     { ...say("Sell it!", "sold", "shout"), event: "sell" },
@@ -346,7 +347,7 @@ export const scenes = {
   ),
   public: scene(
     [
-      n("Five? I’ve been buying your bloody drinks all week.", "dry"),
+      n("Five? I’ve been buying your bloody drinks all week.", "stern"),
       b("Can we do this somewhere else?", "wary"),
       n("No, I think we’ve got a pretty good crowd.", "dry"),
       beat("Bion walks off. Nikos watches him go.", "Nikos"),

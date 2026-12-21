@@ -185,6 +185,7 @@ resize();
 addEventListener("resize", resize);
 function reset() {
   if (editing) {
+    autoCloseup = false;
     inspectZoom = 1;
     viewAngle = -0.435;
     return;
@@ -506,6 +507,7 @@ const refreshHover = bindPointer(canvas, {
   zoom(f) {
     if (editing) {
       if (comparing && f < 1) compare(false);
+      autoCloseup = false;
       inspectZoom = clamp(inspectZoom * f, 0.321, 1.18);
     } else view.zoomBy(f);
   },
@@ -544,6 +546,7 @@ function showColors(enabled) {
 }
 $("colors").onclick = () => showColors(true);
 $("body").onclick = () => showColors(false);
+let autoCloseup = false;
 let draft,
   previews = [],
   previewMotion;
@@ -551,6 +554,7 @@ const labels = {
   form: "Frame",
   build: "Build",
   face: "Face",
+  expression: "Expression",
   style: "Haircut",
   beard: "Beard",
   outfit: "Outfit",
@@ -593,6 +597,15 @@ for (const [key, label] of Object.entries(labels)) {
     el.title = desc;
     el.onclick = () => {
       fn();
+      if (key === "expression" && !comparing) {
+        if (!autoCloseup) {
+          inspectZoom = 0.36;
+          viewAngle = -0.16;
+          autoCloseup = true;
+        }
+      } else if (["outfit", "build", "shoes", "form"].includes(key)) {
+        endCloseup();
+      }
       updatePreview();
     };
     row.append(el);
@@ -605,6 +618,7 @@ for (const [key, label] of Object.entries(labels)) {
       "Previous " + label,
       () => (draft[key] = (draft[key] + values.length - 1) % values.length),
     );
+    if (key === "expression") out.setAttribute("aria-live", "polite");
     row.append(out);
     button(
       "›",
@@ -622,6 +636,10 @@ for (const [key, label] of Object.entries(labels)) {
       btn.style.setProperty("--swatch", c);
       refresh.push(() => btn.setAttribute("aria-pressed", draft[key] === i));
     });
+}
+function endCloseup() {
+  if (autoCloseup) inspectZoom = 1;
+  autoCloseup = false;
 }
 function updatePreview() {
   for (const ch of previews) dispose(ch.root);
@@ -644,11 +662,13 @@ function freeze(value) {
   $("freeze").setAttribute("aria-pressed", frozen);
 }
 function mode(index) {
+  endCloseup();
   previewMode = index;
   freeze(false);
   motionButtons.forEach((b, i) => b.setAttribute("aria-pressed", i === index));
 }
 function compare(enabled) {
+  endCloseup();
   comparing = enabled;
   inspectZoom = 1;
   $("compare").setAttribute("aria-pressed", enabled);
@@ -709,6 +729,7 @@ function close(save) {
 $("cancel").onclick = () => close(false);
 $("done").onclick = () => close(true);
 $("dice").onclick = () => {
+  endCloseup();
   for (const [k, v] of Object.entries({ ...options, ...palettes }))
     draft[k] = Math.floor(Math.random() * v.length);
   if (draft.form) draft.beard = 0;

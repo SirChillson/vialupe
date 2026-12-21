@@ -13,7 +13,15 @@ import {
   hint,
   cords,
 } from "./oracle.mjs";
+import { moods } from "./characters/expression.mjs";
 import { phrasing } from "./performance.mjs";
+test("every dialogue and silent reaction has an authored facial pose", () => {
+  for (const { lines, choices } of Object.values(scenes)) {
+    for (const { mood } of [...lines, ...choices]) {
+      if (mood) assert.ok(Object.hasOwn(moods, mood), mood);
+    }
+  }
+});
 const valid = { balance: 10, pledge: "skiff" };
 test("a witness must verify both terms before payment", () => {
   const s = restore({ stage: "lease" });
