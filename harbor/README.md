@@ -100,7 +100,7 @@ baker.animate(timeSeconds, deltaSeconds, distanceMetres, running, waving)
 - Add proportions, head parameters, outfit combinations and footwear to `characters/catalog.mjs`. An outfit combines an existing top, neck piece and bag. Residents can use the new combination immediately.
 - `portrait.mjs` and `hair.mjs` use head-local millimetres around a shared eye line. `limbs.mjs` defines joint lengths and limb meshes in metres. `clothes.mjs` fits clothing to each body, including a border that moves with the pleated hem.
 - `sculpt.mjs` builds arbitrary cross sections, ribbons and tapered paths with local vertex shading. These helpers are independent of character anatomy and can also form scenery pieces.
-- `motion.mjs` solves the stride once per frame. A separate mutable motion state belongs to each actor. Pass it as `{motion}` in the factory's third argument to preserve stride while replacing an appearance.
+- `motion.mjs` solves the stride once per frame. A separate mutable motion state belongs to each actor. Pass it as `{motion}` in the factory's third argument to preserve stride while replacing an appearance. For new carries, use `motion.armCycle` in radians. Its cosine drives the left arm forward with the right leg. Running shortens ground contact, so using raw foot phase for the arms will make the hands lag behind the knees.
 - `studio.mjs` lights the same avatar against a neutral background. The game camera continues to use the harbor lighting.
 
 Run `node --test harbor/characters.test.mjs` for the part catalog, attachment points, foot contact, joint solver and frame-rate checks.

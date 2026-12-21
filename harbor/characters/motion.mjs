@@ -9,16 +9,20 @@ export { WALK, RUN } from "../travel.mjs";
 const WALK_STRIDE = 1.483,
   RUN_STRIDE = 2.686;
 const STRIDE_RESPONSE = 10;
+const WALK_SUPPORT = 0.586,
+  RUN_SUPPORT = 0.305;
 const mix = (a, b, t) => a + (b - a) * t;
 const ease = (x) => x * x * (3 - 2 * x);
 const unit = (x) => clamp(x, 0, 1);
 const arc = (t, a, b) => ease(unit((t - a) / (b - a)));
+const supportDistance = (run) =>
+  mix(WALK_SUPPORT * WALK_STRIDE, RUN_SUPPORT * RUN_STRIDE, run);
 // One cycle per pair of steps. The stance foot moves one local metre
 // backwards for every metre of forward travel, rolling about heel and toe.
 export function footTarget(p, run, length) {
   // Blend distances, not the duration of stance. Otherwise the longer
   // running stride pulls the support ankle too far behind the hip mid-blend.
-  const off = mix(0.586 * WALK_STRIDE, 0.305 * RUN_STRIDE, run);
+  const off = supportDistance(run);
   const stance = off / length;
   const reach = mix(0.341, 0.309, run);
 
@@ -115,7 +119,12 @@ export function animator(
       cycle = phase * tau,
       breath = sin(t * 2.2),
       weight = sin(cycle - 0.162);
-    const swing = cos(cycle - 0.21),
+    // Phase zero is right heel contact. Running shortens stance, so the
+    // knees pass each other earlier. Advance the shoulders and arms by
+    // the shift in mid-stance, keeping their peak between knee and foot.
+    const armCycle =
+      cycle + pi * (WALK_SUPPORT - supportDistance(run) / stride);
+    const swing = cos(armCycle + 0.065),
       tilt = mix(0.078, 0.113, run) * swing * m;
     const sway =
       mix(0.029, 0.014, run) * weight * m +
@@ -180,7 +189,7 @@ export function animator(
     }
     tail(t, m, r, cycle, weight);
     for (const { a, joint, fore, wrist } of arms) {
-      const pass = a * cos(cycle - 0.3);
+      const pass = a * cos(armCycle);
       const amplitude = 0.38 * m + 0.264 * r;
       const width = fit.arm > 1.3 ? 0.39 : fit.arm < 0.75 ? 0.263 : 0.307;
       joint.rotation.set(
@@ -204,9 +213,10 @@ export function animator(
       );
       if (state.manner !== undefined) {
         joint.rotation.x -=
-          m * (0.048 * manner * pass + 0.046 * a * sin(cycle - 0.43));
+          m * (0.048 * manner * pass + 0.046 * a * sin(armCycle - 0.13));
         joint.rotation.z += a * (0.043 * weight * m + 0.036 * manner);
-        fore.rotation.x += m * (0.105 * manner + 0.114 * a * sin(cycle - 0.67));
+        fore.rotation.x +=
+          m * (0.105 * manner + 0.114 * a * sin(armCycle - 0.37));
         wrist.rotation.z += 0.12 * weight * m;
       }
       if (a === -1 && raise > 0.001) {
@@ -219,7 +229,7 @@ export function animator(
         );
       }
     }
-    Object.assign(state, { phase, blend, run, raise });
+    Object.assign(state, { phase, armCycle, blend, run, raise });
     drape(-legs[0].hip.rotation.x, -legs[1].hip.rotation.x);
   };
 }

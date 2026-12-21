@@ -143,12 +143,12 @@ function blend(a, b, t, rotation = t) {
 // Carry weight from the shoulder. Swing the upper arm first and let
 // the elbow open behind the hip. Both arms share the planted foot cycle.
 function carry(actor, t, big, shield) {
-  const { phase, blend: walk, run } = actor.motion;
+  const { armCycle, blend: walk, run } = actor.motion;
   const { arms, fit, pelvis } = actor.rig;
-  const cycle = phase * 2 * Math.PI;
   const sprint = walk * run;
-  const step = -cos(cycle - 0.3) * walk;
-  const lag = -cos(cycle - 0.63) * walk;
+  const step = -cos(armCycle) * walk;
+  // A little follow-through at the grip, still within the same step.
+  const lag = -cos(armCycle - 0.15) * walk;
   const breath = (1 - walk) * sin(2.32 * t);
   const shift = (1 - walk) * sin(1.39 * t);
   if (big) {

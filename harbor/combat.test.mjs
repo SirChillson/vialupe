@@ -16,7 +16,7 @@ import { socket } from "./characters/grip.mjs";
 import { armory } from "./characters/melee.mjs";
 import { citizen } from "./citizen.mjs";
 import { group, V } from "./shapes.mjs";
-import { createTravel } from "./travel.mjs";
+import { createTravel, RUN, WALK } from "./travel.mjs";
 
 const open = { clear: () => true };
 const get = (s, id) => s.bag.findIndex((v) => v?.id === id);
@@ -674,6 +674,66 @@ test("the shield rides the forearm from a running carry through a block", () => 
           Math.hypot(point.y, point.z) < 0.003,
           "forearm stays on the grip and strap axis",
         );
+    }
+  }
+});
+
+test("arm swing follows the opposite knee and ankle through the stride", () => {
+  // Measure final joint positions after grip solving. Each side has its
+  // own carry height and reach, so compare movement about its own mean.
+  function correlation(a, b) {
+    const center = (xs) => {
+      const mean = xs.reduce((s, x) => s + x, 0) / xs.length;
+      return xs.map((x) => x - mean);
+    };
+    const dot = (x, y) => x.reduce((sum, v, i) => sum + v * y[i], 0);
+    const x = center(a),
+      y = center(b);
+    return dot(x, y) / Math.sqrt(dot(x, x) * dot(y, y));
+  }
+  for (const build of [0, 1, 2]) {
+    const scene = group(),
+      pose = armory(scene);
+    for (const run of [false, true]) {
+      const actor = citizen(
+        scene,
+        { build },
+        { ground: false, motion: { phase: 0, blend: 1, run: Number(run) } },
+      );
+      const { arms, legs, fit } = actor.rig;
+      const distance = ((run ? 2.686 : 1.483) * fit.height) / 48;
+      const dt = distance / (run ? RUN : WALK);
+      const z = (joint) => joint.getWorldPosition(V()).z;
+      for (const id of [null, "dagger", "shortSword", "longSword"]) {
+        const s = ready(id);
+        if (id === "shortSword") equip(s, "shield");
+        const frames = [];
+        for (let frame = 0; frame < 48; frame++) {
+          actor.animate(frame * dt, dt, distance, run);
+          pose(actor, s, frame * dt, { guard: 0, swing: 10, hurt: 10 });
+          frames.push(
+            arms.map(({ fore, wrist }, i) => ({
+              elbow: z(fore),
+              hand: z(wrist),
+              knee: z(legs[i].knee),
+              ankle: z(legs[i].foot),
+            })),
+          );
+        }
+        // The pommel hand follows the lead hand on a two-handed blade.
+        for (const side of id === "longSword" ? [0] : [0, 1])
+          for (const arm of ["elbow", "hand"])
+            for (const leg of ["knee", "ankle"]) {
+              const sync = correlation(
+                frames.map((f) => f[side][arm]),
+                frames.map((f) => f[1 - side][leg]),
+              );
+              assert.ok(
+                sync > 0.88,
+                `${id} build ${build} run ${run} side ${side} ${arm}/${leg} ${sync}`,
+              );
+            }
+      }
     }
   }
 });
