@@ -107,6 +107,24 @@ export function makeChart(canvas, world) {
         circle(...m.point, 4.8 / scale, "#ee6d49", "#531a12", 2.3 / scale);
     for (const t of world.talk)
       circle(...t.point, 4.6 / scale, "#ffdc52", "#492d1f", 2.8 / scale);
+    const chest = world.targets.get("bank");
+    if (chest) {
+      c.save();
+      c.translate(...chest.point);
+      c.rotate(-yaw);
+      circle(0, 0, 1.11, "#493024", "#fff1c2", 0.18);
+      circle(0, 0, 0.7, "#e7a336", "#ffd881", 0.14);
+      line(
+        [
+          [-0.32, 0.3],
+          [0, -0.42],
+          [0.32, 0.3],
+        ],
+        "#6a3a19",
+        0.2,
+      );
+      c.restore();
+    }
     if (route.length) {
       c.setLineDash([5 / scale, 6 / scale]);
       line([origin, ...route], "#a03223", 3.6 / scale);

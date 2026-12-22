@@ -373,8 +373,9 @@ export function armory(scene) {
       g.visible = !m.busy && (key === id || (key === "shield" && shield));
     if (m.busy || (!id && m.guard < 0.001)) return;
 
-    const big = wielded(s).hands === 2;
-    const thrust = !id || id === "dagger" || m.style === "Attack";
+    const weapon = wielded(s);
+    const big = weapon.hands === 2;
+    const thrust = !id || weapon.moves[m.style ?? s.style]?.[1] === "stab";
     const swing = stroke(m.swing, big, thrust);
     const { coil } = swing;
     const hit = pulse(m.hurt, 0.094, 0.147, 0.44);

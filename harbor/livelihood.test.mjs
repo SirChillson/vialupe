@@ -84,10 +84,14 @@ test("a fresh character can afford better equipment and train both skills", () =
   for (let i = 0; i < 10; i++) run(s, "catch", "pilings");
   assert.equal(s.fed, 0);
   assert.equal(count(s, "bait"), 0);
-  assert.ok(rank(s.xp.Fishing) >= 4);
   run(s, "sell", "mullet", { shop: "fish", qty: 10 });
   run(s, "buy", "net", { shop: "fish" });
   assert.equal(duration(s, "shallows"), 5);
+  reject(s, { type: "catch", id: "cove" });
+  while (rank(s.xp.Fishing) < 4) {
+    run(s, "catch", "shallows");
+    run(s, "sell", "fish", { shop: "fish" });
+  }
   run(s, "catch", "cove");
   assert.equal(count(s, "octopus"), 1);
   reject(s, { type: "cook", id: "skewer" });

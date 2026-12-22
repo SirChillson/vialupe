@@ -145,7 +145,7 @@ test("cook all pays each ingredient once and stacks the same ash across differen
   clock.start({ type: "cook", id: "chop", once: true });
   clock.advance(15);
   assert.equal(count(s, "pork"), 0);
-  assert.equal(s.xp.Cooking, threshold(2) + 24);
+  assert.equal(s.xp.Cooking, threshold(2) + recipes.roast.xp);
   const saved = readLife(structuredClone(s));
   const index = saved.bag.findIndex((v) => v?.id === "ash");
   assert.equal(saved.bag[index].qty, 2);
@@ -177,7 +177,7 @@ test("failed cook one stops, full bags can burn, and invalid attempts spend noth
 test("batch checks follow level ups identically across fast and irregular frames", () => {
   function session(times) {
     const s = createLife();
-    s.xp.Cooking = 24;
+    s.xp.Cooking = threshold(2) - 8;
     for (let i = 0; i < 3; i++) stock(s, "fish");
     const clock = workClock(s, sequence(0.84, 0.79, 0.84));
     clock.start({ type: "cook", id: "grilled" });

@@ -10,8 +10,8 @@
     <link rel="icon" href="/favicon.svg" />
     <link rel="stylesheet" href="./style.css?v=bronze-1" />
     <link rel="stylesheet" href="./dialogue.css?v=bronze-1" />
-    <link rel="stylesheet" href="./livelihood.css?v=skills-1" />
-    <script defer src="./harbor.js?v=skills-1"></script>
+    <link rel="stylesheet" href="./livelihood.css?v=foundation-1" />
+    <script defer src="./harbor.js?v=foundation-1"></script>
   </head>
   <body>
     <canvas
@@ -213,9 +213,11 @@
       <div id="ledger" hidden>
         <div id="pages"></div>
         <div id="equipment" hidden>
-          <h2>Equipment</h2>
           <div id="worn"></div>
-          <button class="goldButton" id="edit">Edit character</button>
+          <div class="gearActions">
+            <button id="showStats" aria-expanded="false">Stats</button>
+            <button id="edit">Edit character</button>
+          </div>
         </div>
         <section id="journal" hidden>
           <h2>The First Thing You Hear</h2>
@@ -272,7 +274,15 @@
         <span id="pocket"></span>
         <button id="putAway" aria-label="Close shop">×</button>
       </div>
+      <div id="bankTools" hidden>
+        <div id="vaultTabs" aria-label="Bank tabs"></div>
+        <input type="search" id="vaultFind" placeholder="Search bank" aria-label="Search bank" autocomplete="off" />
+      </div>
       <div id="stock"></div>
+      <div id="bankActions" hidden>
+        <button id="storeBag">Deposit bag</button>
+        <button id="storeGear">Deposit gear</button>
+      </div>
       <div id="receipt" role="status"></div>
     </section>
     <aside id="editor" hidden aria-label="Character creator">

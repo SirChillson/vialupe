@@ -1,3 +1,4 @@
+import { createTravel } from "./travel.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { Scene } from "three";
@@ -245,4 +246,20 @@ test("skipping the procession restores the cast and hands facial control to dial
   assert.ok(nikos.aperture > 1);
   ritual.arrange({ stage: "offer" });
   assert.deepEqual(eyes(), resting);
+});
+
+test("the quay bank can be reached from spawn without crossing a prop", () => {
+  const travel = createTravel(nav, world.targets);
+  travel.send({ type: "act", id: "bank", verb: "bank" });
+  const events = travel.advance(20000);
+  assert.deepEqual(
+    events.map((e) => e.verb),
+    ["bank"],
+  );
+  const [x, z] = travel.view.point;
+  const bank = world.targets.get("bank");
+  assert.ok(nav.free(x, z));
+  assert.ok(
+    Math.hypot(x - bank.point[0], z - bank.point[1]) <= bank.reach + 0.2,
+  );
 });

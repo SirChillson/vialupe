@@ -452,8 +452,154 @@
 #equipment h2 {
   margin: 0 0 8px;
 }
-#edit {
-  margin-top: 14px;
+#equipment {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+#worn {
+  flex: 1;
+  display: grid;
+  place-items: center;
+}
+.fittings {
+  --cell: clamp(35px, calc((var(--tray) - 94px) / 6), 64px);
+  display: grid;
+  grid-template-columns: repeat(3, var(--cell));
+  grid-template-rows: repeat(6, var(--cell));
+  gap: 4px clamp(9px, 2vmin, 26px);
+  position: relative;
+  background: radial-gradient(ellipse, #c6964729, transparent 70%);
+}
+.fittings::before {
+  position: absolute;
+  content: "";
+  inset: 17% 9%;
+  border: 1px solid #ddad6647;
+  border-radius: 47% 47% 43% 43%;
+  box-shadow:
+    0 0 0 3px #29180d,
+    0 0 0 4px #a57c4240;
+}
+.fitting {
+  display: grid;
+  place-items: center;
+  border: 1px solid #936637;
+  border-radius: 5px;
+  box-shadow:
+    inset 0 0 0 2px #130b07a6,
+    inset 0 0 0 3px #c4954842,
+    0 1px 3px #130b07;
+  background: radial-gradient(#493326, #241710);
+}
+.fitting > svg {
+  width: 65%;
+  height: 65%;
+  fill: #322112;
+  stroke: #9a794f;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  filter: drop-shadow(0 1px 0 #180d03);
+}
+button.fitting {
+  border-color: #e3af61;
+  background: radial-gradient(#84522e, #422515);
+}
+button.fitting .mini {
+  position: absolute;
+  inset: 5%;
+  height: 90%;
+}
+.fitting.occupied::after {
+  content: "";
+  position: absolute;
+  width: 80%;
+  height: 2px;
+  background: #ba794e;
+  transform: rotate(-45deg);
+}
+.gearStats {
+  width: 100%;
+}
+.gearStats > div {
+  display: flex;
+  justify-content: space-between;
+  padding: 5px;
+  border-bottom: 1px solid #a57c4259;
+}
+.gearStats b {
+  color: #f4cd89;
+  text-transform: capitalize;
+}
+.gearActions,
+#bankActions,
+#vaultTabs,
+#bankTools {
+  display: flex;
+  gap: 5px;
+}
+:is(.gearActions, #bankActions, #vaultTabs) button {
+  flex: auto;
+  min-height: 32px;
+  padding: 3px 7px;
+  border: 1px solid #926939;
+  background: linear-gradient(#62432e, #38271a);
+  color: #ffdfa6;
+}
+:is(.gearActions, #bankActions, #vaultTabs) button:hover {
+  border-color: #edc37c;
+}
+#vaultTabs button[aria-pressed="true"] {
+  background: var(--press);
+  border-color: #edc37c;
+}
+#vaultTabs button {
+  min-width: 31px;
+}
+#vaultFind {
+  font: inherit;
+  color: #ffebbd;
+  min-width: 0;
+  flex: 1;
+  background: #20140d;
+  border: 1px solid #836038;
+  border-radius: 4px;
+  padding: 3px 6px;
+  user-select: text;
+}
+#vaultFind::placeholder {
+  color: #c3aa87;
+}
+#bankTools {
+  margin-top: 8px;
+}
+#bankActions {
+  padding-top: 8px;
+  border-top: 1px solid #89603d;
+}
+#bankActions button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.reserved .mini {
+  opacity: 0.38;
+  filter: grayscale(1);
+}
+.emptyVault {
+  margin: 12px auto 22px;
+  text-align: center;
+  color: #cdad82;
+}
+#exchange:has(#bankTools:not([hidden])) #stock {
+  min-height: 64px;
+}
+@media (orientation: landscape) and (max-width: 850px) {
+  #exchange:has(#bankTools:not([hidden])) {
+    left: calc((100vw - var(--rack) - 12px) / 2);
+    width: min(360px, 98vw - var(--rack) - 12px);
+  }
 }
 #help b {
   display: block;
@@ -907,21 +1053,28 @@ body:has(#ritual:not([hidden])) #chat,
 }
 .stances {
   display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 5px;
   margin-top: 4px;
 }
 .stance {
   position: relative;
-  justify-content: flex-start;
+  justify-content: center;
+  flex-direction: column;
+  gap: 3px;
   width: 100%;
-  padding: 2px 10px;
-  min-height: 42px;
+  padding: 5px;
+  min-height: clamp(62px, calc(var(--tray) * 0.24), 108px);
   color: #ebd9b6;
   box-shadow:
     inset 0 0 0 1px #8a643d,
     inset 0 0 0 3px #1b11095e;
   background: linear-gradient(#594233, #34271f);
   font-size: 17px;
+}
+.stance .mini {
+  width: clamp(31px, 5vmin, 50px);
+  height: clamp(31px, 5vmin, 50px);
 }
 .stance[aria-pressed="true"] {
   background: var(--press);
@@ -932,7 +1085,9 @@ body:has(#ritual:not([hidden])) #chat,
 }
 .stance[aria-pressed="true"]::after {
   content: "";
-  margin-left: auto;
+  position: absolute;
+  right: 8px;
+  top: 8px;
   width: 7px;
   height: 7px;
   transform: rotate(45deg);

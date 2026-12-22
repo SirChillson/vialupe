@@ -1,5 +1,23 @@
+import { transfer, readVault } from "./vault.mjs";
 import { skillCheck, succeeds } from "./skill-check.mjs";
-import { arms, kit, equip, styles, wielded } from "./arsenal.mjs";
+import {
+  rank,
+  threshold,
+  restoreXP,
+  curveVersion,
+  maxXP,
+} from "./progression.mjs";
+export { rank, threshold };
+import {
+  arms,
+  kit,
+  equip,
+  styles,
+  wielded,
+  weapons,
+  selectStyle,
+  recallStyle,
+} from "./arsenal.mjs";
 // Content and simulation in world ticks. Renderer, clock and DOM live outside this file.
 export const capacity = 28;
 export const items = {
@@ -119,7 +137,7 @@ export const waters = {
     gear: ["rod"],
     cost: { bait: 1 },
     ticks: 8,
-    xp: 24,
+    xp: 16,
     point: [-7.92, -5.43],
     landing: [-7.92, -4.31],
   },
@@ -131,7 +149,7 @@ export const waters = {
     mastery: 14,
     gear: ["net"],
     ticks: 9,
-    xp: 40,
+    xp: 24,
     point: [-6.69, 5.51],
     landing: [-5.14, 5.62],
   },
@@ -152,7 +170,7 @@ export const recipes = {
     mastery: 9,
     cost: { mullet: 1, thyme: 1 },
     ticks: 5,
-    xp: 24,
+    xp: 16,
   },
   skewer: {
     level: 4,
@@ -160,7 +178,7 @@ export const recipes = {
     mastery: 12,
     cost: { octopus: 1, thyme: 1 },
     ticks: 6,
-    xp: 42,
+    xp: 20,
   },
 };
 export const merchants = {
@@ -190,8 +208,6 @@ export const skills = [
   "Vitality",
 ];
 export const maxHP = (s) => 9 + rank(s.xp.Vitality);
-export const threshold = (n) => 32 * (n - 1) * (n - 1);
-export const rank = (xp) => 1 + Math.floor(Math.sqrt(xp / 32));
 export const count = (s, id) =>
   s.bag.reduce((n, v) => n + (v?.id === id ? v.qty : 0), 0);
 export const used = (s) => s.bag.filter(Boolean).length;
@@ -203,7 +219,11 @@ export function createLife() {
   return {
     equipment: { weapon: null, offhand: null },
     hp: 10,
+    bank: {},
     style: "Attack",
+    curveVersion,
+    preferences: {},
+    sharedCursor: 0,
     vitalityRemainder: 0,
     issued: false,
     bag,
@@ -237,11 +257,14 @@ export function readLife(raw) {
     Object.hasOwn(items, v?.id) &&
     valid(v.qty) &&
     (items[v.id].stack || v.qty === 1);
+  s.bank = readVault(raw.bank, items);
   s.bag = raw.bag.map((v) => (good(v) ? { id: v.id, qty: v.qty } : null));
   for (const key of ["fed", "pending", "casts", "tick"])
     if (valid(raw[key])) s[key] = raw[key];
   for (const key of ["credit", "paid", "shrine"]) s[key] = raw[key] === true;
-  for (const key of skills) if (valid(raw.xp?.[key])) s.xp[key] = raw.xp[key];
+  for (const key of skills)
+    if (valid(raw.xp?.[key]))
+      s.xp[key] = restoreXP(raw.xp[key], raw.curveVersion);
   if (stages.includes(raw.breakfast)) s.breakfast = raw.breakfast;
   if (Array.isArray(raw.ground))
     s.ground = raw.ground
@@ -254,7 +277,13 @@ export function readLife(raw) {
       )
       .slice(0, capacity);
   s.issued = raw.issued === true;
-  if (Object.hasOwn(styles, raw.style)) s.style = raw.style;
+  for (const w of Object.values(weapons)) {
+    const saved = raw.preferences?.[w.family];
+    if (typeof saved === "string" && Object.hasOwn(w.moves, saved))
+      s.preferences[w.family] = saved;
+  }
+  if (valid(raw.sharedCursor)) s.sharedCursor = raw.sharedCursor % 3;
+  s.style = typeof raw.style === "string" ? raw.style : "Attack";
   s.hp = valid(raw.hp) ? Math.min(raw.hp, maxHP(s)) : maxHP(s);
   s.vitalityRemainder = valid(raw.vitalityRemainder)
     ? raw.vitalityRemainder % 3
@@ -270,6 +299,7 @@ export function readLife(raw) {
     (hand.id !== "shield" || wielded(s).hands === 1)
   )
     s.equipment.offhand = { id: hand.id, qty: 1 };
+  recallStyle(s);
   // One gift for pre-equipment saves, even with every bag slot full.
   if (
     !raw.equipment &&
@@ -303,6 +333,7 @@ function exchange(s, cost = {}, gain = {}) {
     const stack = items[id].stack;
     const slot = stack && bag.find((v) => v?.id === id);
     if (slot) {
+      if (!valid(slot.qty + left)) return "That stack is full.";
       slot.qty += left;
       continue;
     }
@@ -427,6 +458,7 @@ function attempt(s, { type, id, station }, rng) {
 
 export function gainXP(s, skill, n) {
   const before = rank(s.xp[skill]);
+  n = Math.min(n, maxXP - s.xp[skill]);
   s.xp[skill] += n;
   const level = rank(s.xp[skill]);
   return { skill, xp: n, level, up: before < level };
@@ -438,6 +470,12 @@ export function act(s, c, rng = Math.random) {
   if (Object.hasOwn(activities, type)) return attempt(s, c, rng);
   const slot = Number.isInteger(index) ? s.bag[index] : null;
   switch (type) {
+    case "bank": {
+      const error = transfer(s, c, items, exchange);
+      if (error) return { error };
+      settle(s);
+      return {};
+    }
     case "buy":
     case "sell": {
       const selling = type === "sell",
@@ -451,6 +489,8 @@ export function act(s, c, rng = Math.random) {
         (qty > 1 || count(s, id))
       )
         return { error: "You already have that tool." };
+      if (!selling && s.bank[id]?.qty && ["rod", "net", "line"].includes(id))
+        return { error: "That tool is in your bank." };
       const goods = { [id]: qty },
         coins = { coin: p * qty };
       const error = exchange(
@@ -483,11 +523,8 @@ export function act(s, c, rng = Math.random) {
       s.issued = true;
       return {};
     }
-    case "stance": {
-      if (!Object.hasOwn(styles, id)) return { error: "Unknown attack style." };
-      s.style = id;
-      return {};
-    }
+    case "stance":
+      return selectStyle(s, id);
     case "equip":
     case "unequip": {
       if (type === "unequip" && !id) return { error: "That isn’t equipped." };

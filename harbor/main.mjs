@@ -358,6 +358,7 @@ function arrived(event) {
     case "board":
       cross(true);
       break;
+    case "bank":
     case "trade":
     case "fish":
     case "cook":

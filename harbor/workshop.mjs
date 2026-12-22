@@ -1,4 +1,7 @@
-import { styles, wielded } from "./arsenal.mjs";
+import { fittings, engraving } from "./fittings.mjs";
+import { vaultTabs } from "./vault.mjs";
+import { cap } from "./progression.mjs";
+import { wielded } from "./arsenal.mjs";
 import { stats, pasture } from "./combat.mjs";
 import { dropPoint } from "./pickups.mjs";
 import { workClock } from "./work.mjs";
@@ -17,7 +20,7 @@ import {
   maxHP,
 } from "./livelihood.mjs";
 import { BEAT } from "./travel.mjs";
-import { options, initial } from "./characters/catalog.mjs";
+
 import { bindIcon } from "./pointer.mjs";
 import { icon } from "./goods.mjs";
 const $ = (id) => document.getElementById(id);
@@ -93,7 +96,7 @@ export function workshop({
   }
   function select(id) {
     clear();
-    if (compact.matches && id !== "bag") close();
+    if ((compact.matches || counter === "bank") && id !== "bag") close();
     tab = id;
     selected = null;
     panel.hidden = !tab;
@@ -120,7 +123,14 @@ export function workshop({
     btn.setAttribute("aria-controls", "ledger");
     btn.onclick = () => select(tab === btn.id ? null : btn.id);
   }
+  let bankTab = 0;
   function popup(id) {
+    $("vaultFind").value = "";
+    bankTab = 0;
+    $("putAway").setAttribute(
+      "aria-label",
+      id === "bank" ? "Close bank" : "Close shop",
+    );
     counter = id;
     select("bag");
     exchange.hidden = false;
@@ -130,6 +140,7 @@ export function workshop({
   }
   $("putAway").onclick = close;
   function result(command) {
+    if (command.type === "bank" && counter !== "bank") return;
     if (command.type === "eat" && !fight.canEat) {
       say("Finish chewing first.");
       return;
@@ -146,7 +157,8 @@ export function workshop({
       world.sites.sync(s);
     }
     const trading = !!command.shop;
-    if (r.error && trading) slip.textContent = r.error;
+    if (r.error && (trading || command.type === "bank"))
+      slip.textContent = r.error;
     else {
       slip.textContent = "";
       if (r.error || r.text)
@@ -173,7 +185,7 @@ export function workshop({
   }
   function arrive({ id, verb }) {
     if (verb === "fish") start({ type: "catch", id });
-    if (verb === "trade") popup(id);
+    if (verb === "trade" || verb === "bank") popup(id);
     if (verb === "cook") popup("hearth");
     if (verb === "pickup")
       result({ type: "pickup", index: world.targets.get(id).index });
@@ -315,6 +327,18 @@ export function workshop({
                 : undefined,
           });
       };
+      if (counter === "bank") {
+        const options = transfers(id, "deposit", count(s, id));
+        const title = item.name;
+        action(
+          btn,
+          title,
+          "Deposit · " + title,
+          () => [...options, examine(id)],
+          options[0].run,
+        );
+        return;
+      }
       const merchant = merchants[counter];
       const sell = merchant?.buys[id] != null;
       const meal = !away() && item.food;
@@ -368,43 +392,61 @@ export function workshop({
       }
     });
   }
+  let showingStats = false;
+  $("showStats").onclick = () => {
+    showingStats = !showingStats;
+    equipment();
+    panel.scrollTop = 0;
+  };
   function equipment() {
     const worn = $("worn");
     worn.replaceChildren();
-    const look = account.look || initial;
-    for (const [key, art] of [
-      ["outfit", "gear"],
-      ["shoes", "sandals"],
-    ]) {
-      const piece = add(worn, "div", "trip");
-      picture(piece, art);
-      add(piece, "span", "label", options[key][look[key] ?? initial[key]]);
+    $("showStats").setAttribute("aria-expanded", showingStats);
+    $("showStats").textContent = showingStats ? "Slots" : "Stats";
+    if (showingStats) {
+      const rolls = stats(s);
+      const table = add(worn, "div", "gearStats");
+      add(table, "h2", "", "Equipment");
+      for (const [name, value] of [
+        ["Strike", rolls.type],
+        ["Interval", (rolls.ticks * 0.6).toFixed(1) + "s"],
+        ["Max hit", rolls.max],
+        ["Attack roll", rolls.attack],
+        ["Stab guard", rolls.defenses.stab],
+        ["Slash guard", rolls.defenses.slash],
+        ["Crush guard", rolls.defenses.crush],
+      ]) {
+        const row = add(table, "div", "");
+        add(row, "span", "", name);
+        add(row, "b", "", value + "");
+      }
+      return;
     }
-    const tools = add(worn, "div", "tools");
-    for (const piece of Object.values(s.equipment)) {
-      if (!piece) continue;
-      const { id } = piece,
-        name = items[id].name;
-      const link = add(tools, "button", "slot");
-      picture(link, id);
+    const layout = add(worn, "div", "fittings");
+    for (const [slot, [name, col, row, path]] of Object.entries(fittings)) {
+      const id = s.equipment[slot]?.id;
+      const el = add(layout, id ? "button" : "div", "slot fitting");
+      el.style.gridArea = row + " / " + col;
+      el.dataset.slot = slot;
+      if (!id) {
+        const blocked = slot === "offhand" && wielded(s).hands === 2;
+        el.title = blocked ? "Both hands occupied" : name;
+        el.classList.toggle("occupied", blocked);
+        el.innerHTML = engraving(path);
+        continue;
+      }
+      picture(el, id);
       const remove = () => result({ type: "unequip", id });
       action(
-        link,
-        name,
-        "Remove · " + name,
-        () => [{ label: "Remove", run: remove }, examine(id)],
+        el,
+        items[id].name,
+        "Remove · " + items[id].name,
+        () => [
+          { label: "Remove", name: items[id].name, run: remove },
+          examine(id),
+        ],
         remove,
       );
-    }
-    for (const tool of ["line", "rod", "net"]) {
-      if (!count(s, tool)) continue;
-      const link = add(tools, "button", "slot");
-      picture(link, tool);
-      const name = items[tool].name;
-      action(link, name, name, () => [
-        ...(away() ? [] : fishing(tool)),
-        examine(tool),
-      ]);
     }
   }
   function toPasture() {
@@ -428,8 +470,8 @@ export function workshop({
       (rolls.ticks * 0.6).toFixed(1) +
       "s · Max hit " +
       rolls.max +
-      " · Guard " +
-      rolls.guard;
+      " · " +
+      rolls.type;
     action(title, w.name, detail, () => [
       { label: "Check stats", run: () => report(detail, w.name) },
     ]);
@@ -438,33 +480,38 @@ export function workshop({
     const hp = add(life, "span", "", s.hp + " / " + maxHP(s));
     hp.style.setProperty("--health", (s.hp * 100) / maxHP(s) + "%");
     const list = add(page, "div", "stances");
-    for (const [key, style] of Object.entries(styles)) {
-      const selected = key === s.style;
-      const btn = button(
-        list,
-        "",
-        () => result({ type: "stance", id: key }),
-        "stance",
-      );
-      btn.setAttribute("aria-pressed", selected);
-
-      picture(btn, key);
-      add(btn, "span", "", style.name);
+    for (const [key, [name, type]] of Object.entries(w.moves)) {
+      const use = () => result({ type: "stance", id: key });
+      const btn = add(list, "button", "stance");
+      btn.setAttribute("aria-pressed", key === s.style);
+      const art =
+        key === "Defense"
+          ? "guard"
+          : key === "Balanced"
+            ? "balanced"
+            : type === "slash"
+              ? "slash"
+              : type === "stab"
+                ? "thrust"
+                : "Strength";
+      picture(btn, art);
+      add(btn, "span", "", name);
+      const trains = key === "Balanced" ? "Shared melee XP" : "Trains " + key;
       const hint =
-        "Trains " + key + " and Vitality · +" + style.bonus + " " + key;
+        type[0].toUpperCase() +
+        type.slice(1) +
+        " · " +
+        trains +
+        " and Vitality";
       action(
         btn,
-        style.name,
-        style.name + " · " + hint,
+        name,
+        name + " · " + hint,
         () => [
-          {
-            label: "Select",
-            name: style.name,
-            run: () => result({ type: "stance", id: key }),
-          },
-          { label: "Check style", run: () => report(hint, style.name) },
+          { label: "Select", name, run: use },
+          { label: "Check style", run: () => report(hint, name) },
         ],
-        () => result({ type: "stance", id: key }),
+        use,
       );
     }
     if (!s.issued)
@@ -485,7 +532,14 @@ export function workshop({
       picture(el, skill);
       add(el, "span", "", String(lv));
       const title = skill + " · " + lv;
-      const hint = title + " · " + xp + " / " + threshold(lv + 1) + " XP";
+      const format = (n) => n.toLocaleString("en-US");
+      const hint =
+        title +
+        " · " +
+        format(xp) +
+        (lv === cap
+          ? " XP · Mastery"
+          : " / " + format(threshold(lv + 1)) + " XP");
       action(el, title, hint, () => {
         const entries = [];
         if (!away()) {
@@ -520,6 +574,7 @@ export function workshop({
       picture(el, pic);
       add(el, "span", "label", name);
     }
+    destination("bank", "bank", "Harbor bank", "bank");
     pastureLink();
     if (s.shrine) destination("arch", "inspect", "Bell arch", "places");
     destination("hearth", "cook", "Quayside grill", "grilled");
@@ -614,15 +669,104 @@ export function workshop({
       );
     }
   }
+  function bankAction(op, id, qty, tab = bankTab) {
+    return () => result({ type: "bank", op, id, qty, tab });
+  }
+  function transfers(id, op, n) {
+    const label = op === "deposit" ? "Deposit" : "Withdraw";
+    const room = items[id].stack ? n : s.bag.filter((v) => !v).length;
+    const all = op === "withdraw" ? Math.min(n, room) : n;
+    return [1, 5, 10, "all"]
+      .filter((q) => q === 1 || (q === "all" ? n > 1 : q < n))
+      .map((q) => ({
+        label: label + " " + q,
+        name: items[id].name,
+        run: bankAction(op, id, q === "all" ? all || 1 : q),
+      }));
+  }
+  $("storeBag").onclick = () => bankAction("bag")();
+  $("storeGear").onclick = () => bankAction("worn")();
+  $("vaultFind").oninput = () => {
+    stockPage.scrollTop = 0;
+    renderShop();
+  };
+  function vault() {
+    const row = $("vaultTabs");
+    row.replaceChildren();
+    vaultTabs.forEach((label, i) => {
+      const tabButton = button(row, label, () => {
+        bankTab = i;
+        $("vaultFind").value = "";
+        stockPage.scrollTop = 0;
+        renderShop();
+      });
+      tabButton.setAttribute("aria-pressed", i === bankTab);
+    });
+    const query = $("vaultFind").value.trim().toLowerCase();
+    const grid = add(stockPage, "div", "wares");
+    for (const [id, { qty, tab, pinned }] of Object.entries(s.bank)) {
+      const name = items[id].name;
+      if (
+        query ? !name.toLowerCase().includes(query) : bankTab && bankTab !== tab
+      )
+        continue;
+      const el = add(grid, "button", "slot");
+      picture(el, id, qty);
+      add(el, "b", "", qty.toLocaleString("en-US"));
+      el.classList.toggle("reserved", !qty);
+      const choices = qty ? transfers(id, "withdraw", qty) : [];
+      const pin = {
+        label: pinned ? "Release placeholder" : "Keep placeholder",
+        run: bankAction("pin", id),
+      };
+      const menuItems = () => [
+        ...choices,
+        pin,
+        ...vaultTabs.flatMap((label, i) =>
+          i === tab
+            ? []
+            : [
+                {
+                  label: i ? "Move to tab " + label : "Remove from tab",
+                  run: bankAction("move", id, null, i),
+                },
+              ],
+        ),
+        examine(id),
+      ];
+      action(
+        el,
+        name,
+        (qty ? "Withdraw · " : "Reserved · ") + name,
+        menuItems,
+        choices[0]?.run,
+      );
+    }
+    if (!grid.childElementCount)
+      add(
+        stockPage,
+        "p",
+        "emptyVault",
+        query ? "No matches" : bankTab ? "Empty tab" : "Your vault is empty",
+      );
+    $("storeBag").disabled = !s.bag.some(Boolean);
+    $("storeGear").disabled = !Object.values(s.equipment).some(Boolean);
+  }
   function renderShop() {
     if (!counter) return;
     const scroll = stockPage.scrollTop;
     stockPage.replaceChildren();
-    $("ledgerTitle").textContent =
-      counter === "hearth" ? "Quayside grill" : merchants[counter].name;
-    $("pocket").hidden = counter === "hearth";
+    const banking = counter === "bank";
+    $("bankActions").hidden = $("bankTools").hidden = !banking;
+    $("ledgerTitle").textContent = banking
+      ? "Harbor bank"
+      : counter === "hearth"
+        ? "Quayside grill"
+        : merchants[counter].name;
+    $("pocket").hidden = banking || counter === "hearth";
     $("pocket").innerHTML = icon("coin", count(s, "coin")) + count(s, "coin");
-    if (counter === "hearth") grill();
+    if (banking) vault();
+    else if (counter === "hearth") grill();
     else store();
     stockPage.scrollTop = scroll;
   }
@@ -669,7 +813,12 @@ export function workshop({
     refresh,
     combatRefresh(drops) {
       health();
-      if (tab === "skills" || (drops && tab === "places")) render();
+      if (
+        tab === "skills" ||
+        (tab === "gear" && showingStats) ||
+        (drops && tab === "places")
+      )
+        render();
       if (tab === "combat") {
         const hp = page.querySelector(".pulse>span:last-child");
         hp.textContent = s.hp + " / " + maxHP(s);

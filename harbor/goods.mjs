@@ -667,6 +667,27 @@ const Cooking =
   dot(54, 55, 4, "brass", dark, 1.6);
 
 const art = {
+  bank:
+    shape("M5 23Q5 11 13 11H51Q59 11 59 23V52H5Z", "jade", ink, 3) +
+    shape("M5 24H59V31H5ZM7 47H57V52H7Z", "bronze") +
+    shape("M11 12H17V52H11ZM47 12H53V52H47Z", "brass", ink, 2) +
+    dot(32, 30, 12, "brass", ink, 2) +
+    line("M26 35L32 23L38 35", dark, 3) +
+    glint(25, 23, 4),
+  thrust:
+    at("translate(5 -5) scale(.98)", blade("dagger", true)) +
+    line("M24 17L38 4M45 29L60 14M13 37L4 46", ink, 5) +
+    line("M24 17L38 4M45 29L60 14M13 37L4 46", "#ffc475", 2.5),
+  slash:
+    shape("M7 5Q70 20 56 59Q55 28 7 5Z", "roast", ink, 2) +
+    at("rotate(-77 32 32)", blade("shortSword", true)),
+  balanced:
+    at("translate(-1 7) scale(.82)", buckler) +
+    at("translate(14 0) scale(.86)", blade("shortSword", true)),
+  guard:
+    buckler +
+    line("M17 34L28 44L49 20", ink, 8) +
+    line("M17 34L28 44L49 20", sun, 4),
   ...itemArt,
   Attack: blade("shortSword", true),
   Strength:

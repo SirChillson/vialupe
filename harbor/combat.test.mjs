@@ -91,6 +91,8 @@ test("skill XP stays independent, including fractional Vitality credit through s
   train(s, "Strength", 21);
   assert.equal(s.xp.Attack, 4);
   assert.equal(s.xp.Vitality, 32);
+  assert.equal(maxHP(s), 10);
+  train(s, "Defense", 48);
   assert.equal(maxHP(s), 11);
   assert.equal(s.hp, 11);
 });
@@ -275,7 +277,7 @@ test("guard, slash and thrust keep the wrists aligned, even during a simultaneou
       if (shield) equip(s, "shield");
       const sword = scene.getObjectByName(id),
         buckler = scene.getObjectByName("shield");
-      for (const style of ["Attack", "Strength"]) {
+      for (const style of Object.keys(weapons[id].moves)) {
         s.style = style;
         const previous = [];
         for (let frame = 0; frame <= 88; frame++) {
@@ -292,7 +294,7 @@ test("guard, slash and thrust keep the wrists aligned, even during a simultaneou
           const direction = V(0, 1, 0).applyQuaternion(sword.quaternion);
           if (!frame) assert.ok(direction.y < -0.2, "lowered at rest");
           if (frame === 19) {
-            if (style === "Attack" || id === "dagger")
+            if (weapons[id].moves[style][1] === "stab")
               assert.ok(direction.z > 0.9, "level the point before extending");
             else assert.ok(direction.z < 0, "cock the blade back");
           }

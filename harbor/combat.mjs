@@ -8,7 +8,8 @@ export const beasts = {
     name: "Wild boar",
     level: 3,
     hp: 9,
-    guard: 8,
+    guard: { stab: 7, slash: 9, crush: 8 },
+    type: "stab",
     attack: 7,
     max: 2,
     ticks: 5,
@@ -24,7 +25,8 @@ export const beasts = {
     name: "Old Tusk",
     level: 7,
     hp: 19,
-    guard: 13,
+    guard: { stab: 16, slash: 11, crush: 13 },
+    type: "stab",
     attack: 12,
     max: 3,
     ticks: 5,
@@ -55,12 +57,26 @@ const biteRange = 1.8;
 export function stats(s) {
   const w = wielded(s);
   const skill = (id) =>
-    rank(s.xp[id]) + 8 + (id === s.style ? styles[id].bonus : 0);
-  const bonus = s.equipment.offhand?.id === "shield" ? shield.defense : 0;
+    rank(s.xp[id]) +
+    8 +
+    (s.style === "Balanced" ? 1 : id === s.style ? styles[id].bonus : 0);
+  const defenses = {};
+  for (const type of ["stab", "slash", "crush"]) {
+    const bonus =
+      s.equipment.offhand?.id === "shield" ? shield.defenses[type] : 0;
+    defenses[type] = skill("Defense") * (64 + bonus);
+  }
+  const [move, type] = w.moves[s.style];
+  // A Strength level buys comparable sustained damage at every cadence.
+  // A heavy weapon commits more ticks and gets more damage per swing.
+  const scaled = ((skill("Strength") - 9) * w.ticks) / 12;
   return {
+    move,
+    type,
     attack: skill("Attack") * (64 + w.accuracy),
-    guard: skill("Defense") * (64 + bonus),
-    max: 1 + w.power + Math.floor((skill("Strength") - 9) / 3),
+    defenses,
+    guard: defenses.stab,
+    max: 1 + w.power + Math.round(scaled),
     ticks: w.ticks,
     reach: w.reach,
   };
@@ -78,10 +94,18 @@ export function train(s, style, dealt) {
   const before = maxHP(s);
   const units = dealt * 4 + s.vitalityRemainder;
   s.vitalityRemainder = units % 3;
-  const gains = [
-    gainXP(s, style, 4 * dealt),
-    gainXP(s, "Vitality", Math.floor(units / 3)),
-  ];
+  const gains = [];
+  if (style === "Balanced") {
+    // Rotate the leftover points so even one-damage hits conserve XP.
+    const melee = Object.keys(styles);
+    const total = 4 * dealt;
+    for (let i = 0; i < 3; i++) {
+      const extra = (i - s.sharedCursor + 3) % 3 < total % 3;
+      gains.push(gainXP(s, melee[i], Math.floor(total / 3) + Number(extra)));
+    }
+    s.sharedCursor = (s.sharedCursor + total) % 3;
+  } else gains.push(gainXP(s, style, 4 * dealt));
+  gains.push(gainXP(s, "Vitality", Math.floor(units / 3)));
   s.hp += maxHP(s) - before;
   return gains;
 }
@@ -199,10 +223,14 @@ export function encounter(s, nav, rng = Math.random) {
       if (inReach(point, m, hit.reach)) {
         const damage = Math.min(
           m.hp,
-          roll(rng, hit.attack, b.guard * 64, hit.max),
+          roll(rng, hit.attack, b.guard[hit.type] * 64, hit.max),
         );
         m.hp -= damage;
-        event("strike", { damage, gains: train(s, hit.style, damage) });
+        event("strike", {
+          damage,
+          contact: hit.type,
+          gains: train(s, hit.style, damage),
+        });
         if (!m.hp) {
           m.dead = now + 24;
           const drops = [];
@@ -223,7 +251,7 @@ export function encounter(s, nav, rng = Math.random) {
         ? 0
         : charge
           ? b.charge
-          : roll(rng, b.attack * 64, stats(s).guard, b.max);
+          : roll(rng, b.attack * 64, stats(s).defenses[b.type], b.max);
       s.hp = Math.max(0, s.hp - damage);
       // The accuracy contest already includes Defense, stance and shield.
       // Only a defended contact triggers a block. A dodge has no contact.

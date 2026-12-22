@@ -1,5 +1,7 @@
 # Obol harbor study
 
+[Progression and roadmap](ROADMAP.md) · [Required end-of-session review](AGENTS.md)
+
 Visit `/test/` with WebGL 2 enabled. Run `npm ci`, then `npm start` for the Eleventy development server. Use `npm test` for the Node checks and `npm run build` to refresh the tracked site, including both separate bundles.
 
 This is an independent movement and interaction prototype. It shares the self-hosted fonts and Three.js dependency with Obol. Quest progress, the last 34 entries of conversation history and a local purse belong only to TEST. It cannot access the main game’s accounts or inventory. The local profile uses `obol.port.player.v2`. The first session imports legacy appearance and oracle saves. Append to the catalogs or migrate indices to preserve selections.
@@ -124,3 +126,11 @@ baker.animate(timeSeconds, deltaSeconds, distanceMetres, running, waving)
 - `studio.mjs` lights the same avatar against a neutral background. The game camera continues to use the harbor lighting.
 
 Run `node --test harbor/characters.test.mjs` for the part catalog, attachment points, foot contact, joint solver and frame-rate checks.
+
+## Equipment, progression and banking
+
+- Use `progression.mjs` for ranks and thresholds. Award XP via `gainXP`. Check the cap before presenting a next-level target. Tune activities with `node harbor/balance.mjs` and review the results against the [roadmap](ROADMAP.md).
+- Define material requirements in `materials.mjs`. Use permanent item IDs, and a shared family key in `arsenal.mjs` when variants should recall a stance. The starter kit is an explicit grant list. For a new wearable, connect equipment validation, save restoration, the appropriate position in `fittings.mjs`, gear stats, icon, model and pose. Check two-handed swaps with a full bag.
+- Moves select a contact type and training skill. `combat.mjs` snapshots an outgoing swing, checks the matching defense at contact and caps damage to remaining HP before awarding XP. Balanced distributes rounding remainders across the three melee skills. Keep the catalog and the character's thrust or cut in sync.
+- `coffer.mjs` registers the quay bank. `workshop.mjs` opens the bank on confirmed arrival. `vault.mjs` validates transfers, quantities, tabs and placeholders. Only transfer commands cross that boundary. A future server must authorize the open station and close it on departure. Do not accept an inventory snapshot from the client.
+- Run `node --test harbor/{foundation,combat,world}.test.mjs` when changing these systems. Test banking, a reload, withdrawal, re-equipping and a stance change during a swing.

@@ -1,3 +1,4 @@
+import { coffer } from "./coffer.mjs";
 import { itemModel } from "./pickups.mjs";
 import { illumination } from "./illumination.mjs";
 import { air } from "./air.mjs";
@@ -633,10 +634,10 @@ export function port(scene) {
       r + 0.19,
     );
   }
+  coffer(scene, register, blocks);
   for (const [x, z, count] of [
     [-4.232, -6.282, 2],
     [-3.138, -6.383, 1],
-    [-4.675, -5.34, 1],
     [-4.581, -1.624, 1],
     [-3.55, 4.629, 2],
     [6.17, -5.28, 1],
