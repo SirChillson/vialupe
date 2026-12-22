@@ -1,11 +1,4 @@
-import {
-  cues,
-  scores,
-  spliceLoop,
-  beds,
-  surface,
-  falloff,
-} from "./catalog.mjs";
+import { cues, scores, spliceLoop, beds, falloff } from "./catalog.mjs";
 import { quay, arch } from "../town.mjs";
 
 const soften = (param, v, t, time = 0.035) => param.setTargetAtTime(v, t, time);
@@ -35,8 +28,7 @@ export function engine(context) {
     score = "aegean",
     nextUpdate = -1,
     nextCall = 4,
-    previousHalf,
-    lastStep = -1;
+    firstUpdate = true;
   const ear = { x: 0, y: 1.45, z: 0 };
   const bank = new Map(),
     voices = new Map();
@@ -84,8 +76,8 @@ export function engine(context) {
   function sound(key, point, volume = 1, channel = "effects", speed = 1) {
     if (!levels?.[channel] || levels.muted || context.state !== "running")
       return;
-    const { buffer } = load("foley");
-    if (!buffer) return; // Never replay a late cast or step.
+    const { buffer } = load("cues");
+    if (!buffer) return; // Never replay a late cue.
     const [offset, length, level] = cues[key];
     const src = context.createBufferSource(),
       gain = context.createGain();
@@ -98,9 +90,7 @@ export function engine(context) {
       gain.disconnect();
       if (point) dest.disconnect();
     };
-    const second =
-      ["stone", "wood", "earth"].includes(key) && Math.random() < 0.5;
-    src.start(0, offset + Number(second), length);
+    src.start(0, offset, length);
   }
   function sustain({ key, id = key, position, volume }, music) {
     const { buffer, region } = load(key, music || {});
@@ -187,47 +177,29 @@ export function engine(context) {
       voices.delete(id);
     }
   }
-  function update(position, camera, lights, motion, grounded) {
+  function update(position, camera, lights) {
     if (!levels || levels.muted || context.state !== "running") return;
     const now = context.currentTime;
-    if (now >= nextUpdate) {
-      const first = previousHalf === undefined;
-      nextUpdate = now + 0.04;
-      const listener = context.listener;
-      Object.assign(ear, {
-        x: position.x,
-        y: position.y + 1.45,
-        z: position.z,
-      });
-      positionAt(listener, ear, now, first);
-      // Project camera forward onto the ground. Zoom and roof avoidance
-      // must not pull the listener away from the character.
-      const e = camera.matrixWorld.elements;
-      const length = Math.hypot(e[8], e[10]) || 1;
-      if (listener.forwardX) {
-        soften(listener.forwardX, -e[8] / length, now);
-        soften(listener.forwardZ, -e[10] / length, now);
-      } else
-        listener.setOrientation(-e[8] / length, 0, -e[10] / length, 0, 1, 0);
-      load("foley");
-      ambience(position, lights.night.value, lights.fires);
-    }
-    const half = Math.floor(motion.phase * 2);
-    if (
-      grounded &&
-      previousHalf !== undefined &&
-      half !== previousHalf &&
-      motion.blend > 0.4 &&
-      now - lastStep > 0.19
-    ) {
-      sound(
-        surface(position.x, position.z),
-        null,
-        motion.blend * (0.79 + motion.run * 0.27),
-      );
-      lastStep = now;
-    }
-    previousHalf = half;
+    if (now < nextUpdate) return;
+    nextUpdate = now + 0.04;
+    const listener = context.listener;
+    Object.assign(ear, {
+      x: position.x,
+      y: position.y + 1.45,
+      z: position.z,
+    });
+    positionAt(listener, ear, now, firstUpdate);
+    firstUpdate = false;
+    // Project camera forward onto the ground. Zoom and roof avoidance
+    // must not pull the listener away from the character.
+    const e = camera.matrixWorld.elements;
+    const length = Math.hypot(e[8], e[10]) || 1;
+    if (listener.forwardX) {
+      soften(listener.forwardX, -e[8] / length, now);
+      soften(listener.forwardZ, -e[10] / length, now);
+    } else listener.setOrientation(-e[8] / length, 0, -e[10] / length, 0, 1, 0);
+    load("cues");
+    ambience(position, lights.night.value, lights.fires);
   }
   // Tones have an exact onset even while fetched assets are loading.
   function tone(dest, hz, end, volume, length, delay = 0, type = "sine") {

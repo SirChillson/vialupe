@@ -915,13 +915,7 @@ function frame(now) {
     );
     lightCycle();
     view.update(dt, position, sailing, shot);
-    sound.update(
-      position,
-      camera,
-      world.lights,
-      player.motion,
-      !sailing && !boarding,
-    );
+    sound.update(position, camera, world.lights);
     story.project();
     combat.project(time, camera, position, player);
     overlays(position);

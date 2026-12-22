@@ -1,4 +1,4 @@
-import { spring, riverCenter, quay, bridge, inTown } from "../town.mjs";
+import { spring, riverCenter, quay } from "../town.mjs";
 
 // Bring back the opening wave under the tail. Return to the first pluck after 42 bars
 // at 70 BPM. Leave room for the next wave to overlap the quiet cadence.
@@ -13,19 +13,16 @@ export const scores = {
 
 // Mono bank in seconds. Short margins isolate the transients from MP3 padding.
 export const cues = {
-  stone: [0, 0.45, 0.103],
-  wood: [2, 0.45, 0.12],
-  earth: [4, 0.45, 0.097],
-  float: [6, 0.85, 0.12],
-  net: [7, 0.85, 0.18],
-  grill: [8, 0.85, 0.13],
-  tap: [9, 0.3, 0.09],
-  bird: [10, 1.65, 0.034],
-  gull: [12, 1.7, 0.038],
-  creak: [14, 1.75, 0.037],
-  miss: [16, 0.6, 0.15],
-  hit: [17, 0.6, 0.36],
-  block: [18, 0.6, 0.38],
+  float: [0, 0.85, 0.12],
+  net: [1, 0.85, 0.18],
+  grill: [2, 0.85, 0.13],
+  tap: [3, 0.3, 0.09],
+  bird: [4, 1.65, 0.034],
+  gull: [6, 1.7, 0.038],
+  creak: [8, 1.75, 0.037],
+  miss: [10, 0.6, 0.15],
+  hit: [11, 0.6, 0.36],
+  block: [12, 0.6, 0.38],
 };
 export const defaults = {
   music: 58,
@@ -62,11 +59,6 @@ export function spliceLoop(buffer, { seconds, overlap = 0.65 } = {}) {
     }
   }
   return { loopStart: n / rate, loopEnd: (period + n) / rate };
-}
-
-export function surface(x, z) {
-  if (x < quay.west || (bridge(x, z) && z > 0)) return "wood";
-  return inTown(x, z) || bridge(x, z) ? "stone" : "earth";
 }
 
 export function falloff(ear, source, near, far) {

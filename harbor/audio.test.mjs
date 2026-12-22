@@ -7,7 +7,7 @@ import {
   scores,
   settings,
   spliceLoop,
-  surface,
+  cues,
 } from "./audio/catalog.mjs";
 import { river, riverCenter, spring } from "./town.mjs";
 
@@ -76,12 +76,13 @@ test("changing distance and light selects local ambience and removes stowed torc
   assert.equal(f(4), 0.5);
   assert.equal(f(7), 0);
 });
-test("footfalls match the quay, piers, countryside and two different bridge decks", () => {
-  assert.equal(surface(0, 0), "stone");
-  assert.equal(surface(-8, 0.29), "wood");
-  assert.equal(surface(62, 0), "earth");
-  assert.equal(surface(river.x, river.crossings[0]), "stone");
-  assert.equal(surface(river.x, river.crossings[1]), "wood");
+test("the compact effects bank keeps each cue inside its own time slot", () => {
+  const slots = Object.values(cues).sort(([a], [b]) => a - b);
+  assert.equal(slots[0][0], 0);
+  for (const [i, [offset, length]] of slots.entries()) {
+    const end = slots[i + 1]?.[0] ?? 13;
+    assert.ok(length > 0 && offset + length <= end);
+  }
 });
 test("mixer preferences keep real zeros and recover from missing or malformed entries", () => {
   assert.deepEqual(settings(), defaults);
