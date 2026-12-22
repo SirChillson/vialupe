@@ -406,15 +406,20 @@ export function workshop({
     if (showingStats) {
       const rolls = stats(s);
       const table = add(worn, "div", "gearStats");
-      add(table, "h2", "", "Equipment");
+      add(table, "h2", "", "Gear bonuses");
+      const bonus = (key) => {
+        const n = rolls.bonuses[key];
+        return n > 0 ? "+" + n : String(n);
+      };
       for (const [name, value] of [
+        ["Attack", bonus("attack")],
+        ["Damage", bonus("damage")],
+        ["Stab defense", bonus("stab")],
+        ["Slash defense", bonus("slash")],
+        ["Crush defense", bonus("crush")],
         ["Strike", rolls.type],
         ["Interval", (rolls.ticks * 0.6).toFixed(1) + "s"],
         ["Max hit", rolls.max],
-        ["Attack roll", rolls.attack],
-        ["Stab guard", rolls.defenses.stab],
-        ["Slash guard", rolls.defenses.slash],
-        ["Crush guard", rolls.defenses.crush],
       ]) {
         const row = add(table, "div", "");
         add(row, "span", "", name);

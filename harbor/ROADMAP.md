@@ -68,4 +68,8 @@ Plan for 24 skills with room for four more. Only show playable skills.
 
 These are cumulative seeded medians. Work samples use 30 runs, 22 cargo spaces and 30 seconds per trip. Combat samples use 10 runs, a shield, regular boars, four ticks between kills and a minute per 24 supplied chops. Balanced takes about 5.38 hours per skill to 20. Focused Attack slows down as damage stays flat. Test it again with upgrades. Supply acquisition and real player travel still need field testing.
 
+## Session review • Equipment clarity
+
+Equipment shows signed Attack, damage and defense bonuses from the worn gear. Keep raw combat rolls internal. A shield can be worn alone or with a one-handed weapon and stays equipped when the weapon is removed. Two-handed weapons still need both hands. Coverage includes save restoration, full bags, unarmed defense and forearm placement on all three builds. The combat formulas and progression targets are unchanged.
+
 **Next priority — the first Bone upgrade.** Let a harbor carver shape a boar tusk into a Bone Pugio or a bone-bound Clava. Require Attack 4 to wield them. Pair the existing stab-friendly boar with a shoreline crab vulnerable to crush. Measure time to the first upgrade and whether swapping weapons changes the outcome enough to notice. Keep this playable before expanding the catalog.

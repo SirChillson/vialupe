@@ -84,7 +84,7 @@ export const shield = {
   material: "wood",
   slot: "offhand",
   defenses: { stab: 24, slash: 26, crush: 18 },
-  about: "Strapped willow planks. Requires a one-handed weapon.",
+  about: "Willow planks strapped to your forearm. Leaves your sword hand free.",
 };
 export const kit = ["dagger", "shortSword", "longSword", "shield"];
 export const arms = Object.fromEntries(
@@ -104,9 +104,9 @@ export const arms = Object.fromEntries(
             (w.ticks * 0.6).toFixed(1) +
             "s · +" +
             w.accuracy +
-            " accuracy · +" +
+            " Attack · +" +
             w.power +
-            " power.",
+            " damage.",
         },
       ];
     },
@@ -140,8 +140,6 @@ export function equip(s, index, remove) {
   if (!key) return "You can’t equip that.";
   const error = equipError(s, arms[item?.id]);
   if (error) return error;
-  if (item?.id === "shield" && wielded(s).hands !== 1)
-    return "Equip a one-handed weapon first.";
   if (item && key === "offhand" && wielded(s).hands === 2)
     return "The longsword takes both hands.";
   const gear = { ...s.equipment, [key]: item },
@@ -149,10 +147,7 @@ export function equip(s, index, remove) {
   if (item) bag[index] = null;
   const displaced = [s.equipment[key]];
   const hands = weapons[gear.weapon?.id ?? "fists"].hands;
-  if (
-    gear.offhand &&
-    (hands === 2 || (!hands && gear.offhand.id === "shield"))
-  ) {
+  if (gear.offhand && hands === 2) {
     displaced.push(gear.offhand);
     gear.offhand = null;
   }

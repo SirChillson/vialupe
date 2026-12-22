@@ -49,8 +49,7 @@ test("wood kit migrates once and waits for room on full saves", () => {
 });
 test("one-handers accept a shield, changing hands is lossless and capacity checked", () => {
   const s = ready();
-  assert.ok(equip(s, "shield").error);
-  for (const id of ["dagger", "shield", "shortSword"])
+  for (const id of ["shield", "dagger", "shortSword"])
     assert.ifError(equip(s, id).error);
   assert.equal(s.equipment.offhand.id, "shield");
   for (let i = 0; i < 28; i++) s.bag[i] ??= { id: "fish", qty: 1 };
@@ -67,10 +66,42 @@ test("one-handers accept a shield, changing hands is lossless and capacity check
   assert.deepEqual(readLife(s), s);
   assert.ifError(equip(s, "dagger").error);
   assert.ifError(equip(s, "shield").error);
+  s.bag[s.bag.indexOf(null)] = { id: "fish", qty: 1 };
   assert.ok(act(s, { type: "unequip", id: "dagger" }).error);
   s.bag[get(s, "fish")] = null;
   assert.ifError(act(s, { type: "unequip", id: "dagger" }).error);
-  assert.deepEqual(s.equipment, { weapon: null, offhand: null });
+  assert.deepEqual(s.equipment, {
+    weapon: null,
+    offhand: { id: "shield", qty: 1 },
+  });
+  assert.deepEqual(readLife(s), s);
+});
+
+test("gear bonuses exclude player levels and shield-only combat keeps unarmed attacks", () => {
+  const s = ready();
+  const bare = stats(s);
+  assert.ifError(equip(s, "shield").error);
+  const guarded = stats(readLife(s));
+  assert.equal(guarded.attack, bare.attack);
+  assert.equal(guarded.type, "crush");
+  assert.ok(guarded.defenses.stab > bare.defenses.stab);
+  assert.deepEqual(guarded.bonuses, {
+    attack: 0,
+    damage: 0,
+    stab: 24,
+    slash: 26,
+    crush: 18,
+  });
+  assert.ifError(equip(s, "shortSword").error);
+  s.xp.Attack = 10000;
+  s.style = "Defense";
+  assert.deepEqual(stats(s).bonuses, {
+    attack: 18,
+    damage: 2,
+    stab: 24,
+    slash: 26,
+    crush: 18,
+  });
 });
 test("skill XP stays independent, including fractional Vitality credit through saves", () => {
   let s = ready("shortSword");
@@ -631,53 +662,54 @@ test("the cutting edge leads the last part of a slash", () => {
 });
 
 test("the shield rides the forearm from a running carry through a block", () => {
-  for (const build of [0, 1, 2]) {
-    const scene = group(),
-      pose = armory(scene),
-      actor = citizen(scene, { build }, { ground: false });
-    const s = ready("shortSword");
-    equip(s, "shield");
-    actor.root.position.set(-3, 1, 6);
-    actor.root.rotation.y = 1.2;
-    const shield = scene.getObjectByName("shield");
-    const band = shield.getObjectByName("Forearm strap");
-    const { joint, fore, wrist } = actor.rig.arms[1];
-    for (let i = 0; i < 150; i++) {
-      const t = i / 60;
-      const speed = i < 20 || i >= 90 ? 0 : i < 50 ? 1.64 : 3.92;
-      actor.animate(t, 1 / 60, speed / 60, speed > 2);
-      pose(actor, s, t, {
-        guard: 1 - Math.exp(-14 * Math.max(0, t - 1.5)),
-        style: "Defense",
-        block: t - 1.85,
-        swing: 10,
-        hurt: 10,
-      });
-      const elbow = fore.getWorldPosition(V()),
-        pivot = wrist.getWorldPosition(V());
-      const shoulder = joint.getWorldPosition(V());
-      if (i < 90) {
-        const spread =
-          actor.root.worldToLocal(elbow.clone()).x -
-          actor.root.worldToLocal(shoulder).x;
+  for (const weapon of [null, "shortSword"])
+    for (const build of [0, 1, 2]) {
+      const scene = group(),
+        pose = armory(scene),
+        actor = citizen(scene, { build }, { ground: false });
+      const s = ready(weapon);
+      equip(s, "shield");
+      actor.root.position.set(-3, 1, 6);
+      actor.root.rotation.y = 1.2;
+      const shield = scene.getObjectByName("shield");
+      const band = shield.getObjectByName("Forearm strap");
+      const { joint, fore, wrist } = actor.rig.arms[1];
+      for (let i = 0; i < 150; i++) {
+        const t = i / 60;
+        const speed = i < 20 || i >= 90 ? 0 : i < 50 ? 1.64 : 3.92;
+        actor.animate(t, 1 / 60, speed / 60, speed > 2);
+        pose(actor, s, t, {
+          guard: 1 - Math.exp(-14 * Math.max(0, t - 1.5)),
+          style: "Defense",
+          block: t - 1.85,
+          swing: 10,
+          hurt: 10,
+        });
+        const elbow = fore.getWorldPosition(V()),
+          pivot = wrist.getWorldPosition(V());
+        const shoulder = joint.getWorldPosition(V());
+        if (i < 90) {
+          const spread =
+            actor.root.worldToLocal(elbow.clone()).x -
+            actor.root.worldToLocal(shoulder).x;
+          assert.ok(
+            Math.abs(spread) < 0.08,
+            "carry elbow stays close to the ribs",
+          );
+        }
+        const e = shield.worldToLocal(elbow),
+          w = shield.worldToLocal(pivot);
         assert.ok(
-          Math.abs(spread) < 0.08,
-          "carry elbow stays close to the ribs",
+          w.x < band.position.x && e.x > band.position.x,
+          "strap sits between wrist and elbow",
         );
+        for (const point of [w, e])
+          assert.ok(
+            Math.hypot(point.y, point.z) < 0.003,
+            "forearm stays on the grip and strap axis",
+          );
       }
-      const e = shield.worldToLocal(elbow),
-        w = shield.worldToLocal(pivot);
-      assert.ok(
-        w.x < band.position.x && e.x > band.position.x,
-        "strap sits between wrist and elbow",
-      );
-      for (const point of [w, e])
-        assert.ok(
-          Math.hypot(point.y, point.z) < 0.003,
-          "forearm stays on the grip and strap axis",
-        );
     }
-  }
 });
 
 test("arm swing follows the opposite knee and ankle through the stride", () => {

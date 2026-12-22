@@ -371,7 +371,7 @@ export function armory(scene) {
       shield = s.equipment.offhand?.id === "shield";
     for (const [key, g] of Object.entries(parts))
       g.visible = !m.busy && (key === id || (key === "shield" && shield));
-    if (m.busy || (!id && m.guard < 0.001)) return;
+    if (m.busy || (!id && !shield && m.guard < 0.001)) return;
 
     const weapon = wielded(s);
     const big = weapon.hands === 2;
@@ -485,15 +485,17 @@ export function armory(scene) {
             (1 - swing.settle)) *
         (1 - bind);
     edge.applyAxisAngle(axis, mix(1.38, Math.PI / 2 + roll, guard));
-    const hand = reach(
-      arms[0],
-      spot(blade),
-      axis,
-      id ? 0.027 : 0.006,
-      flare,
-      !!id,
-      1 - guard,
-    );
+    const hand =
+      (id || guard > 0) &&
+      reach(
+        arms[0],
+        spot(blade),
+        axis,
+        id ? 0.027 : 0.006,
+        flare,
+        !!id,
+        1 - guard,
+      );
     if (id) mount(parts[id], hand, axis, edge);
     if (big) {
       reach(

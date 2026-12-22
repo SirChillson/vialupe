@@ -292,12 +292,7 @@ export function readLife(raw) {
   if (good(weapon) && items[weapon.id].slot === "weapon")
     s.equipment.weapon = { id: weapon.id, qty: 1 };
   const hand = raw.equipment?.offhand;
-  if (
-    good(hand) &&
-    items[hand.id].slot === "offhand" &&
-    wielded(s).hands !== 2 &&
-    (hand.id !== "shield" || wielded(s).hands === 1)
-  )
+  if (good(hand) && items[hand.id].slot === "offhand" && wielded(s).hands !== 2)
     s.equipment.offhand = { id: hand.id, qty: 1 };
   recallStyle(s);
   // One gift for pre-equipment saves, even with every bag slot full.

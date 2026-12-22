@@ -60,11 +60,12 @@ export function stats(s) {
     rank(s.xp[id]) +
     8 +
     (s.style === "Balanced" ? 1 : id === s.style ? styles[id].bonus : 0);
+  const bonuses = { attack: w.accuracy, damage: w.power };
   const defenses = {};
   for (const type of ["stab", "slash", "crush"]) {
-    const bonus =
+    bonuses[type] =
       s.equipment.offhand?.id === "shield" ? shield.defenses[type] : 0;
-    defenses[type] = skill("Defense") * (64 + bonus);
+    defenses[type] = skill("Defense") * (64 + bonuses[type]);
   }
   const [move, type] = w.moves[s.style];
   // A Strength level buys comparable sustained damage at every cadence.
@@ -73,10 +74,11 @@ export function stats(s) {
   return {
     move,
     type,
-    attack: skill("Attack") * (64 + w.accuracy),
+    bonuses,
+    attack: skill("Attack") * (64 + bonuses.attack),
     defenses,
     guard: defenses.stab,
-    max: 1 + w.power + Math.round(scaled),
+    max: 1 + bonuses.damage + Math.round(scaled),
     ticks: w.ticks,
     reach: w.reach,
   };
