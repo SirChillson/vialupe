@@ -27,7 +27,7 @@ import { errand } from "./breakfast.mjs";
 import { icon } from "./goods.mjs";
 
 function run(s, type, id, details = {}) {
-  const result = act(s, { type, id, ...details });
+  const result = act(s, { type, id, ...details }, () => 0);
   assert.ifError(result.error);
   return result;
 }
@@ -254,7 +254,7 @@ test("storage failures leave a playable session", () => {
 
 test("settle only confirmed work and interpolate the bar between beats", () => {
   const s = createLife(),
-    clock = workClock(s);
+    clock = workClock(s, () => 0);
   clock.advance(7);
   clock.start({ spot: "shallows" }, 8);
   assert.equal(clock.advance(11).length, 0);
@@ -277,8 +277,8 @@ test("settle only confirmed work and interpolate the bar between beats", () => {
 test("irregular updates and single ticks give identical results through a change of shoal", () => {
   const a = createLife(),
     b = createLife();
-  const x = workClock(a),
-    y = workClock(b);
+  const x = workClock(a, () => 0),
+    y = workClock(b, () => 0);
   for (const c of [x, y]) c.start({ spot: "shallows" });
   const heard = [];
   for (let i = 1; i <= 155; i++) heard.push(...x.advance(i));
@@ -289,7 +289,7 @@ test("irregular updates and single ticks give identical results through a change
 });
 test("discarding equipment before the catch cannot earn XP", () => {
   const s = createLife(),
-    clock = workClock(s);
+    clock = workClock(s, () => 0);
   clock.start({ spot: "shallows" });
   clock.advance(6);
   run(s, "drop", null, { index: 0, point: [0, 0] });

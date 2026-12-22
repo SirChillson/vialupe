@@ -84,6 +84,16 @@ Select the ripples by the inner pier to use the free line. Follow the gold fish 
 - `breakfast.mjs` supplies the conversations and journal objectives. The legal choices and one-time credit are in the simulation. Entrusted coins are quest state and cannot be spent at a shop.
 - `profile.mjs` persists one snapshot of the local player. For network play move the clock, travel, proximity checks, stock, quest validation, payouts and item ownership to the server. Ground items currently belong to one save. They will need world IDs and ownership rules before players share a map.
 
+### Skill checks and tuning
+
+The health orb reads current HP and the Vitality cap from the same state as the combat tab. Keep it in sync through `refresh` for inventory actions and `combatRefresh` for damage, recovery and level changes. Combat has its own opposed accuracy and guard rolls in `combat.mjs`.
+
+- For a new resource or dish, add a rule to `waters` or `recipes` in `livelihood.mjs`. Set the unlock `level`, starting percentage `base`, unmodified guaranteed level `mastery` above the unlock, `ticks`, `xp` and any `cost`. List compatible tools from weakest to strongest. A tool can have `work: { Fishing: { points: 4, ticks: -1 } }`. A station entry under an activity's `stations` accepts the same two modifiers. Pass its registered ID from the arrival handler.
+- `skill-check.mjs` interpolates linearly from base to 100%, rounds to a whole percent, adds percentage points and clamps the result. Duration has a floor of one tick. The level gate always applies. Inspect a fishing spot or choose Recipe at the grill to see the current chance from `workPlan`.
+- For a new skill, register it in `skills` and add an `activities` entry with its rules, output and result key. Configure any required tools, full-bag message, failure product or special reward. Start the clock with `{type, id, station, once}` on arrival. Add the matching result copy and visuals to the presenter. Keep rolls, costs and XP in the simulation.
+- Every completed attempt spends its inputs. Only successes award XP. The cast animation previews a single draw during the haul. Canceling leaves that draw pending at the same spot for the session. Only completion settles the bag and advances successful catch counters. In multiplayer the server should keep the draw private and send the hook cue and final result.
+- Run `node --test harbor/{skill-check,livelihood}.test.mjs` after tuning. Compare expected catches per minute using `100 × probability / ticks` at 600 ms per tick, before shoal bonuses. Check the time to a first meal as well as XP per minute.
+
 ## Adding an interaction
 
 1. Give a new speaker a stable key in `residents` and a public name, role, opening line, examine line and question/answer pairs. Place them using `local` in `port.mjs`. The portrait uses the same model as the world. New fixtures can use `part` or `tag`. Batch their meshes separately from the street to let the picker distinguish objects.

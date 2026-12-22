@@ -496,6 +496,24 @@ const itemArt = {
   shortSword: blade("shortSword"),
   longSword: blade("longSword"),
   shield: buckler,
+  ash:
+    shape(
+      "M4 46L11 39L16 37L22 26L30 23L40 25L47 36L54 38L61 47L52 51L36 55L23 53L11 51Z",
+      "#817b82",
+      ink,
+      3,
+    ) +
+    facet(
+      "M6 46L13 39L17 38L23 27L31 24L39 26L32 30L36 34L25 33L26 38L17 39L21 43Z",
+      "#e7dcd0",
+    ) +
+    facet("M26 51L37 43L42 45L48 37L55 41L58 47L40 52Z", "#524953") +
+    shape("M22 26L21 19L27 14L40 19L39 28L31 31Z", "#413c47") +
+    facet("M22 20L27 15L38 19L31 23Z", "#aba6a4") +
+    line("M23 23L29 26L32 25M36 26L38 22M42 40L48 38", "#ff8338", 2.5) +
+    line("M17 46L21 45M30 41L34 40", sun, 2) +
+    dot(42, 12, 2.3, "#ffbd4c", dark, 1) +
+    dot(18, 10, 1.7, "#ff8d51", ink, 1),
   pork: cut(false),
   chop: cut(true),
   tusk:

@@ -7,15 +7,17 @@ function ease(f, a, b) {
 
 // One continuous cast per work cycle. The simulation owns its duration,
 // cost and reward. Every pose returns to the same ready position at f=1.
-export function castMotion(tool, f, t) {
+export function castMotion(tool, f, t, hooked = true) {
   const ramp = (a, b) => ease(f, a, b);
   const pulse = (a, b, c, d) => ramp(a, b) * (1 - ramp(c, d));
   const windup = pulse(0, 0.102, 0.105, 0.196);
   const cast = pulse(0.096, 0.214, 0.235, 0.385);
   const flight = clamp((f - 0.17) / 0.192, 0, 1);
+  // Empty casts get a nibble and a light retrieve, without a hard hook set.
   const bite =
-    pulse(0.596, 0.631, 0.636, 0.67) + 0.45 * pulse(0.51, 0.532, 0.54, 0.56);
-  const strike = pulse(0.627, 0.702, 0.718, 0.829);
+    (hooked ? 1 : 0) * pulse(0.596, 0.631, 0.636, 0.67) +
+    0.45 * pulse(0.51, 0.532, 0.54, 0.56);
+  const strike = (hooked ? 1 : 0.26) * pulse(0.627, 0.702, 0.718, 0.829);
   const haul = ramp(0.713, 0.966);
   const lift = pulse(0.782, 0.909, 0.921, 1);
   const out = ramp(0.175, 0.356) * (1 - haul);

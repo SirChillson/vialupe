@@ -2,7 +2,7 @@ import { soundClient } from "./audio/client.mjs";
 import { hunt } from "./hunt.mjs";
 import { floorY } from "./town.mjs";
 import { chat } from "./chat.mjs";
-import { waters } from "./livelihood.mjs";
+import { waters, workPlan } from "./livelihood.mjs";
 import { profile } from "./profile.mjs";
 import { workshop } from "./workshop.mjs";
 import { createTravel, pier } from "./travel.mjs";
@@ -420,7 +420,12 @@ function choose(entry) {
       break;
     case "examine": {
       const n = world.targets.get(id);
-      say(n.examine, n.name);
+      let info = n.examine;
+      if (Object.hasOwn(waters, id)) {
+        const { error, chance } = workPlan(account.life, "catch", id);
+        info += " " + (error || chance + "% chance per cast.");
+      }
+      say(info, n.name);
       break;
     }
     case "board":

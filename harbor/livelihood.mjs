@@ -1,8 +1,14 @@
+import { skillCheck, succeeds } from "./skill-check.mjs";
 import { arms, kit, equip, styles, wielded } from "./arsenal.mjs";
 // Content and simulation in world ticks. Renderer, clock and DOM live outside this file.
 export const capacity = 28;
 export const items = {
   ...arms,
+  ash: {
+    name: "Ash",
+    stack: true,
+    about: "The cat has withdrawn his offer to help with the washing-up.",
+  },
   pork: {
     name: "Boar cut",
     about: "A thick cut of wild pork. Roast it at the quayside grill.",
@@ -34,11 +40,13 @@ export const items = {
   },
   rod: {
     name: "Reed rod",
+    work: { Fishing: { points: 4, ticks: -1 } },
     about:
-      "Catches mullet. Replaces the handline automatically and saves one tick per cast.",
+      "For sardines and mullet. Faster than a handline, with a better hook.",
   },
   net: {
     name: "Weighted net",
+    work: { Fishing: { points: 8, ticks: -2 } },
     about:
       "Unfurls at the cove for octopus. The fastest way to catch sardines.",
   },
@@ -94,6 +102,8 @@ export const waters = {
     name: "Inner pier",
     catch: "fish",
     level: 1,
+    base: 70,
+    mastery: 4,
     gear: ["line", "rod", "net"],
     ticks: 7,
     xp: 12,
@@ -104,6 +114,8 @@ export const waters = {
     name: "Outer pilings",
     catch: "mullet",
     level: 2,
+    base: 51,
+    mastery: 9,
     gear: ["rod"],
     cost: { bait: 1 },
     ticks: 8,
@@ -115,6 +127,8 @@ export const waters = {
     name: "Potter’s cove",
     catch: "octopus",
     level: 4,
+    base: 22,
+    mastery: 14,
     gear: ["net"],
     ticks: 9,
     xp: 40,
@@ -123,10 +137,31 @@ export const waters = {
   },
 };
 export const recipes = {
-  chop: { level: 1, cost: { pork: 1 }, ticks: 5, xp: 15 },
-  grilled: { level: 1, cost: { fish: 1 }, ticks: 4, xp: 12 },
-  roast: { level: 2, cost: { mullet: 1, thyme: 1 }, ticks: 5, xp: 24 },
-  skewer: { level: 4, cost: { octopus: 1, thyme: 1 }, ticks: 6, xp: 42 },
+  chop: { level: 1, base: 70, mastery: 6, cost: { pork: 1 }, ticks: 5, xp: 15 },
+  grilled: {
+    level: 1,
+    base: 80,
+    mastery: 4,
+    cost: { fish: 1 },
+    ticks: 4,
+    xp: 12,
+  },
+  roast: {
+    level: 2,
+    base: 65,
+    mastery: 9,
+    cost: { mullet: 1, thyme: 1 },
+    ticks: 5,
+    xp: 24,
+  },
+  skewer: {
+    level: 4,
+    base: 55,
+    mastery: 12,
+    cost: { octopus: 1, thyme: 1 },
+    ticks: 6,
+    xp: 42,
+  },
 };
 export const merchants = {
   fish: {
@@ -297,31 +332,99 @@ export function quote(s, shop, id, selling) {
 }
 const spots = Object.keys(waters);
 export const shoal = (t) => spots[Math.floor(t / 50) % spots.length];
-export function gear(s, spot) {
-  return waters[spot].gear.filter((id) => count(s, id)).at(-1);
+// The world selects the station. Commands name a task, never a bonus or result.
+const activities = {
+  catch: {
+    skill: "Fishing",
+    rules: waters,
+    output: (rule) => rule.catch,
+    result: "caught",
+    reward: fishingReward,
+    missingTool: (rule) =>
+      "Get a " + items[rule.gear[0]].name.toLowerCase() + " at the fish stall.",
+    full: "Bag full. Sell your catch at the fish stall.",
+  },
+  cook: {
+    skill: "Cooking",
+    rules: recipes,
+    result: "cooked",
+    failure: "ash",
+    defaultStation: "hearth",
+    stations: { hearth: { points: 0 } },
+  },
+};
+
+export function workPlan(s, type, id, station) {
+  const activity = Object.hasOwn(activities, type) && activities[type];
+  if (!activity || !Object.hasOwn(activity.rules, id))
+    return { error: "Unknown task." };
+  const { skill, rules, stations, defaultStation } = activity;
+  const site = station ?? defaultStation;
+  if (site != null && (!stations || !Object.hasOwn(stations, site)))
+    return { error: "You can’t do that here." };
+  const rule = rules[id];
+  const tool = rule.gear?.findLast((key) => count(s, key));
+  const check = skillCheck(
+    rule,
+    rank(s.xp[skill]),
+    items[tool]?.work?.[skill],
+    stations?.[site],
+  );
+  let error;
+  if (!check.unlocked)
+    error = "Requires " + skill + " level " + rule.level + ".";
+  else if (rule.gear && !tool) error = activity.missingTool(rule);
+  else {
+    for (const [key, n] of Object.entries(rule.cost ?? {})) {
+      if (count(s, key) < n) {
+        error = "Missing " + items[key].name.toLowerCase() + ".";
+        break;
+      }
+    }
+    if (!error && activity.full && used(s) === capacity) error = activity.full;
+  }
+  return { ...check, skill, tool, error };
 }
-export function requirement(s, spot, dish) {
-  const w = Object.hasOwn(waters, spot) ? waters[spot] : null,
-    rule = w || (Object.hasOwn(recipes, dish) ? recipes[dish] : null);
-  const skill = w ? "Fishing" : "Cooking";
-  if (!rule) return "Unknown task.";
-  if (rank(s.xp[skill]) < rule.level)
-    return "Requires " + skill + " level " + rule.level + ".";
-  if (w && !gear(s, spot))
-    return (
-      "Get a " + items[w.gear[0]].name.toLowerCase() + " at the fish stall."
-    );
-  for (const [id, n] of Object.entries(rule.cost ?? {}))
-    if (count(s, id) < n)
-      return "Missing " + items[id].name.toLowerCase() + ".";
-  if (w && used(s) === capacity)
-    return "Bag full. Sell your catch at the fish stall.";
+
+function taskPlan(s, spot, dish) {
+  return spot ? workPlan(s, "catch", spot) : workPlan(s, "cook", dish);
 }
-export function duration(s, spot, dish) {
-  if (!waters[spot]) return recipes[dish].ticks;
-  const tool = gear(s, spot);
-  return waters[spot].ticks - (tool === "net" ? 2 : tool === "rod" ? 1 : 0);
+export const gear = (s, spot) => workPlan(s, "catch", spot).tool;
+export const requirement = (s, spot, dish) => taskPlan(s, spot, dish).error;
+export const duration = (s, spot, dish) => taskPlan(s, spot, dish).ticks;
+
+function fishingReward(s, id, w) {
+  const feeding = shoal(s.tick) === id;
+  s.casts++;
+  const pearl = feeding && s.casts % 7 === 0;
+  const bonus = feeding && !exchange(s, {}, { [pearl ? "pearl" : w.catch]: 1 });
+  const xp = w.xp + (feeding ? w.xp / 2 : 0) + (s.fed ? w.xp / 4 : 0);
+  if (s.fed) s.fed--;
+  return {
+    xp,
+    quantity: bonus && !pearl ? 2 : 1,
+    pearl: !!(bonus && pearl),
+  };
 }
+
+function attempt(s, { type, id, station }, rng) {
+  const plan = workPlan(s, type, id, station);
+  if (plan.error) return { error: plan.error };
+  const activity = activities[type];
+  const rule = activity.rules[id];
+  const success = succeeds(plan, rng());
+  const output = success ? (activity.output?.(rule) ?? id) : activity.failure;
+  const error = exchange(s, rule.cost, output ? { [output]: 1 } : {});
+  if (error) return { error };
+  if (!success) return { failed: true, residue: output };
+  const reward = activity.reward?.(s, id, rule) ?? {};
+  return {
+    [activity.result]: output,
+    ...reward,
+    ...gainXP(s, activity.skill, reward.xp ?? rule.xp),
+  };
+}
+
 export function gainXP(s, skill, n) {
   const before = rank(s.xp[skill]);
   s.xp[skill] += n;
@@ -330,8 +433,9 @@ export function gainXP(s, skill, n) {
 }
 // A command either returns an error without modifying state or commits once.
 // World proximity is checked by the session before work begins.
-export function act(s, c) {
+export function act(s, c, rng = Math.random) {
   const { type, id, shop, index } = c;
+  if (Object.hasOwn(activities, type)) return attempt(s, c, rng);
   const slot = Number.isInteger(index) ? s.bag[index] : null;
   switch (type) {
     case "buy":
@@ -432,36 +536,6 @@ export function act(s, c) {
       settle(s);
       if (healed) return { text: "You recover " + healed + " health." };
       return { text: "+25% Fishing XP for the next " + s.fed + " catches." };
-    }
-    case "catch": {
-      const w = waters[id];
-      if (!Object.hasOwn(waters, id))
-        return { error: "Choose a fishing spot." };
-      const reason = requirement(s, id);
-      if (reason) return { error: reason };
-      const feeding = shoal(s.tick) === id;
-      const pearl = feeding && (s.casts + 1) % 7 === 0;
-      const error = exchange(s, w.cost, { [w.catch]: 1 });
-      if (error) return { error };
-      s.casts++;
-      const bonus =
-        feeding && !exchange(s, {}, { [pearl ? "pearl" : w.catch]: 1 });
-      const xp = w.xp + (feeding ? w.xp / 2 : 0) + (s.fed ? w.xp / 4 : 0);
-      if (s.fed) s.fed--;
-      return {
-        caught: w.catch,
-        quantity: bonus && !pearl ? 2 : 1,
-        pearl: !!(bonus && pearl),
-        ...gainXP(s, "Fishing", xp),
-      };
-    }
-    case "cook": {
-      const recipe = recipes[id];
-      if (!Object.hasOwn(recipes, id)) return { error: "Choose a recipe." };
-      const error =
-        requirement(s, null, id) || exchange(s, recipe.cost, { [id]: 1 });
-      if (error) return { error };
-      return { cooked: id, ...gainXP(s, "Cooking", recipe.xp) };
     }
     case "breakfast": {
       const links = {

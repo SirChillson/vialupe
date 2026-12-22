@@ -12,7 +12,7 @@ import {
   quote,
   threshold,
   rank,
-  requirement,
+  workPlan,
   skills,
   maxHP,
 } from "./livelihood.mjs";
@@ -161,13 +161,10 @@ export function workshop({
     if (tab === "skills") render();
     return true;
   }
-  function start(spot, dish, once = false) {
-    const { error } = clock.start(
-      { spot, dish, once },
-      travel.snapshot.at / BEAT,
-    );
+  function start(command) {
+    const { error } = clock.start(command, travel.snapshot.at / BEAT);
     if (error) {
-      if (dish) slip.textContent = error;
+      if (command.type === "cook") slip.textContent = error;
       else say(error);
       return;
     }
@@ -175,7 +172,7 @@ export function workshop({
     if (tab === "skills") render();
   }
   function arrive({ id, verb }) {
-    if (verb === "fish") start(id);
+    if (verb === "fish") start({ type: "catch", id });
     if (verb === "trade") popup(id);
     if (verb === "cook") popup("hearth");
     if (verb === "pickup")
@@ -183,7 +180,15 @@ export function workshop({
   }
   function complete(r) {
     if (r.error) say(r.error);
-    else {
+    else if (r.failed) {
+      account.save();
+      if (r.residue === "ash") {
+        const summary = (n) =>
+          n === 1 ? "Your supper turns to ash." : n + " portions burnt to ash.";
+        say(summary(1), null, "Game", { key: "ash", quantity: 1, summary });
+      }
+      if (r.reason) say(r.reason);
+    } else {
       account.save();
       const key = r.caught || r.cooked,
         quantity = r.quantity ?? 1;
@@ -484,7 +489,7 @@ export function workshop({
       action(el, title, hint, () => {
         const entries = [];
         if (!away()) {
-          if (clock.job && (clock.job.spot ? "Fishing" : "Cooking") === skill)
+          if (clock.job?.skill === skill)
             entries.push({ label: working(), run: stop });
           if (skill === "Fishing") entries.push(...fishing());
           if (skill === "Cooking")
@@ -571,11 +576,16 @@ export function workshop({
     const grid = add(stockPage, "div", "wares");
     for (const [id, recipe] of Object.entries(recipes)) {
       const name = items[id].name;
-      const reason = requirement(s, null, id);
+      const {
+        error: reason,
+        chance,
+        unlocked,
+      } = workPlan(s, "cook", id, counter);
       const btn = add(grid, "button", "slot");
       if (reason) btn.classList.add("unavailable");
       picture(btn, id);
-      const cook = () => start(null, id, true);
+      const command = { type: "cook", id, station: counter };
+      const cook = () => start({ ...command, once: true });
       const hint = "Cook " + name + (reason ? " · " + reason : "");
       action(
         btn,
@@ -583,7 +593,7 @@ export function workshop({
         hint,
         () => [
           { label: "Cook one", run: cook },
-          { label: "Cook all", run: () => start(null, id) },
+          { label: "Cook all", run: () => start(command) },
           {
             label: "Recipe",
             run: () => {
@@ -593,7 +603,8 @@ export function workshop({
                 " · " +
                 Object.keys(recipe.cost)
                   .map((k) => items[k].name)
-                  .join(" + ");
+                  .join(" + ") +
+                (unlocked ? " · " + chance + "% success" : "");
             },
           },
           examine(id),
@@ -630,9 +641,21 @@ export function workshop({
     panel.scrollTop = scroll;
   }
   function working() {
-    return !clock.job ? null : clock.job.spot ? "Stop fishing" : "Stop cooking";
+    return clock.job ? "Stop " + clock.job.skill.toLowerCase() : null;
   }
+  const meter = $("health");
+  function health() {
+    const max = maxHP(s);
+    meter.firstElementChild.textContent = s.hp;
+    meter.style.setProperty("--hp", (100 * s.hp) / max + "%");
+    meter.classList.toggle("low", s.hp * 4 <= max);
+    meter.title = "Health " + s.hp + " / " + max;
+    meter.setAttribute("aria-valuemax", max);
+    meter.setAttribute("aria-valuenow", s.hp);
+  }
+  health();
   function refresh() {
+    health();
     render();
     renderShop();
   }
@@ -645,6 +668,7 @@ export function workshop({
     collapse,
     refresh,
     combatRefresh(drops) {
+      health();
       if (tab === "skills" || (drops && tab === "places")) render();
       if (tab === "combat") {
         const hp = page.querySelector(".pulse>span:last-child");

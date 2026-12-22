@@ -10,8 +10,8 @@
     <link rel="icon" href="/favicon.svg" />
     <link rel="stylesheet" href="./style.css?v=bronze-1" />
     <link rel="stylesheet" href="./dialogue.css?v=bronze-1" />
-    <link rel="stylesheet" href="./livelihood.css?v=audio-1" />
-    <script defer src="./harbor.js?v=audio-2"></script>
+    <link rel="stylesheet" href="./livelihood.css?v=skills-1" />
+    <script defer src="./harbor.js?v=skills-1"></script>
   </head>
   <body>
     <canvas
@@ -27,6 +27,16 @@
         aria-label="Click the chart to travel"
         title="Choose a destination"
       ></canvas>
+      <div id="health" role="meter" aria-label="Health" aria-valuemin="0">
+        <span></span>
+        <i aria-hidden="true">
+          <svg viewBox="0 0 40 40">
+            <path fill="#ffdfa3" d="M20 35C15 30 4 22 4 14C4 5 15 3 20 11C25 3 36 5 36 14C36 22 25 30 20 35Z"/>
+            <path stroke="none" fill="#fff8d1" d="M7 15Q8 7 15 10Q11 11 10 17Z"/>
+            <path stroke="none" fill="#c77341" d="M20 32L15 27Q25 25 34 14Q33 22 20 32Z"/>
+          </svg>
+        </i>
+      </div>
       <button id="audioButton" aria-label="Sound settings" title="Sound settings"
         aria-controls="mixer" aria-expanded="false">
         <svg viewBox="0 0 40 40" aria-hidden="true">

@@ -146,6 +146,60 @@
   stroke-width: 1.35;
   filter: drop-shadow(0 1px 1px #080503a8);
 }
+#health {
+  --orb: clamp(32px, calc(var(--dial) * 0.24), 50px);
+  position: absolute;
+  right: 113%;
+  top: 9%;
+  display: flex;
+  align-items: center;
+  color: #fff4cd;
+  text-shadow: 0 1px 2px #120b07;
+  font-size: clamp(16px, 2.3vmin, 22px);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+#health span {
+  line-height: calc(var(--orb) * 0.8);
+  min-width: 2.6em;
+  padding: 0 0.88em 0 0.47em;
+  margin-right: -0.6em;
+  text-align: center;
+  border-radius: 6px 0 0 6px;
+  background: var(--hide);
+  box-shadow:
+    inset 0 0 0 1px #311b0c,
+    inset 0 0 0 2px #bc9053,
+    0 2px 4px #25160c77;
+}
+#health.low span {
+  color: #ff9276;
+}
+#health i {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--orb);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--rim);
+  box-shadow: 0 0 0 1px #352011, 0 2px 4px #25160c77;
+}
+#health i::before {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  border: 1px solid #32170b;
+  border-radius: inherit;
+  background:
+    radial-gradient(circle at 33% 18%, #ffffff40, transparent 32%),
+    linear-gradient(to top, #951e16, #ed4831 var(--hp), #361c17 var(--hp), #281612);
+  box-shadow: inset 0 -2px 5px #1e060aac;
+}
+#health svg {
+  position: relative;
+  stroke-width: 2;
+}
 #chart #north {
   left: -9%;
   top: 9%;
@@ -641,6 +695,10 @@ body:has(#ritual:not([hidden])) #chat,
     --rack: 230px;
     --tray: min(312px, 52dvh);
     --chat: 88px;
+  }
+  #health {
+    right: 118%;
+    top: 3%;
   }
   #chart button {
     width: 32px;

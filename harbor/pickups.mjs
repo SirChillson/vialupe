@@ -482,6 +482,21 @@ function tusk(g) {
 }
 const models = {
   ...Object.fromEntries(kit.map((id) => [id, (g) => onGround(g, id)])),
+  ash(g) {
+    egg(g, "#59515a", 0, 0.028, 0, 0.21, 0.043, 0.17);
+    egg(g, "#a89e97", -0.023, 0.053, 0, 0.153, 0.076, 0.126);
+    for (const [x, y, z, a] of [
+      [0, 0.131, 0, 0.4],
+      [-0.096, 0.076, 0.072, -0.35],
+      [0.11, 0.067, 0.05, 0.7],
+    ]) {
+      const coal = group(g, x, y, z);
+      coal.rotation.set(0.2, a, -0.17);
+      box(coal, "#423b43", 0, 0, 0, 0.091, 0.054, 0.068);
+      box(coal, "#ff843a", 0, -0.006, 0.034, 0.059, 0.013, 0.006);
+      box(coal, "#bcb4ae", -0.008, 0.028, 0, 0.069, 0.007, 0.043);
+    }
+  },
   pork: (g) => chop(g, false),
   chop: (g) => chop(g, true),
   tusk,

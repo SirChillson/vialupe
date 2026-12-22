@@ -306,7 +306,7 @@ export function tackle(scene) {
       pole = (cane.visible = job.tool === "rod");
     spool.visible = !pole;
     float.visible = !net;
-    const m = castMotion(job.tool, f, t);
+    const m = castMotion(job.tool, f, t, job.hooked);
     actor.angle(m);
     const [x, z] = waters[job.spot].point;
     const origin = actor.root.getWorldPosition(V());
@@ -353,7 +353,14 @@ export function tackle(scene) {
     airborne.y += m.pull * (net ? 0.462 : 0.36);
     const load = net ? spread(airborne, m) : null;
     const hook = load?.bridle ?? airborne.clone().addScaledVector(up, 0.14);
-    land(waters[job.spot].catch, f, t, airborne, heading, load?.depth ?? 0);
+    land(
+      waters[job.spot].catch,
+      job.hooked ? f : 0,
+      t,
+      airborne,
+      heading,
+      load?.depth ?? 0,
+    );
     float.position.copy(airborne);
     const slack =
       0.018 + 0.14 * sin(fly * pi) + (pole ? 0.093 : 0.014) * m.ready;
